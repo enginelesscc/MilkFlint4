@@ -57,6 +57,10 @@ jobs:
           mkdir -p feeds/packages/utils/ucode-mod-lvgl/patches
           cp package/milkflint/patches/feeds-packages/ucode-mod-lvgl/*.patch \
             feeds/packages/utils/ucode-mod-lvgl/patches/
+          # libpcap 1.11 marks unchecked capture results as warnings; usteer uses -Werror.
+          mkdir -p feeds/packages/net/usteer/patches
+          cp package/milkflint/patches/feeds-packages/usteer/*.patch \
+            feeds/packages/net/usteer/patches/
           ./scripts/feeds install -a
 
       - name: Configure (GL-BE14000)
@@ -74,6 +78,9 @@ jobs:
       - name: Build
         run: |
           make -j"$(nproc)" world V=s IGNORE_ERRORS='n m'
+
+      - name: Verify firmware root filesystem
+        run: |
           rootfs="$(realpath build_dir/target-*/root-mediatek)"
           for f in lib/modules/*/mt7996e.ko usr/share/ucode/glinet-panel-ui/panel.uc www/milkflint/index.html usr/share/ucode/burrow/provider/ivpn.uc; do
             if ! compgen -G "${rootfs}/${f}" >/dev/null; then
