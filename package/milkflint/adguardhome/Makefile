@@ -43,8 +43,7 @@ GO_PKG_LDFLAGS_X:=$(AGH_VERSION_PKG).channel=release \
 	$(AGH_VERSION_PKG).gomips=$(GO_MIPS)
 
 include $(INCLUDE_DIR)/package.mk
-# the Go helpers stay in the packages feed (as for dnsproxy's copy)
-include $(TOPDIR)/feeds/packages/lang/golang/golang-package.mk
+include $(TOPDIR)/package/milkflint/golang-package.mk
 
 # The feed's x86_64 node/host binary requires glibc. On musl, use the
 # original host PATH for npm, its subprocesses and the license generator.
