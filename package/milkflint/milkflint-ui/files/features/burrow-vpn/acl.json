@@ -1,0 +1,7 @@
+{
+	"milkflint-burrow-vpn": {
+		"description": "MilkFlint Burrow VPN accounts and tunnel controls",
+		"read": { "ubus": { "burrow": [ "instances", "instance_settings", "providers", "accounts", "session_state" ] } },
+		"write": { "ubus": { "burrow": [ "apply_start", "disconnect", "rotate_now", "key_renew", "create_account", "rename_account", "delete_account", "login", "logout", "create_instance", "delete_instance", "set_instance_settings", "set_provider_options" ] } }
+	}
+}

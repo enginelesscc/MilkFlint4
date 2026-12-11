@@ -1,0 +1,7 @@
+{
+	"milkflint-notifications": {
+		"description": "MilkFlint ntfy event notifications",
+		"read": { "ubus": { "milkflint.notifications": [ "get" ] } },
+		"write": { "ubus": { "milkflint.notifications": [ "set", "test" ] } }
+	}
+}

@@ -1,0 +1,11 @@
+{
+	"milkflint-backup-reset": {
+		"description": "MilkFlint web interface: Backup & Reset",
+		"read": { "cgi-io": [ "backup" ] },
+		"write": {
+			"cgi-io": [ "upload" ],
+			"file": { "/tmp/milkflint-restore.tar.gz": [ "write" ] },
+			"ubus": { "milkflint.maintenance": [ "factory_reset", "restore" ], "system": [ "reboot" ] }
+		}
+	}
+}

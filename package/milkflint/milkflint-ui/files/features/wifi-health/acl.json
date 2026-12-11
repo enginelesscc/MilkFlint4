@@ -1,0 +1,12 @@
+{
+	"milkflint-wifi-health": {
+		"description": "MilkFlint web interface: Wi-Fi health, roaming, steering, and link quality",
+		"read": {
+			"ubus": {
+				"milkflint.wifi_health": [ "status" ],
+				"luci-rpc": [ "getWirelessDevices", "getDHCPLeases", "getHostHints" ],
+				"iwinfo": [ "info", "assoclist" ]
+			}
+		}
+	}
+}

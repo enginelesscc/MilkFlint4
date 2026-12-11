@@ -1,0 +1,10 @@
+# built output and installed packages
+dist
+dist-ssr
+node_modules
+# written by pnpm
+pnpm-lock.yaml
+# copied as they are
+public
+# a design plugin's cache (git-ignored locally), rewritten as it runs
+.impeccable

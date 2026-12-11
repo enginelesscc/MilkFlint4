@@ -1,0 +1,250 @@
+import { BellRingIcon, CheckCircle2Icon, CircleAlertIcon, SendIcon } from 'lucide-react';
+import { type ReactElement, useState } from 'react';
+import { CardHeading } from '@/components/card-heading';
+import { Field } from '@/components/field';
+import { PageHeader } from '@/components/layout/page-header';
+import { Note } from '@/components/note';
+import { FormSkeleton, LoadError } from '@/components/page-states';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { useLoad } from '@/hooks/use-load';
+import { errorMessage } from '@/lib/utils';
+import { getNotificationSettings, saveNotificationSettings, sendTestNotification, type NotificationSettings } from './api';
+
+interface Form extends Omit<NotificationSettings, 'token_set'> {
+  token: string;
+  token_set: boolean;
+  clear_token: boolean;
+}
+
+const empty: Form = {
+  enabled: false,
+  server: 'https://ntfy.sh',
+  topic: '',
+  token: '',
+  token_set: false,
+  clear_token: false,
+  new_device: true,
+  interface_down: true,
+};
+
+function fromSettings(settings: NotificationSettings): Form {
+  return { ...settings, token: '', clear_token: false };
+}
+
+export function NotificationsPage(): ReactElement {
+  const loadedSettings = useLoad(getNotificationSettings);
+  const [form, setForm] = useState<Form>(empty);
+  const [synced, setSynced] = useState<NotificationSettings>();
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string }>();
+
+  if (loadedSettings.data !== undefined && loadedSettings.data !== synced) {
+    setSynced(loadedSettings.data);
+    setForm(fromSettings(loadedSettings.data));
+  }
+
+  const update = <K extends keyof Form>(key: K, value: Form[K]): void => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setResult(undefined);
+  };
+
+  const save = async (): Promise<void> => {
+    setSaving(true);
+    setResult(undefined);
+    try {
+      const replaceToken = form.token.trim() !== '' || form.clear_token;
+      await saveNotificationSettings({
+        enabled: form.enabled,
+        server: form.server.trim(),
+        topic: form.topic.trim(),
+        token: form.clear_token ? '' : form.token.trim(),
+        token_set: replaceToken,
+        new_device: form.new_device,
+        interface_down: form.interface_down,
+      });
+      const saved = await getNotificationSettings();
+      setForm(fromSettings(saved));
+      loadedSettings.reload();
+      setResult({ ok: true, text: 'Notification settings saved.' });
+    } catch (error) {
+      setResult({ ok: false, text: errorMessage(error) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const test = async (): Promise<void> => {
+    setTesting(true);
+    setResult(undefined);
+    try {
+      await sendTestNotification();
+      setResult({ ok: true, text: 'Test notification sent.' });
+    } catch (error) {
+      setResult({ ok: false, text: errorMessage(error) });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  if (loadedSettings.loading) return <FormSkeleton />;
+  if (loadedSettings.error !== undefined) return <LoadError error={loadedSettings.error} retry={loadedSettings.reload} />;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Notifications"
+        description="Send selected router events to an ntfy server you control or trust."
+        actions={
+          <Button
+            variant="outline"
+            disabled={testing || saving || form.topic.trim() === ''}
+            onClick={() => {
+              void test();
+            }}
+          >
+            <SendIcon />
+            Send test
+          </Button>
+        }
+      />
+      <Card>
+        <CardHeading title="ntfy connection" status="Credentials stay on the router and are never returned to the browser." />
+        <CardContent className="flex flex-col gap-5 pt-4">
+          <Field
+            id="notifications-enabled"
+            label="Send event notifications"
+            hint="When off, no event messages are sent. The connection can still be tested."
+          >
+            <Switch
+              id="notifications-enabled"
+              checked={form.enabled}
+              onCheckedChange={(checked) => {
+                update('enabled', checked);
+              }}
+            />
+          </Field>
+          <Field
+            id="notifications-server"
+            label="ntfy server URL"
+            hint="Use https://ntfy.sh or the base URL of your self hosted ntfy server. Do not include the topic here."
+          >
+            <Input
+              id="notifications-server"
+              value={form.server}
+              autoComplete="url"
+              placeholder="https://ntfy.sh"
+              onChange={(event) => {
+                update('server', event.target.value);
+              }}
+            />
+          </Field>
+          <Field
+            id="notifications-topic"
+            label="Topic"
+            hint="Choose a private, hard to guess topic name. Anyone who knows a public ntfy topic can subscribe to it."
+          >
+            <Input
+              id="notifications-topic"
+              value={form.topic}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="my-private-router-topic"
+              onChange={(event) => {
+                update('topic', event.target.value);
+              }}
+            />
+          </Field>
+          <Field
+            id="notifications-token"
+            label="Access token"
+            hint={
+              form.token_set
+                ? 'A token is saved. Leave this blank to keep it, or enter a new token to replace it.'
+                : 'Optional for public topics; required by many private servers.'
+            }
+          >
+            <Input
+              id="notifications-token"
+              type="password"
+              value={form.token}
+              autoComplete="new-password"
+              placeholder={form.token_set ? 'Saved on router' : 'Optional bearer token'}
+              onChange={(event) => {
+                update('token', event.target.value);
+              }}
+            />
+          </Field>
+          {form.token_set && (
+            <Field
+              id="notifications-clear-token"
+              label="Remove the saved token"
+              hint="Use this if you changed to a public topic or revoked the token."
+            >
+              <Switch
+                id="notifications-clear-token"
+                checked={form.clear_token}
+                onCheckedChange={(checked) => {
+                  update('clear_token', checked);
+                }}
+              />
+            </Field>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeading title="Events" status="Choose which events may include router or device details in a message." />
+        <CardContent className="flex flex-col gap-5 pt-4">
+          <Field
+            id="notifications-new-device"
+            label="A device gets a new DHCP lease"
+            hint="Sends its hostname, local IP address, and MAC address to your ntfy server. Lease renewals are not sent."
+          >
+            <Switch
+              id="notifications-new-device"
+              checked={form.new_device}
+              onCheckedChange={(checked) => {
+                update('new_device', checked);
+              }}
+            />
+          </Field>
+          <Field
+            id="notifications-interface-down"
+            label="A network interface goes down"
+            hint="Sends the interface name. Planned restarts can also generate this event."
+          >
+            <Switch
+              id="notifications-interface-down"
+              checked={form.interface_down}
+              onCheckedChange={(checked) => {
+                update('interface_down', checked);
+              }}
+            />
+          </Field>
+          <Note tone="info" icon={<BellRingIcon />}>
+            Test delivery before enabling events. Keep the token private and use HTTPS whenever the server supports it.
+          </Note>
+          {result !== undefined && (
+            <Note tone={result.ok ? 'success' : 'warning'} icon={result.ok ? <CheckCircle2Icon /> : <CircleAlertIcon />}>
+              {result.text}
+            </Note>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              disabled={saving || testing}
+              onClick={() => {
+                void save();
+              }}
+            >
+              {saving ? 'Saving…' : 'Save notifications'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

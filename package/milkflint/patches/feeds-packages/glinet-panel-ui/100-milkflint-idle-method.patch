@@ -1,0 +1,30 @@
+diff --git a/ucode/panel.uc b/ucode/panel.uc
+index fe02833..c205825 100644
+--- a/ucode/panel.uc
++++ b/ucode/panel.uc
+@@ -9,7 +9,7 @@ import { sources_new, DEFAULTS as SYSTEM_DEFAULTS } from 'lvgl.sources';
+ import { ui_build, ui_seed, view_status, view_goto, view_open,
+ 	 view_back } from 'lvgl.page';
+ import { loader_init, page_load, pages_load } from 'lvgl.loader';
+-import { runtime_init, runtime_start, runtime_wake,
++import { runtime_init, runtime_start, runtime_wake, runtime_idle,
+ 	 settings } from 'lvgl.runtime';
+ import { SOURCES, DEFAULTS, CHART_POINTS,
+ 	 wan_device_read } from './lib/sources.uc';
+@@ -192,6 +192,16 @@ const LVGL_OBJ = ubus.publish('lvgl', {
+ 		args: {}
+ 	},
+ 
++	idle: {
++		call: function(req) {
++			runtime_idle();
++			lv.refresh();
++
++			return view_status();
++		},
++		args: {}
++	},
++
+ 	screenshot: {
+ 		call: function(req) {
+ 			let path = req.args?.path ?? shot_path();

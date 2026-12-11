@@ -1,0 +1,7 @@
+{
+	"milkflint-dynamic-dns": {
+		"description": "MilkFlint Dynamic DNS settings, with provider credentials kept on the router",
+		"read": { "ubus": { "milkflint.dynamic_dns": [ "get" ] } },
+		"write": { "uci": [ "ddns" ] }
+	}
+}

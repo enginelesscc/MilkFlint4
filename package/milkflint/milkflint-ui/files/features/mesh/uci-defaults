@@ -1,0 +1,20 @@
+#!/bin/sh
+# Leave mesh11sd auto_config off on fresh installs until the Mesh page turns it
+# on. Mark seeded once so later boots never clobber existing user settings.
+[ -e /etc/config/mesh11sd ] || touch /etc/config/mesh11sd
+[ -e /etc/config/milkflint ] || touch /etc/config/milkflint
+
+if [ -z "$(uci -q get milkflint.mesh.seeded)" ]; then
+	uci -q show mesh11sd.setup >/dev/null 2>&1 || uci set mesh11sd.setup=mesh11sd
+	uci set mesh11sd.setup.enabled='0'
+	uci set mesh11sd.setup.auto_config='0'
+	[ -n "$(uci -q get mesh11sd.setup.portal_detect)" ] || uci set mesh11sd.setup.portal_detect='1'
+	uci commit mesh11sd
+
+	uci -q batch <<-UCI
+		set milkflint.mesh=mesh
+		set milkflint.mesh.seeded='1'
+		commit milkflint
+	UCI
+fi
+exit 0

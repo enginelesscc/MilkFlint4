@@ -1,0 +1,16 @@
+#!/bin/sh
+# Keep UPnP off by default, secure mode on by default, and the IPv6 pinhole
+# lease file configured once so upgrades preserve user choices.
+[ -f /etc/config/milkflint ] || touch /etc/config/milkflint
+if [ -z "$(uci -q get milkflint.defaults.upnp)" ] && uci -q get upnpd.config > /dev/null; then
+	[ -n "$(uci -q get upnpd.config.enabled)" ] || uci set upnpd.config.enabled='0'
+	[ -n "$(uci -q get upnpd.config.secure_mode)" ] || uci set upnpd.config.secure_mode='1'
+	[ -n "$(uci -q get upnpd.config.upnp_lease_file6)" ] || uci set upnpd.config.upnp_lease_file6='/var/run/miniupnpd.leases6'
+	uci -q commit upnpd
+	uci -q batch <<-UCI
+		set milkflint.defaults=defaults
+		set milkflint.defaults.upnp='1'
+		commit milkflint
+	UCI
+fi
+exit 0

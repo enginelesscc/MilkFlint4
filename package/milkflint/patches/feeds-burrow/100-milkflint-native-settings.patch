@@ -1,0 +1,206 @@
+diff --git a/burrow/files/usr/share/rpcd/ucode/burrow.uc b/burrow/files/usr/share/rpcd/ucode/burrow.uc
+index cab859e..fa3caf4 100644
+--- a/burrow/files/usr/share/rpcd/ucode/burrow.uc
++++ b/burrow/files/usr/share/rpcd/ucode/burrow.uc
+@@ -98,6 +98,50 @@ methods.instances = {
+ 	}
+ };
+ 
++// Settings that MilkFlint may edit. Keep secrets and internal fields out of
++// this view; all values are normalized by Burrow's own load_settings().
++function public_instance_settings(s) {
++	return {
++		instance: s.name,
++		account: s.account,
++		source_networks: s.source_networks,
++		locations: s.locations,
++		entry_locations: s.entry_locations,
++		routing_table: s.routing_table,
++		mtu: s.mtu,
++		hop_mode: s.hop_mode,
++		country_code: s.country_code,
++		city_code: s.city_code,
++		exit_mode: s.exit_mode,
++		fixed_server: s.fixed_server,
++		entry_mode: s.entry_mode,
++		entry_fixed_server: s.entry_fixed_server,
++		rotation_enabled: s.rotation_enabled,
++		rotation_mode: s.rotation_mode,
++		rotation_interval: s.rotation_interval,
++		rotation_time: s.rotation_time,
++		watchdog: s.watchdog,
++		verify_timeout: s.verify_timeout,
++		max_retries: s.max_retries,
++		auto_routing: s.auto_routing,
++		killswitch: s.killswitch,
++		ipv6_mode: s.ipv6_mode,
++		require_ipv6: s.require_ipv6,
++		vpn_dns: s.vpn_dns
++	};
++}
++
++methods.instance_settings = {
++	args: { instance: '' },
++	call: function(request) {
++		let uci = cursor();
++		let req = req_instance(uci, request);
++		if (req.error)
++			return req;
++		return { settings: public_instance_settings(load_settings(uci, req.name)) };
++	}
++};
++
+ // The account a request is about, and its provider: `account` when given;
+ // else the account of `instance`; else `provider`, standing
+ // for that provider's account while it has exactly one — so a page that
+@@ -736,6 +780,141 @@ methods.set_provider_options = {
+ 	}
+ };
+ 
++// MilkFlint's native settings editor. Accept only the non-secret options
++// below, validate the entire request before mutating UCI, then commit once.
++// Burrow remains the sole owner of its configuration and validation rules.
++methods.set_instance_settings = {
++	args: { instance: '', values: {} },
++	call: function(request) {
++		let uci = cursor();
++		let req = req_instance(uci, request);
++		if (req.error)
++			return req;
++		let values = request.args.values;
++		if (type(values) != 'object' || !length(keys(values)))
++			return { error: 'settings must be a non-empty object', code: 'invalid_input' };
++
++		let updates = {};
++		let bad = null;
++		let put_bool = function(key) {
++			let v = values[key];
++			if (type(v) != 'bool') bad = key;
++			else updates[key] = v ? '1' : '0';
++		};
++		let put_int = function(key, min, max, unset_zero) {
++			let v = values[key];
++			if (type(v) != 'int' && type(v) != 'double') { bad = key; return; }
++			if (v != int(v)) { bad = key; return; } if (unset_zero && v == 0) { updates[key] = null; return; }
++			if (v < min || v > max) bad = key;
++			else updates[key] = '' + int(v);
++		};
++		let put_enum = function(key, choices) {
++			let v = values[key];
++			if (v == '' || v == null) { updates[key] = null; return; }
++			if (type(v) != 'string' || index(choices, v) < 0) bad = key;
++			else updates[key] = v;
++		};
++		let put_list = function(key, validate) {
++			let v = values[key];
++			if (type(v) != 'array' || length(v) > 32) { bad = key; return; }
++			let out = [];
++			for (let item in v) {
++				if (type(item) != 'string' || !validate(item) || index(out, item) >= 0) { bad = key; return; }
++				push(out, item);
++			}
++			updates[key] = out;
++		};
++
++		let allowed = [ 'source_networks', 'locations', 'entry_locations', 'routing_table', 'mtu',
++			'hop_mode', 'country_code', 'city_code', 'exit_mode', 'fixed_server', 'entry_mode', 'entry_fixed_server', 'rotation_enabled',
++			'rotation_mode', 'rotation_interval', 'rotation_time', 'watchdog', 'verify_timeout',
++			'max_retries', 'auto_routing', 'killswitch', 'ipv6_mode', 'require_ipv6', 'vpn_dns' ];
++		for (let key in keys(values))
++			if (index(allowed, key) < 0)
++				return { error: 'unsupported Burrow setting: ' + key, code: 'invalid_input', option: key };
++
++		for (let key in [ 'rotation_enabled', 'watchdog', 'auto_routing', 'killswitch', 'require_ipv6' ])
++			if (values[key] != null) put_bool(key);
++		if (values.source_networks != null) put_list('source_networks', _common.validate_interface);
++		if (values.locations != null) put_list('locations', function(v) {
++			return _common.validate_country_code(v) || _common.validate_location_code(v);
++		});
++		if (values.entry_locations != null) put_list('entry_locations', function(v) {
++			return _common.validate_country_code(v) || _common.validate_location_code(v);
++		});
++		if (values.routing_table != null) {
++			let v = '' + values.routing_table;
++			if (v == '') updates.routing_table = null;
++			else if (_common.validate_routing_table(v)) updates.routing_table = v;
++			else bad = 'routing_table';
++		}
++		if (values.mtu != null) put_int('mtu', 1280, 1500, true);
++		if (values.hop_mode != null) {
++			let v = '' + values.hop_mode;
++			if (v == '') updates.hop_mode = null;
++			else if (_common.validate_hop_mode(v)) updates.hop_mode = v;
++			else bad = 'hop_mode';
++		}
++		if (values.country_code != null) {
++			let v = '' + values.country_code;
++			if (v == '') updates.country_code = null;
++			else if (_common.validate_country_code(v)) updates.country_code = v;
++			else bad = 'country_code';
++		}
++		if (values.city_code != null) {
++			let v = '' + values.city_code;
++			if (v == '') updates.city_code = null;
++			else if (_common.validate_location_code(v)) updates.city_code = v;
++			else bad = 'city_code';
++		}
++		if (values.exit_mode != null) put_enum('exit_mode', [ 'locations', 'server' ]);
++		if (values.entry_mode != null) put_enum('entry_mode', [ 'auto', 'locations', 'server' ]);
++		for (let key in [ 'fixed_server', 'entry_fixed_server' ]) {
++			if (values[key] == null)
++				continue;
++			let v = '' + values[key];
++			if (v == '') updates[key] = null;
++			else if (type(values[key]) == 'string' && length(v) <= 255 && match(v, /^[^\r\n]+$/)) updates[key] = v;
++			else bad = key;
++		}
++		if (values.rotation_mode != null) {
++			let v = '' + values.rotation_mode;
++			if (_common.validate_rotation_mode(v)) updates.rotation_mode = v;
++			else bad = 'rotation_mode';
++		}
++		if (values.rotation_interval != null) put_int('rotation_interval', _common.MIN_ROTATION_INTERVAL, _common.MAX_ROTATION_INTERVAL, false);
++		if (values.rotation_time != null) {
++			let v = '' + values.rotation_time;
++			if (_common.validate_time(v)) updates.rotation_time = v;
++			else bad = 'rotation_time';
++		}
++		if (values.verify_timeout != null) put_int('verify_timeout', _common.MIN_VERIFY_TIMEOUT, _common.MAX_VERIFY_TIMEOUT, false);
++		if (values.max_retries != null) put_int('max_retries', 1, 50, false);
++		if (values.ipv6_mode != null) {
++			let v = '' + values.ipv6_mode;
++			if (_common.validate_ipv6_mode(v)) updates.ipv6_mode = v;
++			else bad = 'ipv6_mode';
++		}
++		if (values.vpn_dns != null) {
++			let v = '' + values.vpn_dns;
++			if (_common.validate_dns_mode(v)) updates.vpn_dns = v;
++			else bad = 'vpn_dns';
++		}
++		if (bad)
++			return { error: 'invalid value for Burrow setting: ' + bad, code: 'invalid_input', option: bad };
++
++		for (let key, value in updates) {
++			let option = (key == 'source_networks') ? 'source_network' : key;
++			if (value == null || (type(value) == 'array' && !length(value)))
++				uci.delete('burrow', req.name, option);
++			else
++				uci.set('burrow', req.name, option, value);
++		}
++		uci.commit('burrow');
++		return { ok: true, settings: public_instance_settings(load_settings(uci, req.name)) };
++	}
++};
++
+ methods.delete_instance = {
+ 	args: { instance: '' },
+ 	call: function(request) {
+@@ -794,7 +973,7 @@ methods.refresh_status = {
+ const WRITE_METHODS = [ 'login', 'refresh_session', 'logout', 'remove_device', 'provider_rpc_write', 'key_renew',
+ 	'apply', 'apply_start', 'disconnect', 'clear_credentials', 'refresh_locations', 'rotate_now', 'create_instance',
+ 	'delete_instance', 'create_account', 'rename_account', 'delete_account', 'set_instance_account',
+-	'set_provider_options' ];
++	'set_provider_options', 'set_instance_settings' ];
+ for (let name in WRITE_METHODS) {
+ 	let inner = methods[name].call;
+ 	methods[name].call = function(request) {

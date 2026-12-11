@@ -1,0 +1,40 @@
+#!/bin/sh
+# Schedule-compatible controls for the upstream GL.iNet panel controller.
+
+INIT=/etc/init.d/glinet-panel-ui
+
+usage() {
+	echo "usage: lcd-ctl on|off|idle|reload|status" >&2
+	exit 1
+}
+
+[ -n "$1" ] || usage
+
+case "$1" in
+	on)
+		[ -x "$INIT" ] || exit 1
+		"$INIT" start || exit $?
+		ubus call lvgl wake '{}' >/dev/null 2>&1 || true
+		;;
+	off)
+		[ -x "$INIT" ] || exit 1
+		"$INIT" stop
+		;;
+	idle)
+		# Lock now; a configured PIN is still required to leave the lock screen.
+		ubus call lvgl idle '{}' >/dev/null
+		;;
+	reload)
+		[ -x "$INIT" ] || exit 1
+		"$INIT" restart
+		;;
+	status)
+		[ -x "$INIT" ] || { echo "controller=missing"; exit 1; }
+		"$INIT" status
+		;;
+	*)
+		usage
+		;;
+esac
+
+exit 0
