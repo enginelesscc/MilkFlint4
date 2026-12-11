@@ -60,6 +60,20 @@ define Package/Default
 endef
 
 Build/Patch:=$(Build/Patch/Default)
+
+# MilkFlint4: apply the libpcap fix directly from the tree after feed patches.
+# Older local builds may already have copied this patch into the feed.
+ifeq ($(PKG_NAME)@$(PKG_SOURCE_VERSION),usteer@7532e1252fb937fe34b6da05e86fd34babd91ef5)
+  ifeq ($(wildcard $(PATCH_DIR)/100-check-pcap-results.patch),)
+    USTEER_PATCH_DIR:=$(TOPDIR)/package/milkflint/patches/feeds-packages/usteer
+    PKG_FILE_DEPENDS+=$(USTEER_PATCH_DIR)
+    define Build/Patch
+	$(Build/Patch/Default)
+	$(call PatchDir,$(PKG_BUILD_DIR),$(USTEER_PATCH_DIR))
+    endef
+  endif
+endif
+
 ifneq ($(strip $(PKG_UNPACK)),)
   define Build/Prepare/Default
 	$(PKG_UNPACK)
