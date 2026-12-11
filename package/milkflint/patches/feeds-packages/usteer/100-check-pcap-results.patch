@@ -1,0 +1,54 @@
+diff --git a/monitor.c b/monitor.c
+index 6257837..53a0ba3 100644
+--- a/monitor.c
++++ b/monitor.c
+@@ -178,6 +178,7 @@ int main(int argc, char **argv)
+ {
+ 	static char errbuf[PCAP_ERRBUF_SIZE];
+ 	struct bpf_program fp;
++	int ret, status = 1;
+ 
+ 	if (argc != 2) {
+ 		fprintf(stderr, "Usage: %s <interface>\n", argv[0]);
+@@ -190,8 +191,17 @@ int main(int argc, char **argv)
+ 			return 1;
+ 	}
+ 
+-	pcap_compile(pcap, &fp, "port "APMGR_PORT_STR, 1, PCAP_NETMASK_UNKNOWN);
+-	pcap_setfilter(pcap, &fp);
++	if (pcap_compile(pcap, &fp, "port " APMGR_PORT_STR, 1, PCAP_NETMASK_UNKNOWN) < 0) {
++		fprintf(stderr, "pcap_compile: %s\n", pcap_geterr(pcap));
++		goto out;
++	}
++
++	ret = pcap_setfilter(pcap, &fp);
++	pcap_freecode(&fp);
++	if (ret < 0) {
++		fprintf(stderr, "pcap_setfilter: %s\n", pcap_geterr(pcap));
++		goto out;
++	}
+ 
+ 	switch (pcap_datalink(pcap)) {
+ 	case DLT_EN10MB:
+@@ -202,11 +212,17 @@ int main(int argc, char **argv)
+ 		break;
+ 	default:
+ 		fprintf(stderr, "Invalid link type\n");
+-		return -1;
++		goto out;
+ 	}
+ 
+-	pcap_loop(pcap, 0, recv_packet, NULL);
+-	pcap_close(pcap);
++	ret = pcap_loop(pcap, 0, recv_packet, NULL);
++	if (ret < 0 && ret != PCAP_ERROR_BREAK) {
++		fprintf(stderr, "pcap_loop: %s\n", pcap_geterr(pcap));
++		goto out;
++	}
+ 
+-	return 0;
++	status = 0;
++out:
++	pcap_close(pcap);
++	return status;
+ }
