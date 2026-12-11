@@ -24,8 +24,7 @@ GO_PKG:=github.com/AdguardTeam/dnsproxy
 GO_PKG_LDFLAGS_X:=github.com/AdguardTeam/golibs/version.version=v$(PKG_VERSION)
 
 include $(INCLUDE_DIR)/package.mk
-# the Go helpers stay in the packages feed (this is a copy of its net/dnsproxy)
-include $(TOPDIR)/feeds/packages/lang/golang/golang-package.mk
+include $(TOPDIR)/package/milkflint/golang-package.mk
 
 define Package/dnsproxy
   SECTION:=net
