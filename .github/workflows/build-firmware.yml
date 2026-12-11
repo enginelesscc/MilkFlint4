@@ -67,7 +67,7 @@ jobs:
         run: |
           cp milkflint/diffconfig .config
           make defconfig
-          for pkg in kmod-mt7996e kmod-mt7996-233-firmware glinet-panel-ui ucode-mod-lvgl milkflint4-lcd-control milkflint-ui burrow burrow-ivpn mwan3 gre video-support input-support; do
+          for pkg in kmod-mt7996e kmod-mt7996-233-firmware glinet-panel-ui ucode-mod-lvgl milkflint4-lcd-control milkflint-ui burrow burrow-ivpn luci-app-burrow mwan3 gre video-support input-support; do
             if ! grep -qx "CONFIG_PACKAGE_${pkg}=y" .config; then
               echo "::error::Missing CONFIG_PACKAGE_${pkg}=y in .config after make defconfig"
               grep -E "CONFIG_PACKAGE_${pkg}(=| )" .config || true

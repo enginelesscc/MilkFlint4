@@ -884,6 +884,12 @@ sub update {
 		}
 		push @index_feeds, $name;
 	}
+	# Burrow's standalone LuCI app includes ../../luci.mk. All feeds are
+	# fetched now, so expose the LuCI rules before the first package scan.
+	if (-f "feeds/burrow/luci-app-burrow/Makefile" && -f "feeds/luci/luci.mk" && !-e "feeds/luci.mk") {
+		symlink "luci/luci.mk", "feeds/luci.mk" or die "Cannot link feeds/luci.mk: $!\n";
+	}
+
 	foreach my $name (@index_feeds) {
 		warn "Create index file './feeds/$name.index' \n";
 		update_index($name) == 0 or do {
