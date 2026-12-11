@@ -93,8 +93,7 @@ CONFIG_PACKAGE_ip-full=y
 CONFIG_PACKAGE_vxlan=y
 CONFIG_PACKAGE_kmod-nft-bridge=y
 
-# use existing llvm
+# Use the host LLVM toolchain for eBPF
+CONFIG_DEVEL=y
 CONFIG_BPF_TOOLCHAIN_HOST=y
-CONFIG_USE_LLVM_HOST=y
-# CONFIG_USE_LLVM_BUILD is not set
-CONFIG_BUILD_ALL_HOST_TOOLS=n
+# CONFIG_BUILD_ALL_HOST_TOOLS is not set
