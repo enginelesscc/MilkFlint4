@@ -28,8 +28,7 @@ PKG_LICENSE_FILES:=LICENSE.txt
 PKG_CPE_ID:=cpe:/a:adguard:adguardhome
 PKG_MAINTAINER:=Dobroslaw Kijowski <dobo90@gmail.com>, George Sapkin <george@sapk.in>
 
-# node/host builds the web interface (npm ci, then webpack)
-PKG_BUILD_DEPENDS:=golang1.27/host node/host
+PKG_BUILD_DEPENDS:=golang1.27/host
 PKG_BUILD_PARALLEL:=1
 PKG_BUILD_FLAGS:=no-mips16
 
@@ -46,6 +45,16 @@ GO_PKG_LDFLAGS_X:=$(AGH_VERSION_PKG).channel=release \
 include $(INCLUDE_DIR)/package.mk
 # the Go helpers stay in the packages feed (as for dnsproxy's copy)
 include $(TOPDIR)/feeds/packages/lang/golang/golang-package.mk
+
+# The feed's x86_64 node/host binary requires glibc. On musl, use the
+# original host PATH for npm, its subprocesses and the license generator.
+ifneq ($(filter x86_64%linux-musl,$(GNU_HOST_NAME)),)
+  AGH_NODE_PATH:=$$$$ORIG_PATH
+  $(eval $(call TestHostCommand,adguardhome-node,Install native nodejs and npm on the build host.,node --version && npm --version))
+else
+  PKG_BUILD_DEPENDS+=node/host
+  AGH_NODE_PATH:=$(STAGING_DIR_HOSTPKG)/bin:$$$$PATH
+endif
 
 define Package/adguardhome
 	SECTION:=net
@@ -68,7 +77,7 @@ endef
 # npm's downloads are kept with the build's other downloads (as Go's modules
 # are, in dl/go-mod-cache), so a rebuild fetches nothing again
 NPM_VARS:= \
-	PATH="$(STAGING_DIR_HOSTPKG)/bin:$$$$PATH" \
+	PATH="$(AGH_NODE_PATH)" \
 	HOME="$(PKG_BUILD_DIR)/.npm-home" \
 	npm_config_cache="$(DL_DIR)/npm-cache" \
 	npm_config_update_notifier=false \
