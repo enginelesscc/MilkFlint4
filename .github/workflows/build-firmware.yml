@@ -57,17 +57,13 @@ jobs:
           mkdir -p feeds/packages/utils/ucode-mod-lvgl/patches
           cp package/milkflint/patches/feeds-packages/ucode-mod-lvgl/*.patch \
             feeds/packages/utils/ucode-mod-lvgl/patches/
-          # libpcap 1.11 marks unchecked capture results as warnings; usteer uses -Werror.
-          mkdir -p feeds/packages/net/usteer/patches
-          cp package/milkflint/patches/feeds-packages/usteer/*.patch \
-            feeds/packages/net/usteer/patches/
           ./scripts/feeds install -a
 
       - name: Configure (GL-BE14000)
         run: |
           cp milkflint/diffconfig .config
           make defconfig
-          for pkg in kmod-mt7996e kmod-mt7996-233-firmware glinet-panel-ui ucode-mod-lvgl milkflint4-lcd-control milkflint-ui burrow burrow-ivpn luci-app-burrow mwan3 gre video-support input-support; do
+          for pkg in usteer kmod-mt7996e kmod-mt7996-233-firmware glinet-panel-ui ucode-mod-lvgl milkflint4-lcd-control milkflint-ui burrow burrow-ivpn luci-app-burrow mwan3 gre video-support input-support; do
             if ! grep -qx "CONFIG_PACKAGE_${pkg}=y" .config; then
               echo "::error::Missing CONFIG_PACKAGE_${pkg}=y in .config after make defconfig"
               grep -E "CONFIG_PACKAGE_${pkg}(=| )" .config || true
