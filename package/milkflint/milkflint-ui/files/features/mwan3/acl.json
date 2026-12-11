@@ -1,0 +1,18 @@
+{
+	"milkflint-mwan3": {
+		"description": "MilkFlint web interface: Multi-WAN (mwan3) status, policy, and service management",
+		"read": {
+			"ubus": {
+				"mwan3": [ "status" ],
+				"milkflint.mwan3": [ "service" ]
+			},
+			"uci": [ "mwan3" ]
+		},
+		"write": {
+			"ubus": {
+				"milkflint.mwan3": [ "control" ]
+			},
+			"uci": [ "mwan3" ]
+		}
+	}
+}

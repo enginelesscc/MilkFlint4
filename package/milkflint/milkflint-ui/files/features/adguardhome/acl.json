@@ -1,0 +1,13 @@
+{
+	"milkflint-adguardhome": {
+		"description": "MilkFlint web interface: AdGuard Home",
+		"read": {
+			"ubus": { "milkflint.adguardhome": [ "status", "insights" ] },
+			"uci": [ "adguardhome", "firewall", "milkflint" ]
+		},
+		"write": {
+			"ubus": { "milkflint.adguardhome": [ "setup", "enable", "fallback", "credentials", "router_login", "open", "repair" ] },
+			"uci": [ "firewall" ]
+		}
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"milkflint-contentfilter": {
+		"description": "MilkFlint web interface: Content filtering",
+		"read": {
+			"ubus": {
+				"milkflint.contentfilter": [ "status", "catalog", "querylog", "check_host" ]
+			},
+			"uci": [ "milkflint", "adguardhome", "firewall" ]
+		},
+		"write": {
+			"ubus": {
+				"milkflint.contentfilter": [ "sync", "quick_allow", "quick_block", "refresh_lists" ]
+			},
+			"uci": [ "milkflint", "firewall" ]
+		}
+	}
+}

@@ -1,0 +1,26 @@
+#!/usr/bin/ucode
+// Best-effort asynchronous event sender; hotplug must never wait for ntfy.
+'use strict';
+
+import * as notify from '/usr/libexec/milkflint/notifications.uc';
+
+const event = ARGV[0];
+const detail = ARGV[1] ?? '';
+const c = notify.load();
+if (!notify.event_enabled(c, event))
+	exit(0);
+
+let title, body;
+if (event == 'interface-down') {
+	title = 'MilkFlint interface down';
+	body = `Interface ${detail || 'unknown'} went down.`;
+}
+else if (event == 'new-device') {
+	title = 'New device on MilkFlint';
+	body = detail;
+}
+else {
+	exit(2);
+}
+
+exit(notify.publish(c, title, body) ? 0 : 1);

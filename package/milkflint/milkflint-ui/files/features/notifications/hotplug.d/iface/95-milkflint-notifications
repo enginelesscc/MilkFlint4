@@ -1,0 +1,4 @@
+#!/bin/sh
+[ "$ACTION" = ifdown ] || exit 0
+[ -n "$INTERFACE" ] || exit 0
+start-stop-daemon -S -b -x /usr/libexec/milkflint/notifications-event -- interface-down "$INTERFACE"

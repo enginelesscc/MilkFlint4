@@ -1,0 +1,89 @@
+diff --git a/ucode/lvgl/runtime.uc b/ucode/lvgl/runtime.uc
+index 4670005..a6ca019 100644
+--- a/ucode/lvgl/runtime.uc
++++ b/ucode/lvgl/runtime.uc
+@@ -264,6 +264,12 @@ function tick() {
+ 	timers.tick.set(delay);
+ }
+ 
++/** Lock the panel immediately, retaining the configured PIN behavior. */
++export function runtime_idle() {
++	activity_mark();
++	lock_enter();
++};
++
+ /**
+  * runtime_wake - bring the panel up now, without the deferral
+  *
+diff --git a/ucode/lvgl/theme.uc b/ucode/lvgl/theme.uc
+index b142736..4aecead 100644
+--- a/ucode/lvgl/theme.uc
++++ b/ucode/lvgl/theme.uc
+@@ -11,46 +11,46 @@ import { FONT_SEMI_21 } from 'lvgl.assets';
+  * so a shade only earns a name where it carries a different meaning.
+  */
+ 
+-export const C_SCREEN	= 0x000000;
+-export const C_SURFACE	= 0x1c1c1e;
++export const C_SCREEN	= 0x272822;
++export const C_SURFACE	= 0x1e1f1c;
+ /* A surface lifted off the one beneath: a pressed row, the back circle, a
+    dialog over its scrim. Without haptics the pressed step is the only
+    affordance a row has, so it is a step of fill and not an animation. */
+-export const C_RAISED	= 0x2c2c2e;
++export const C_RAISED	= 0x3e3d32;
+ 
+ /* Present but inactive: the off track of a switch, an unlit page dot. A
+    different idea from the structural C_RULE, and a step darker. */
+-export const C_IDLE	= 0x3e3e44;
++export const C_IDLE	= 0x49483e;
+ /* Down rather than merely inactive: a status dot that is off, and the hairline
+    inside a dialog, which sits on C_RAISED and needs more than C_IDLE. */
+-export const C_DOWN	= 0x48484a;
++export const C_DOWN	= 0x75715e;
+ 
+ /* Everything structural: the line between rows, the unfilled part of a gauge,
+    a count beside a title. Two steps up the iOS dark grey ladder from 0x38383a,
+    because a single pixel of anything darker is invisible on this glass. */
+-export const C_RULE	= 0x636366;
++export const C_RULE	= 0x75715e;
+ 
+ /* Type takes two tiers and no more. White names the thing; the dim tier carries
+    what qualifies it, and a mark at full brightness is white like a word. */
+-export const C_TXT	= 0xffffff;
+-export const C_TXT_DIM	= 0x9a9aa2;
++export const C_TXT	= 0xf8f8f2;
++export const C_TXT_DIM	= 0xc2c2b9;
+ 
+ /* The filled part of the brightness bar. Not pure white: the bar is a control
+    and would otherwise read as a lit panel rather than a thing to drag. */
+-export const C_FILL	= 0xe8e8ec;
++export const C_FILL	= 0xf92672;
+ 
+ /* Two series, which tell one line from another and never mean quality. */
+-export const C_SERIES	= 0x0a6cff;
+-export const C_SERIES_ALT = 0x64d2ff;
++export const C_SERIES	= 0x66d9ef;
++export const C_SERIES_ALT = 0xae81ff;
+ /* A third and separate idea, close to C_SERIES and never drawn beside it: this
+    one means touchable. */
+-export const C_ACTION	= 0x0a84ff;
++export const C_ACTION	= 0xfd971f;
+ 
+ /* State. Colour carries meaning, never decoration, and normally sits beside a
+    word saying the same thing. Good needs no colour. */
+-export const C_OK	= 0x32d74b;
+-export const C_WARN	= 0xff9f0a;
+-export const C_ALERT	= 0xff453a;
++export const C_OK	= 0xa6e22e;
++export const C_WARN	= 0xfd971f;
++export const C_ALERT	= 0xf92672;
+ 
+ export const W		= 320;
+ export const H		= 240;
+@@ -160,4 +160,4 @@ export const RULE_PAD	= 14;
+  * them read as another label and the interactive blue would say they can be
+  * tapped.
+  */
+-export const C_SKY	= 0xc9d4ff;
++export const C_SKY	= 0x66d9ef;

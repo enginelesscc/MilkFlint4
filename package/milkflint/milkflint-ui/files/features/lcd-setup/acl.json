@@ -1,0 +1,16 @@
+{
+	"milkflint-lcd-setup": {
+		"description": "MilkFlint web interface: LCD Setup (front-panel control and reload)",
+		"read": {
+			"uci": [ "glinet_panel" ],
+			"ubus": { "milkflint.lcd": [ "status" ] }
+		},
+		"write": {
+			"uci": [ "glinet_panel" ],
+			"ubus": { "file": [ "exec" ] },
+			"file": {
+				"/etc/init.d/glinet-panel-ui restart": [ "exec" ]
+			}
+		}
+	}
+}

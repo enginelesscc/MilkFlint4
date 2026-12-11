@@ -1,0 +1,22 @@
+{
+	"milkflint-wifi-roaming": {
+		"description": "MilkFlint web interface: Wi-Fi roaming",
+		"read": {
+			"ubus": {
+				"milkflint.roaming": [ "status" ],
+				"service": [ "list" ]
+			},
+			"uci": [ "wireless", "usteer", "milkflint" ],
+			"file": {
+				"/usr/sbin/hostapd": [ "list" ],
+				"/usr/sbin/wpad": [ "list" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"milkflint.roaming": [ "reload" ]
+			},
+			"uci": [ "wireless", "usteer", "milkflint" ]
+		}
+	}
+}

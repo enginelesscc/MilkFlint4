@@ -1,0 +1,6 @@
+#!/bin/sh
+[ "$ACTION" = add ] || exit 0
+[ -n "$MACADDR" ] || exit 0
+host=$(printf '%s' "${HOSTNAME:-unknown device}" | cut -c1-64)
+ip=${IPADDR:-unknown address}
+start-stop-daemon -S -b -x /usr/libexec/milkflint/notifications-event -- new-device "$host joined the network. IP: $ip; MAC: $MACADDR"

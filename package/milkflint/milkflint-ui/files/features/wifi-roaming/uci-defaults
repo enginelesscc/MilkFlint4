@@ -1,0 +1,31 @@
+#!/bin/sh
+# Seed usteer config if needed, keeping it off until Wi-Fi roaming enables it.
+# On existing installs, migrate legacy MilkFlint `disabled` option to upstream
+# OpenWrt's `enabled` option without creating duplicate usteer sections.
+[ -e /etc/config/usteer ] || touch /etc/config/usteer
+[ -e /etc/config/milkflint ] || touch /etc/config/milkflint
+
+if [ -z "$(uci -q get milkflint.roaming.seeded)" ]; then
+	if ! uci -q show usteer.@usteer[-1] >/dev/null 2>&1; then
+		uci add usteer usteer >/dev/null 2>&1
+		uci set usteer.@usteer[-1].enabled='0'
+	else
+		cur_en=$(uci -q get usteer.@usteer[-1].enabled)
+		cur_dis=$(uci -q get usteer.@usteer[-1].disabled)
+		if [ -z "$cur_en" ]; then
+			if [ "$cur_dis" = "0" ]; then
+				uci set usteer.@usteer[-1].enabled='1'
+			else
+				uci set usteer.@usteer[-1].enabled='0'
+			fi
+		fi
+		[ -n "$cur_dis" ] && uci delete usteer.@usteer[-1].disabled
+	fi
+	uci commit usteer
+
+	uci -q show milkflint.roaming >/dev/null 2>&1 || uci set milkflint.roaming=roaming
+	[ -n "$(uci -q get milkflint.roaming.apply_all)" ] || uci set milkflint.roaming.apply_all='1'
+	uci set milkflint.roaming.seeded='1'
+	uci commit milkflint
+fi
+exit 0
