@@ -110,15 +110,17 @@ function BandStatus({
                   {a.trigger === 1 ? ', sends when asked' : ''}
                 </span>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  end(a.sta, a.id);
-                }}
-              >
-                End
-              </Button>
+              {t.can_end === true && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    end(a.sta, a.id);
+                  }}
+                >
+                  End
+                </Button>
+              )}
             </li>
           ))}
         </ul>

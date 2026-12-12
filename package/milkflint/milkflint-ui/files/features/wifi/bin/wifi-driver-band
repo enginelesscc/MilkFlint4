@@ -1,0 +1,29 @@
+#!/bin/sh
+# A per-phy setting is safe to use for a band only on a single-band phy
+# with the expected read/write interface. Used by rpcd and the setters.
+phy=$1
+case "$phy" in '' | *[!A-Za-z0-9_.-]*) exit 1 ;; esac
+case "$2" in spatial_reuse | muru | twt_policy) ;; *) exit 1 ;; esac
+dir=/sys/kernel/debug/ieee80211/$phy/mt76
+file=$dir/$2
+[ -r "$file" ] && [ -w "$file" ] || exit 1
+values=$(cat "$file") || exit 1
+case "$2" in
+	spatial_reuse)
+		case "$values" in auto | fixed | off) ;; *) exit 1 ;; esac ;;
+	muru)
+		for flag in ofdma_dl ofdma_ul mimo_dl mimo_ul; do
+			echo "$values" | grep -Eq "^$flag [01]$" || exit 1
+		done ;;
+	twt_policy)
+		for key in min_interval_ms max_interval_ms min_wake_dur max_flows max_sta_flows; do
+			echo "$values" | grep -Eq "^$key [0-9]+$" || exit 1
+		done
+		echo "$values" | grep -Eq '^trigger (allow|never)$' || exit 1 ;;
+esac
+case "$(iw phy "$phy" info 2>/dev/null | sed -n 's/^[[:space:]]*Band \([0-9][0-9]*\):.*/\1/p')" in
+	1) echo 2g ;;
+	2) echo 5g ;;
+	4) echo 6g ;;
+	*) exit 1 ;;
+esac

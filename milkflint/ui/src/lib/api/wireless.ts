@@ -447,6 +447,7 @@ const twtStatus = z.object({
   offered: z.boolean(),
   /** the driver has limits and agreements to show */
   supported: z.boolean(),
+  can_end: z.boolean().optional(),
   policy: z
     .object({
       min_interval_ms: z.number(),

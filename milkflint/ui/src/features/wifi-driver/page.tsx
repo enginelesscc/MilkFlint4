@@ -43,16 +43,16 @@ export function WifiDriverPage(): ReactElement {
   const saved = useMemo(() => [...(data?.forms ?? [])].sort((a, b) => bandOrder(a.band) - bandOrder(b.band)), [data]);
   const forms = useMemo(() => saved.map((f) => edits[f.radio] ?? f), [saved, edits]);
   const dirty = forms.some((f, i) => driverChanged(f, saved[i]));
-  const invalid = forms.some((f) => Object.keys(validateDriver(f)).length > 0);
+  const invalid = forms.some((f, i) => driverChanged(f, saved[i]) && Object.keys(validateDriver(f)).length > 0);
   const warnings = data === undefined ? [] : impactLines(driverImpacts(forms, saved, data.options));
 
   const save = (): void => {
-    if (data === undefined) return;
+    if (data === undefined || invalid) return;
     const changes = forms.flatMap((f, i) => {
       const before = saved[i];
       return before === undefined || !driverChanged(f, before) ? [] : driverChanges(f, before);
     });
-    changes.push(...sectionChanges('milkflint', data.milkflint, 'wifi', driverSection(forms)));
+    changes.push(...sectionChanges('milkflint', data.milkflint, 'wifi', driverSection(forms, saved, data.options)));
     // a radio its save restarts on radar channels stays off for its radar check
     const radarS = Math.max(
       0,

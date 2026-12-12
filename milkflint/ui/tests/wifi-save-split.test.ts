@@ -152,9 +152,21 @@ test('the driver’s own options for every band go to milkflint.wifi', () => {
     ...f,
     spr: { mode: 'off' as const, threshold: -72 },
     airtime: false,
+    twt: { ...f.twt, maxIntervalMs: 120000 },
     muru: f.band === '5g' ? { mimoDl: false, ofdmaDl: true, mimoUl: true, ofdmaUl: false } : f.muru,
   }));
-  const section = driverSection(forms);
+  const caps = {
+    twtLimits: true,
+    spr: { running: true, mode: 'auto' as const, control: null, offset: null },
+    muru: { supported: true, running: true, mimo_dl: true, mimo_ul: false, ofdma_dl: true, ofdma_ul: false },
+  };
+  const supported = { radio0: caps, radio1: caps };
+  const section = driverSection(forms, two(), supported);
+  assert.deepEqual(driverSection(forms, forms, supported), {});
+  assert.deepEqual(Object.keys(driverSection(forms, two(), {})), ['airtime_2g', 'airtime_5g']);
+  const only5g = driverSection(forms, two(), { radio1: caps });
+  assert.ok(!('spr_2g' in only5g) && !('twt_2g_max_interval' in only5g));
+  assert.equal(only5g['twt_5g_max_interval'], '120000');
   assert.equal(section['spr_2g'], 'off');
   assert.equal(section['spr_5g'], 'off');
   assert.equal(section['airtime_5g'], undefined);
