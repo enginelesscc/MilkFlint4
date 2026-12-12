@@ -106,15 +106,34 @@ function crash_lines(n, s) {
 	const out = [];
 	for (let f in crash_files()) {
 		const what = match(f, /^dmesg/) ? 'the kernel log of a crash' : 'the console up to the last restart';
-		push(out, `---- ${f}: ${what}, recorded ${ctime(stat(`${PSTORE}/${f}`)?.mtime ?? 0)} ----`);
+		const recorded = stat(`${PSTORE}/${f}`)?.mtime;
+		const date = recorded > 0 ? ctime(recorded) : 'time unknown';
+		push(out, `---- ${f}: ${what}, recorded ${date} ----`);
 		push(out, ...filter(split(readfile(`${PSTORE}/${f}`) ?? '', '\n'), (l) => length(l) > 0));
+		// The newest n lines (or the ubus byte cap) can cut off the header.
+		push(out, `---- end of ${f}, recorded ${date} ----`);
 	}
 	if (memory_reports(s) > 0) {
 		// each report whole (200 lines at most, should its end be missing)
 		const lines = run(`${kernel_log(s)} | awk '/${KFENCE}/ { print "@@"; p = 200 } p > 0 { print; p-- } p > 0 && /====================$/ { p = 0 }'`);
 		const from = s.persist ? 'the saved kernel log' : 'the kernel log since the last restart';
-		for (let l in lines)
-			push(out, l == '@@' ? `---- a memory error KFENCE caught (the kernel kept running), from ${from} ----` : l);
+		const up = readfile('/proc/uptime');
+		let header = false;
+		for (let l in lines) {
+			if (l == '@@') {
+				header = true;
+				continue;
+			}
+			if (header) {
+				// Saved syslog lines already have dates. For live dmesg,
+				// relate the report's uptime to this boot, never a past one.
+				const m = match(l, /^(<[0-9]+>)?\[ *([0-9]+)\.[0-9]+\]/);
+				const when = m && up ? `, about ${ctime(time() - int(split(up, '.')[0]) + int(m[2]))}` : '';
+				push(out, `---- a memory error KFENCE caught (the kernel kept running), from ${from}${when} ----`);
+				header = false;
+			}
+			push(out, l);
+		}
 	}
 	return slice(out, max(0, length(out) - n));
 }

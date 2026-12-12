@@ -156,7 +156,28 @@ function uptime() {
 	return span(int(split(readfile('/proc/uptime') ?? '0', ' ')[0]));
 }
 
+// dmesg and the kernel ring saved in ramoops normally have only uptime.
+// Mark the current hour even without a web session or optional log files.
+// Keep the last hour in RAM across logd restarts, never across boots.
+const CLOCK = RAM + '/kernel-hour';
+const release = match(readfile('/etc/openwrt_release') ?? '', /DISTRIB_DESCRIPTION='([^']+)'/)?.[1] ?? 'MilkFlint';
+let last_hour = trim(readfile(CLOCK) ?? '');
+function mark_hour() {
+	const hour = sprintf('%d', int(time() / 3600));
+	if (hour == last_hour)
+		return;
+	if (writefile('/dev/kmsg', `<6>milkflint-logs: ---- ${stamp()} | ${release} ----\n`)) {
+		last_hour = hour;
+		writefile(CLOCK, hour);
+	}
+}
+
 mkdir(RAM);
+mark_hour();
+while (!PERSIST && !SAMPLING) {
+	sleep(60000);
+	mark_hour();
+}
 if (PERSIST)
 	mkdir(DISK);
 
@@ -1847,6 +1868,7 @@ if (!src)
 for (let line = src.read('line'); line != null && line != ''; line = src.read('line')) {
 	line = rtrim(line, '\n');
 	if (line == 'TICK') {
+		mark_hour();
 		if (SAMPLING)
 			tick();
 	}
