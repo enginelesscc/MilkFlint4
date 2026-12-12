@@ -36,18 +36,22 @@ function DevicesAnswer({ counts }: { counts: DeviceCounts }): ReactElement {
         }
       >
         {offline === 0
-          ? 'Every device the router knows of.'
-          : `${plural(offline, 'other is', 'others are')} offline: seen earlier, or named here.`}
+          ? counts.known === 0
+            ? 'No devices detected.'
+            : 'All known devices are online.'
+          : `${plural(offline, 'device is', 'devices are')} offline.`}
       </AnswerCell>
       <AnswerCell
         title="On Wi-Fi"
         value={<Figure>{counts.wifi}</Figure>}
         action={<GoLink href={href('wifi')}>Wi-Fi networks</GoLink>}
       >
-        {counts.bands.length === 0 ? 'None right now.' : counts.bands.map((b) => `${String(b.count)} on ${b.band}`).join(' · ')}
+        {counts.bands.length === 0
+          ? 'No devices on Wi-Fi.'
+          : counts.bands.map((b) => `${String(b.count)} on ${b.band}`).join(' · ')}
       </AnswerCell>
       <AnswerCell title="Wired" value={<Figure>{counts.wired}</Figure>}>
-        Through a LAN port, or a switch or access point behind one.
+        Includes devices connected through a switch or a separate access point.
       </AnswerCell>
     </Answer>
   );
@@ -82,8 +86,8 @@ export function ClientsPage(): ReactElement {
             <>
               <DevicesAnswer counts={counts} />
               <Note tone="info" icon={<InfoIcon />} title="First seen and live speed">
-                First seen is kept on the router for 30 days of silence, then forgotten. Live speed uses Wi‑Fi traffic counters
-                (same idea as Home); wired devices show link speed when the radio isn’t involved.
+                The router clears a device’s first-seen date after 30 days offline. Live speeds are calculated from Wi-Fi traffic
+                counters and are unavailable for wired devices.
               </Note>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <h2 className="text-base font-semibold">
@@ -117,9 +121,7 @@ export function ClientsPage(): ReactElement {
                 <Card className="items-start gap-3 px-5 py-6 text-sm">
                   {query.trim() === '' ? (
                     <>
-                      <p className="text-muted-foreground">
-                        No devices yet. They show up here when they join the Wi-Fi or plug into a LAN port.
-                      </p>
+                      <p className="text-muted-foreground">Devices appear here when they connect over Wi-Fi or Ethernet.</p>
                       <GoLink href={href('wifi')}>Wi-Fi networks</GoLink>
                     </>
                   ) : (

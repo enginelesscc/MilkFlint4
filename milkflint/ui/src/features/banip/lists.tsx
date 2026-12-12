@@ -56,7 +56,7 @@ const TEXT: Record<ListName, { title: string; description: string; empty: string
     title: 'Blocklist',
     description:
       'Block traffic in both directions. Blocking a device by MAC address stops its internet access. It can still reach the router settings.',
-    empty: 'Nothing blocked by hand yet. banIP’s log monitor adds addresses here too, when they fail to sign in.',
+    empty: 'No addresses have been blocked manually. banIP can also add addresses after failed sign-in attempts.',
     icon: ShieldXIcon,
   },
 };

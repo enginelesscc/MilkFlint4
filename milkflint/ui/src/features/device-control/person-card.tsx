@@ -287,7 +287,7 @@ export function PersonCard({
                 Device control takes it over; then extra time works.
               </p>
             ) : confirmMe !== undefined ? (
-              <Note tone="warning" icon={<TriangleAlertIcon />} title="That’s the device you’re using">
+              <Note tone="warning" icon={<TriangleAlertIcon />} title="You’re using this device">
                 Pausing it cuts this page off too, until the pause ends or someone resumes it from another device.
               </Note>
             ) : null}

@@ -384,8 +384,8 @@ export function RadarScanPanel(): ReactElement {
           <WifiOffIcon />
           <AlertTitle>Can’t reach the router right now</AlertTitle>
           <AlertDescription>
-            If you’re on its 5 GHz network, that’s the scan: it’s off until the scan ends. The scan carries on by itself and this
-            page catches up when the router is back.
+            The scan temporarily takes 5 GHz offline. If you connect on that band, reconnect when the scan finishes. This page
+            will refresh automatically.
           </AlertDescription>
         </Alert>
       )}

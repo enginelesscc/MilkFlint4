@@ -30,7 +30,7 @@ function whereTheNameIsFrom(c: Client): string {
       return 'The router knows it by this name.';
     case undefined:
       return c.privateMac
-        ? 'It sent no name, and its private address doesn’t say who made it. You can name it on All devices.'
+        ? 'This device uses a private address and did not report a name. You can give it a name under All devices.'
         : 'It sent no name. You can name it on All devices.';
   }
 }

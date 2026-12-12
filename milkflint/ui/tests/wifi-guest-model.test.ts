@@ -458,7 +458,7 @@ test('its address: private, a host, and on no other network', () => {
   for (const a of ['192.168.50.0', '192.168.50.255']) assert.match(ip(a) ?? '', /1 to 254/, a);
   assert.match(ip('192.168.1.9') ?? '', /main network/);
   assert.match(ip('192.168.7.1', [], data({ lan: range('192.168.0.1', 16) })) ?? '', /main network/);
-  assert.match(ip('192.168.70.1', [], data({ taken: [range('192.168.70.5', 24, 'WAN')] })) ?? '', /\(WAN\)/);
+  assert.match(ip('192.168.70.1', [], data({ taken: [range('192.168.70.5', 24, 'WAN')] })) ?? '', /overlaps WAN/);
   assert.match(ip('192.168.50.9', [form({ id: 'guest2', ipaddr: '192.168.50.1', label: 'Friends' })]) ?? '', /Friends uses/);
   // one set up in LuCI isn't checked
   const f = form({ ipaddr: '8.8.8.8' });

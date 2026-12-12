@@ -135,7 +135,7 @@ export function QualityNow({
     >
       {stale && (
         <Note tone="warning" icon={<ActivityIcon />} title="No new measurements">
-          The probe hasn’t reported for a while; it restarts by itself if it stopped.
+          No recent probe results. The probe restarts automatically if it stops.
         </Note>
       )}
       <div className="grid gap-6 xl:grid-cols-2 xl:gap-0">

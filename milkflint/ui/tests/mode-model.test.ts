@@ -41,7 +41,7 @@ test('a fixed address that isn’t one, or is the network or broadcast address, 
 
 test('the main router must be on the same network, and not MilkFlint’s own address', () => {
   assert.match(validate(fixed({ gateway: '192.168.1.1' })).gateway ?? '', /same network/);
-  assert.match(validate(fixed({ gateway: '192.168.0.2' })).gateway ?? '', /you picked/);
+  assert.match(validate(fixed({ gateway: '192.168.0.2' })).gateway ?? '', /MilkFlint already uses/);
   assert.notEqual(validate(fixed({ gateway: '' })).gateway, undefined);
   assert.equal(validate(fixed({ prefix: '22', gateway: '192.168.3.1' })).gateway, undefined);
 });

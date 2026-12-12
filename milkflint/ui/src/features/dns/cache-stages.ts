@@ -36,7 +36,7 @@ export function httpsHint(f: Pick<DnsForm, 'mode' | 'quick'>): string {
   const what = 'Phones and browsers ask for one alongside a site’s address, to connect faster.';
   return f.quick && f.mode === 'encrypted'
     ? `${what} While expired answers are being reused, these are kept anyway, so this makes little difference.`
-    : `${what} With this on, repeats are answered here too, instead of each one going out.`;
+    : `${what} Enable caching to answer repeated requests locally.`;
 }
 
 const WAITS = 'The next visit waits while the router fetches a new answer, which is then fresh again.';

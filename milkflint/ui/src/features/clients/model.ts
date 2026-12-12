@@ -102,7 +102,7 @@ export function reserveError(
 ): string | undefined {
   if (!inSubnet(ip, data.routerIp, data.prefix))
     return `Use an address in your network (${data.routerIp}/${String(data.prefix)}).`;
-  if (ip === data.routerIp) return 'That’s the router’s own address.';
+  if (ip === data.routerIp) return 'This address is already assigned to the router.';
   const takenBy = data.devices.find((d) => d.mac !== mac && reservedIp(d.reservation) === ip);
   return takenBy === undefined ? undefined : `Already reserved for ${takenBy.name ?? takenBy.mac}.`;
 }

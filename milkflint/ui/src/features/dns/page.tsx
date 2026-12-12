@@ -782,10 +782,9 @@ export function DnsPage(): ReactElement {
                       <Field
                         id="dns-rebind"
                         label="Rebinding protection"
-                        {...explain(
-                          'Stops websites pointing names at addresses inside your network. That’s what DNS rebinding attacks do.',
-                          [`${DNSMASQ}.rebind_protection`],
-                        )}
+                        {...explain('Block DNS replies that point public names to private addresses on your network.', [
+                          `${DNSMASQ}.rebind_protection`,
+                        ])}
                       >
                         <Switch
                           id="dns-rebind"

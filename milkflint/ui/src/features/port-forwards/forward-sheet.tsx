@@ -175,7 +175,7 @@ function validate(
   else if (f.ip !== ROUTER && (!isIpv4(f.ip) || zoneForIp(data, f.ip) === undefined))
     e.ip = 'An IPv4 address on one of your networks, e.g. 192.168.1.20.';
   else if (f.ip === data.routerIp || data.networks.some((n) => n.ipv4?.address === f.ip))
-    e.ip = 'That’s the router: choose “This router” instead.';
+    e.ip = 'Select “This router” to forward traffic to the router itself.';
   // every port to the router: its login, DNS and the rest, accepted from wherever the forward comes from
   if (f.dmz && f.ip === ROUTER) e.dmz = 'The router can’t be the DMZ.';
   if (servicesReached(f).length > 0 && !f.routerConfirmed) e.routerConfirmed = 'Tick to confirm.';
@@ -393,7 +393,7 @@ export function ForwardSheet({
             }}
             title={`Keep ${f.ip} for ${device.name ?? 'this device'}`}
             hint="So the device gets the same address every time and the forward keeps working."
-            why="Reserves the address as the Clients page does: a host entry in /etc/config/dhcp with the device’s MAC address. Without it, the device can get another address and the forward then goes nowhere."
+            why="Reserve the device’s IP address in /etc/config/dhcp using its MAC address. The port forward may stop working if the address changes."
           />
         )}
         <DialogField id={`${id}-name`} label="Name" error={shown('name')}>

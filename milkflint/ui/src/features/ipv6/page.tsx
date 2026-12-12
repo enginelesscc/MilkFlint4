@@ -198,7 +198,7 @@ function Ipv6Answer({ saved }: { saved: Ipv6Form | undefined }): ReactElement {
       >
         {lanPrefix === undefined ? (
           saved?.mode === 'relay' ? (
-            'None of its own: with pass-through, devices take addresses from your provider’s network.'
+            'In pass-through mode, devices get IPv6 addresses directly from your provider.'
           ) : off ? (
             'None while IPv6 is off.'
           ) : (
@@ -286,7 +286,7 @@ export function Ipv6Page(): ReactElement {
       : undefined;
   const dirty = edit !== undefined && JSON.stringify(edit) !== JSON.stringify(data?.form);
   const modeWhy = explain(
-    'Native asks your provider for a prefix (DHCPv6-PD) and runs the router’s own IPv6 server for your devices. Pass-through relays your provider’s router adverts, DHCPv6 and neighbour discovery between the WAN and your network instead.',
+    'Native mode requests a prefix from your provider using DHCPv6-PD and assigns addresses locally. Pass-through mode relays router advertisements, DHCPv6 and neighbour discovery between the WAN and LAN.',
     ['network.wan6.disabled', 'dhcp.lan.ra', 'dhcp.lan.dhcpv6', 'dhcp.lan.ndp', 'dhcp.wan6'],
   );
 

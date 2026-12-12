@@ -319,9 +319,7 @@ function sqm(x: Context): Check {
       values.push(`${arrow[dir]} ${ms(delay)}`);
       notes.push(
         `${arrow[dir]} full for ${count(full.length)} s: CAKE’s delay ${ms(delay)} typical, ${ms(delays[delays.length - 1] ?? 0)} at most; ${count(full.reduce((a, s) => a + s.drops, 0))} drops, ${count(full.reduce((a, s) => a + s.marks, 0))} ECN marks.` +
-          (signals === 0
-            ? ' It neither dropped nor marked anything, so the queue that kept the line full may be somewhere else.'
-            : ''),
+          (signals === 0 ? 'CAKE recorded no drops or marks. The bottleneck may be elsewhere on the connection.' : ''),
       );
     } else {
       const peak = Math.max(...secs.map((s) => s.mbit));
@@ -660,8 +658,8 @@ function dns(x: Context): Check {
       .join(' · '),
     detail:
       x.data.dns.via === 'adguardhome'
-        ? 'The router’s own lookups, the way your devices’ go (through AdGuard Home, then dnsmasq), typical over the sites: a site’s name from dnsmasq’s cache, and a made-up name it had to pass on.'
-        : 'The router’s own lookups, typical over the sites: a site’s name from dnsmasq’s cache, and a made-up name it had to pass on.',
+        ? 'Typical DNS lookup times through AdGuard Home and dnsmasq. The test compares cached site names with uncached names that require an upstream lookup.'
+        : 'Typical DNS lookup times through dnsmasq. The test compares cached site names with uncached names that require an upstream lookup.',
     notes,
   };
 }
@@ -720,7 +718,7 @@ function quality(x: Context): Check {
     clock = Math.max(clock, t.uncertainty ?? 0);
     if (t.marked < t.phases) notes.push(`${m.name} started ${count(t.marked)} of its ${count(t.phases)} phases.`);
     if (t.hidden) notes.push(`${m.name}’s page was hidden for part of the run: its loads stopped meanwhile.`);
-    if (t.lost) notes.push(`${m.name} lost the router for a while.`);
+    if (t.lost) notes.push(`${m.name} temporarily lost contact with the router.`);
     if (t.marked < t.phases || t.hidden || t.lost) statuses.push('warn');
   }
   statuses.push(grade('clock', clock, x.t));

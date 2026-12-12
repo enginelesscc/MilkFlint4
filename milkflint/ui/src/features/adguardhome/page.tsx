@@ -350,11 +350,9 @@ function SetupSection({
   return (
     <div className="flex flex-col gap-4 border-t px-5 pt-4 pb-5">
       <p className="max-w-prose text-sm">
-        Turning it on writes its first settings (no lists yet: you choose them in its web interface), so its setup wizard never
-        runs. Your devices keep asking the router, which sends their lookups through AdGuard Home, then on to the DNS page’s
-        servers. It runs as a program of its own, using some of the router’s memory. If it stops answering once it has started,
-        their lookups fail until it’s back, so nothing gets through unfiltered: you can have the router answer them meanwhile
-        instead, once it’s on.
+        AdGuard Home starts with an empty filter list. Open its web interface to choose filters. The router sends device lookups
+        through AdGuard Home to the servers on the DNS page. If AdGuard Home stops responding, lookups fail by default. You can
+        enable unfiltered fallback after setup.
       </p>
       <div className="flex items-start justify-between gap-4 border-t pt-4">
         <div className="flex min-w-0 flex-col gap-0.5">
@@ -482,8 +480,8 @@ function Answer({
         </div>
         {configured && !ap && !on && (
           <p className="max-w-prose text-sm">
-            Turning it on starts it with the lists you chose in it. It runs as a program of its own, using some of the router’s
-            memory, and until it answers, the router answers lookups itself, unfiltered.
+            AdGuard Home will start with your saved filters. The router answers DNS queries without filtering until the service is
+            ready.
           </p>
         )}
       </div>

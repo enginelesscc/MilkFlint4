@@ -82,8 +82,8 @@ function SetupNote(): ReactElement | null {
       <ClockIcon />
       <AlertDescription className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span>
-          <span className="font-medium">Name your router and choose its time zone.</span> Schedules and logs follow its clock,
-          which is on UTC until you choose.
+          <span className="font-medium">Name your router and choose its time zone.</span> The router uses UTC for schedules and
+          logs until you select a time zone.
         </span>
         <a href={href('time')} className="inline-flex min-h-6 items-center font-medium link">
           Name &amp; time
@@ -271,10 +271,10 @@ export function DashboardPage(): ReactElement {
     <>
       <PageHeader
         title="Home"
-        description={data === undefined ? 'Everything at a glance, live.' : undefined}
+        description={data === undefined ? 'Loading router status…' : undefined}
         status={
           draft !== undefined
-            ? 'Editing. Done saves Home for every device.'
+            ? 'Select Done to save this layout for everyone who uses the dashboard.'
             : data === undefined
               ? undefined
               : [data.board.hostname, data.board.model, firmwareName(data.board.release)].filter(Boolean).join(' · ')

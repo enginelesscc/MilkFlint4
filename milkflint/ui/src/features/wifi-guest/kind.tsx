@@ -10,13 +10,13 @@ const choices: { kind: Kind; icon: LucideIcon; title: string; text: string }[] =
     kind: 'visitors',
     icon: UsersIcon,
     title: 'For visitors',
-    text: 'Their phones and laptops, on both bands, kept apart from each other.',
+    text: 'Give visitors internet access and keep their devices isolated from one another.',
   },
   {
     kind: 'devices',
     icon: HousePlugIcon,
     title: 'For smart-home devices',
-    text: 'Plugs, bulbs, cameras and speakers: 2.4 GHz and WPA2, which most of them need, away from your computers.',
+    text: 'Use a separate 2.4 GHz network with WPA2 for smart plugs, bulbs, cameras and other smart home devices.',
   },
 ];
 

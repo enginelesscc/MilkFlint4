@@ -86,12 +86,12 @@ export function validate(f: ApForm): Partial<Record<'ipaddr' | 'gateway' | 'dns'
   const size = 2 ** (32 - prefix);
   const network = (n: number): number => Math.floor(n / size);
   if (ip === undefined) e.ipaddr = 'Enter an IPv4 address on your main router’s network, e.g. 192.168.0.2.';
-  else if (ip % size === 0 || ip % size === size - 1) e.ipaddr = 'That’s the network’s own or broadcast address.';
+  else if (ip % size === 0 || ip % size === size - 1) e.ipaddr = 'Network and broadcast addresses are reserved.';
   const gw = ipToInt(f.gateway);
   if (gw === undefined) e.gateway = 'Enter your main router’s address, e.g. 192.168.0.1.';
   else if (ip !== undefined && network(gw) !== network(ip))
     e.gateway = 'Your main router has to be on the same network as this address.';
-  else if (gw === ip) e.gateway = 'That’s the address you picked for MilkFlint.';
+  else if (gw === ip) e.gateway = 'MilkFlint already uses this address.';
   const dns = dnsList(f.dns);
   if (dns.length > 3) e.dns = 'Up to three.';
   else if (dns.some((d) => ipToInt(d) === undefined)) e.dns = 'IPv4 addresses, separated by spaces.';

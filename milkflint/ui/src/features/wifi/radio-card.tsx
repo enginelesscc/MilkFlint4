@@ -14,7 +14,7 @@ import type { RegRule } from '@/lib/api/wireless';
 import { href } from '@/lib/router';
 import { blockOf, describeBlock, isPsc6g } from './channels';
 import { explain } from '@/components/explain';
-import { cipherOption, cipherOptions, noFaster, type RadioForm, type RadioOptions, standardsFor, validateNetwork } from './model';
+import { cipherOption, cipherOptions, type RadioForm, type RadioOptions, standardsFor, validateNetwork } from './model';
 import { radioChoices } from './radio-limits';
 import { Note } from '@/components/note';
 
@@ -54,23 +54,12 @@ export function RadioFields({
   const cipherHint =
     form.cipher === ''
       ? form.encryption === 'psk-mixed'
-        ? 'OpenWrt’s choice: CCMP (AES), for WPA too. WPA-only devices with just TKIP can’t join on it.'
-        : 'OpenWrt’s choice: CCMP (AES), which every WPA2 and WPA3 device has.'
+        ? 'Automatic selection excludes TKIP. Devices that require TKIP cannot connect.'
+        : 'OpenWrt selects the default ciphers for this radio and security mode.'
       : cipher === undefined
-        ? 'Set outside this page.'
-        : cipher.value === 'ccmp'
-          ? 'The same as Auto in this mode.'
-          : `${cipher.label}, for broadcasts to every device too.`;
-  const cipherWarning =
-    cipher?.warning === undefined
-      ? undefined
-      : [
-          cipher.warning,
-          form.encryption === 'sae-mixed' ? 'WPA2/WPA3 mode is there for WPA2 devices, and most of them have only CCMP.' : '',
-          cipher.value === 'tkip+ccmp' ? '' : noFaster,
-        ]
-          .filter((s) => s !== '')
-          .join(' ');
+        ? 'The current cipher was set outside MilkFlint.'
+        : `Use ${cipher.label} for this network.`;
+  const cipherWarning = cipher?.warning;
   const beamformingShown = ['VHT', 'HE', 'EHT'].includes(form.modePrefix);
   const htmode = form.modePrefix === 'NOHT' ? 'NOHT' : `${form.modePrefix}${form.width}`;
 
@@ -346,7 +335,7 @@ export function RadioFields({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="auto">Auto (CCMP)</SelectItem>
+                <SelectItem value="auto">Auto</SelectItem>
                 {ciphers.map((c) => (
                   <SelectItem key={c.value} value={c.value}>
                     {c.label}

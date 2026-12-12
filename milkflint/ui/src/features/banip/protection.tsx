@@ -831,7 +831,7 @@ function Updates({ m, setM }: { m: Record<string, string>; setM: (m: Record<stri
           <Field
             id="banip-time"
             label={schedule === '6h' || schedule === '12h' ? 'Starting at' : 'At'}
-            hint="The router’s time. Early morning keeps it out of the way."
+            hint="Uses the router’s local time. Choose a time when the network is quiet."
             error={timeOk ? undefined : 'A time as 04:30.'}
           >
             <Input
