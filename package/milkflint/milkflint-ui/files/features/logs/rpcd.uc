@@ -105,22 +105,36 @@ function memory_reports(s) {
 function crash_lines(n, s) {
 	const out = [];
 	for (let f in crash_files()) {
-		const what = match(f, /^dmesg/) ? 'the kernel log of a crash' : 'the console up to the last restart';
-		const recorded = stat(`${PSTORE}/${f}`)?.mtime;
-		const date = recorded > 0 ? ctime(recorded) : 'time unknown';
-		push(out, `---- ${f}: ${what}, recorded ${date} ----`);
-		push(out, ...filter(split(readfile(`${PSTORE}/${f}`) ?? '', '\n'), (l) => length(l) > 0));
-		// The newest n lines (or the ubus byte cap) can cut off the header.
-		push(out, `---- end of ${f}, recorded ${date} ----`);
+		const dump = match(f, /^dmesg/);
+		const path = `${PSTORE}/${f}`;
+		const lines = filter(split(readfile(path) ?? '', '\n'), (l) => length(l) > 0);
+		// Only dmesg-ramoops has an on-disk crash timestamp. A console
+		// inode can have the time it was mounted on the following boot.
+		const recorded = dump ? stat(path)?.mtime : null;
+		let marker = '';
+		for (let line in lines) {
+			const m = match(line, /milkflint-logs: ---- (.{24} \| .+) ----/);
+			if (m)
+				marker = m[1];
+		}
+		const when = recorded > 0 ? `recorded ${ctime(recorded)}` : 'time unknown';
+		const context = marker ? `${when} | last clock entry: ${marker}` : when;
+		const what = dump ? 'Kernel crash' : 'Previous boot console';
+		push(out, `---- ${what} (${f}), ${context} ----`);
+		push(out, ...lines);
+		// A line or byte limit may cut off the header and clock entry.
+		push(out, `---- End of ${f}, ${context} ----`);
 	}
 	if (memory_reports(s) > 0) {
 		// each report whole (200 lines at most, should its end be missing)
 		const lines = run(`${kernel_log(s)} | awk '/${KFENCE}/ { print "@@"; p = 200 } p > 0 { print; p-- } p > 0 && /====================$/ { p = 0 }'`);
-		const from = s.persist ? 'the saved kernel log' : 'the kernel log since the last restart';
+		const from = s.persist && stat(DISK + '/system.log') ? 'saved kernel log' : 'current boot';
 		const up = readfile('/proc/uptime');
-		let header = false;
+		let header = false, footer = '';
 		for (let l in lines) {
 			if (l == '@@') {
+				if (footer)
+					push(out, footer);
 				header = true;
 				continue;
 			}
@@ -128,12 +142,16 @@ function crash_lines(n, s) {
 				// Saved syslog lines already have dates. For live dmesg,
 				// relate the report's uptime to this boot, never a past one.
 				const m = match(l, /^(<[0-9]+>)?\[ *([0-9]+)\.[0-9]+\]/);
-				const when = m && up ? `, about ${ctime(time() - int(split(up, '.')[0]) + int(m[2]))}` : '';
-				push(out, `---- a memory error KFENCE caught (the kernel kept running), from ${from}${when} ----`);
+				const when = m && up ? `about ${ctime(time() - int(split(up, '.')[0]) + int(m[2]))}`
+					: match(l, /^[A-Z][a-z]{2} [A-Z][a-z]{2} [ 0-9][0-9] [0-9:]{8} [0-9]{4}/)?.[0] ?? 'time unknown';
+				push(out, `---- KFENCE memory error (${from}), ${when} ----`);
+				footer = `---- End of KFENCE report, ${when} ----`;
 				header = false;
 			}
 			push(out, l);
 		}
+		if (footer)
+			push(out, footer);
 	}
 	return slice(out, max(0, length(out) - n));
 }
