@@ -98,16 +98,15 @@ function bandLine(b: RadioForm, picked: boolean): string {
 /** What the password's line says, by the network's security as saved. */
 const SECURITY_STATUS: Record<Exclude<MloSecurity, 'other'>, string> = {
   wpa3: 'WPA3 only: a device that only knows WPA2 can’t join this network.',
-  mixed: 'WPA2/WPA3, as it was set up by hand: a device that only knows WPA2 can join this network too.',
-  wpa2: 'WPA2, as it was set up by hand, which Multi-Link can’t use: a new password, or turning it on, makes it WPA3 only.',
+  mixed: 'Currently WPA2/WPA3. Saving changes to this Multi-Link network switches it to WPA3 only.',
+  wpa2: 'Currently WPA2. Saving changes to this Multi-Link network switches it to WPA3 only.',
 };
 
 /** The password's "Why?", by the network's security as saved. */
 const SECURITY_WHY: Record<Exclude<MloSecurity, 'other'>, string> = {
   wpa3: '8 to 63 characters. Multi-Link requires WPA3 with protected management frames, so there is no other security to choose; a device without WPA3 uses a band’s own network instead. Devices already joined need the new password to join again.',
-  mixed:
-    '8 to 63 characters. This network was set up by hand with WPA2/WPA3 and keeps it: Wi-Fi 7 devices use WPA3 on it, older ones may join with WPA2. Devices already joined need the new password to join again.',
-  wpa2: '8 to 63 characters. Multi-Link requires WPA3 with protected management frames: saving a new password, or turning the network on, switches it from WPA2 to WPA3 only, and a device without WPA3 then uses a band’s own network instead. Devices already joined need the new password to join again.',
+  mixed: 'Use 8 to 63 characters. Devices that need WPA2 can use the separate 2.4 or 5 GHz network.',
+  wpa2: 'Use 8 to 63 characters. Devices that need WPA2 can use the separate 2.4 or 5 GHz network.',
 };
 
 /** The QR code's security for wifiQrText: WPA3 only says so, WPA2 or both is WPA. */
@@ -352,20 +351,24 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
                     title="Security"
                     hint={`Set up outside this page (${mlo.encryption ?? 'none'}) and kept as it is: there’s no password to set here.`}
                   >
-                    {null}
+                    {errors.security !== undefined && (
+                      <p role="alert" className="text-sm text-destructive">
+                        {errors.security}
+                      </p>
+                    )}
                   </Part>
                 ) : (
                   <Field
                     id="mlo-key"
                     label="Password"
-                    error={errors.key}
+                    error={errors.key ?? errors.security}
                     status={SECURITY_STATUS[security]}
                     {...explain(SECURITY_WHY[security], [`${section}.key`, `${section}.encryption`])}
                   >
                     <PasswordInput
                       id="mlo-key"
                       value={mlo.key}
-                      invalid={errors.key !== undefined}
+                      invalid={errors.key !== undefined || errors.security !== undefined}
                       onChange={(v) => {
                         set('key', v);
                       }}

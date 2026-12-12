@@ -79,7 +79,7 @@ export function GuestWifiPage(): ReactElement {
   };
   const changed = (f: NetForm): boolean => JSON.stringify(f) !== JSON.stringify(saved.find((s) => s.id === f.id));
   const dirty = edit !== undefined && (edit.length !== saved.length || edit.some(changed));
-  const invalid = forms.some((f) => Object.keys(errorsOf(f)).length > 0);
+  const invalid = forms.some((f) => changed(f) && Object.keys(errorsOf(f)).length > 0);
   // a save would set a speed limit
   const limitAsked = edit !== undefined && forms.some((f) => changed(f) && (f.downMbit !== '' || f.upMbit !== ''));
   const current = forms.find((f) => f.id === selected) ?? forms[0];
@@ -210,7 +210,7 @@ export function GuestWifiPage(): ReactElement {
         })()}
         confirm={undefined}
         onSave={() => {
-          if (data === undefined) return;
+          if (data === undefined || invalid) return;
           const changes = forms.filter(changed).flatMap((f) => {
             const net = netOf(f);
             return net === undefined ? [] : toChanges(f, net, data);

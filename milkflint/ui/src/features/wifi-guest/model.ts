@@ -8,7 +8,7 @@
 import { ipToInt } from '@/lib/api/network';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { addIntercept, interceptSection } from '../dns/intercept';
-import { keyError } from '../wifi/security';
+import { keyError, passwordless, personalKey, SIX_GHZ_ERROR, sixGhzSecurity } from '../wifi/security';
 import { defaultGuestLabel, type GuestId, guestBridge } from './guest';
 
 /** Where a new guest network's addresses start. */
@@ -219,6 +219,7 @@ export function newForm(id: GuestId, kind: Kind, d: GuestData, others: readonly 
   const on = d.radios.filter((r) => r.on);
   const twoG = on.filter((r) => r.band === '2g');
   const chosen = k.only2g && twoG.length > 0 ? twoG : on.length > 0 ? on : d.radios;
+  if (chosen.some((r) => r.band === '6g')) shared.encryption = 'sae';
   return {
     id,
     label,
@@ -277,10 +278,15 @@ export function validate(f: NetForm, net: NetData, d: GuestData, others: readonl
   const e: Errors = {};
   const id = f.id;
   if (new TextEncoder().encode(f.label).length > 32) e[`${id}-label`] = 'Use up to 32 characters.';
+  // Switching the network off writes no credentials or address settings.
+  if (!f.enabled) return e;
   if (f.same) credsErrors(f.shared, id, e);
   else for (const { radio, creds } of bandCreds(f, d.radios)) credsErrors(creds, `${id}-${radio.name}`, e);
-  // while it's off, having no band doesn't stop a save
-  if (f.enabled && !Object.values(f.bands).some(Boolean)) e[`${id}-bands`] = 'Pick at least one band.';
+  for (const { radio, creds } of bandCreds(f, d.radios)) {
+    if (radio.band === '6g' && !sixGhzSecurity(creds.encryption, creds.cipher))
+      e[f.same ? `${id}-security` : `${id}-${radio.name}-security`] = SIX_GHZ_ERROR;
+  }
+  if (!Object.values(f.bands).some(Boolean)) e[`${id}-bands`] = 'Pick at least one band.';
   if (!net.addressFixed) {
     const ip = ipToInt(f.ipaddr);
     const first = ip === undefined ? 0 : Math.floor(ip / 16777216);
@@ -463,11 +469,11 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
       encryption: encryptionOf(creds),
       isolate: f.isolate ? '1' : '0',
       bridge_isolate: f.isolate ? '1' : '0',
-      ...(creds.encryption === 'none' ? {} : { key: creds.key }),
+      ...(personalKey(creds.encryption) ? { key: creds.key } : {}),
     };
     if (ap !== undefined) {
       changes.push({ op: 'set', config: 'wireless', section: ap['.name'], values: { ...values, disabled: '0' } });
-      if (creds.encryption === 'none' && str(ap, 'key') !== undefined)
+      if (passwordless(creds.encryption) && str(ap, 'key') !== undefined)
         changes.push({ op: 'unset', config: 'wireless', section: ap['.name'], options: ['key'] });
     } else {
       changes.push({
@@ -586,7 +592,7 @@ export function saveWarnings(forms: readonly NetForm[], saved: readonly NetForm[
     const now = bandCreds(f, radios);
     const kept = now.filter((b) => was.has(b.radio.name));
     const renamed = kept.some((b) => b.creds.ssid !== was.get(b.radio.name)?.ssid);
-    const rekeyed = kept.some((b) => b.creds.encryption !== 'none' && b.creds.key !== was.get(b.radio.name)?.key);
+    const rekeyed = kept.some((b) => personalKey(b.creds.encryption) && b.creds.key !== was.get(b.radio.name)?.key);
     const restarted =
       now.length !== was.size ||
       now.some((b) => !was.has(b.radio.name)) ||

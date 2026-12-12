@@ -11,7 +11,7 @@ import { bool, type Change, type Section, str } from '@/lib/api/uci';
 import { ifaceRadios, isMloIface } from '@/lib/wifi-iface';
 import type { LiveBand } from './live';
 import { bandOrder, type Impact, MLO_BAND, networkChanged, radarCheckSeconds, type RadioForm, type RadioOptions } from './model';
-import { keyError } from './security';
+import { keyError, sixGhzSecurity } from './security';
 
 /** The wifi-iface section MilkFlint creates for its MLO network. */
 export const MLO_SECTION = 'milkflint_mlo';
@@ -45,16 +45,14 @@ export interface MloForm {
 }
 
 /** What validateMlo finds wrong, by field. */
-export type MloErrors = Partial<Record<'ssid' | 'key' | 'radios', string>>;
+export type MloErrors = Partial<Record<'ssid' | 'key' | 'radios' | 'security', string>>;
 
 /**
  * The MLO network's security, from its `encryption` (as wifi-scripts'
  * iface.uc reads it, with or without a '+cipher'):
  * - wpa3: WPA3 only (MilkFlint's own, and a new one);
- * - mixed: WPA2 and WPA3, set up by hand: WPA2-only devices join too;
- * - wpa2: a WPA2 password, set up by hand, which MLO can't use: it becomes
- *   WPA3 only once a save needs it (a new password, or turned on);
- * - other: no password of this kind (open, OWE, enterprise): kept as it is.
+ * - mixed and wpa2: legacy personal settings, upgraded on edit;
+ * - other: an external security mode without an editable password.
  */
 export type MloSecurity = 'wpa3' | 'mixed' | 'wpa2' | 'other';
 
@@ -126,7 +124,9 @@ export function validateMlo(m: MloForm, forms: readonly RadioForm[]): MloErrors 
   const errors: MloErrors = {};
   const bytes = new TextEncoder().encode(m.ssid).length;
   if (bytes < 1 || bytes > 32) errors.ssid = 'Use 1 to 32 characters.';
-  // one with security set up by hand (open, OWE, enterprise) has no password here
+  const [mode = '', ...cipher] = (m.encryption ?? 'sae').split('+');
+  if ((!mloHasKey(m) || mloSecurity(m) === 'wpa3') && !sixGhzSecurity(mode, cipher.join('+')))
+    errors.security = 'Set this Multi-Link network to WPA3 or Enhanced Open (OWE) in LuCI before enabling it.';
   const keyBad = mloHasKey(m) ? keyError('sae', m.key) : undefined;
   if (keyBad !== undefined) errors.key = keyBad;
   if (linked(m.radios, forms).length < MLO_MIN_LINKS) errors.radios = `Pick at least ${String(MLO_MIN_LINKS)} bands.`;
@@ -186,12 +186,10 @@ export function mloChanges(m: MloForm, before: MloForm, forms: readonly RadioFor
       },
     });
   } else {
-    // only what changed: a section set up by hand keeps the rest. Its
-    // security too, unless a WPA2 password must become WPA3 for MLO: when a
-    // new password is saved, or it's turned on. Security without a password
-    // here (open, OWE, enterprise) is never touched, nor is its key.
+    // Leave untouched networks alone. A saved personal MLO network uses
+    // SAE even if its old configuration allowed legacy clients.
     const security = mloSecurity(before);
-    const toWpa3 = m.enabled && security === 'wpa2' && (m.key !== before.key || !before.enabled);
+    const toWpa3 = m.enabled && (security === 'wpa2' || security === 'mixed');
     const options: Record<string, string | string[] | undefined> = {
       disabled: m.enabled === before.enabled ? undefined : m.enabled ? '0' : '1',
       ssid: m.ssid === before.ssid ? undefined : m.ssid,
@@ -281,6 +279,7 @@ export function mloImpacts(
   const changed: Impact['changed'] = [];
   if (m.ssid !== before.ssid) changed.push('name');
   if (m.key !== before.key) changed.push('password');
+  if (written && ['mixed', 'wpa2'].includes(mloSecurity(before))) changed.push('security');
   return [...impacts, { band: MLO_BAND, kind: changed.length > 0 ? 'rejoin' : 'restart', changed, radarS: 0 }];
 }
 

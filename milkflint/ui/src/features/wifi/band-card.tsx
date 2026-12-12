@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { explain } from '@/components/explain';
 import { channelLabel, LIVE_HISTORY, LIVE_POLL_MS, type LiveBand, modeLabel } from './live';
 import { bandLabel, cipherFits, type RadioForm, type RadioOptions, SECURITY_PLAIN, validateNetwork } from './model';
-import { securityOptions } from './security';
+import { personalKey, securityFor, sixGhzSecurity } from './security';
 import type { RegRule } from '@/lib/api/wireless';
 import { RadioFields } from './radio-card';
 
@@ -316,6 +316,7 @@ export function BandCard({
   const id = (field: string): string => `${form.radio}-${field}`;
   const band = bandLabel(form.band);
   const iface = form.iface;
+  const securityOptions = securityFor(form.band === '6g');
   const security = securityOptions.find((o) => o.value === form.encryption);
   const credentialsEdited =
     form.ssid !== saved.ssid || form.key !== saved.key || form.encryption !== saved.encryption || form.hidden !== saved.hidden;
@@ -339,6 +340,10 @@ export function BandCard({
           <Switch
             checked={form.enabled}
             onCheckedChange={(v) => {
+              if (v && form.band === '6g' && !sixGhzSecurity(form.encryption, form.cipher)) {
+                set('encryption', 'sae');
+                set('cipher', '');
+              }
               set('enabled', v);
             }}
             aria-label={`${band} Wi-Fi on`}
@@ -380,7 +385,7 @@ export function BandCard({
                     }}
                   />
                 </Field>
-                {form.encryption !== 'none' && (
+                {personalKey(form.encryption) && (
                   <Field
                     id={id('key')}
                     label="Password"
@@ -402,6 +407,7 @@ export function BandCard({
                 <Field
                   id={id('security')}
                   label="Security"
+                  error={errors.security}
                   {...explain(
                     `${security?.hint ?? 'Set outside this page.'} ${security === undefined ? '' : `In OpenWrt’s terms: ${security.label} (${security.value}).`} The cipher is further down this card.`,
                     [`wireless.${iface}.encryption`],
@@ -425,7 +431,7 @@ export function BandCard({
                         </SelectItem>
                       ))}
                       {security === undefined && (
-                        <SelectItem value={form.encryption}>
+                        <SelectItem disabled={form.band === '6g'} value={form.encryption}>
                           {form.encryption}
                           {form.cipher === '' ? '' : `+${form.cipher}`} (set elsewhere)
                         </SelectItem>

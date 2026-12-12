@@ -246,14 +246,13 @@ function qrPath(text: string): string {
   return d;
 }
 
-test('a hand-made WPA2/WPA3 network says WPA2 devices join too, and its code says WPA', async () => {
+test('a legacy mixed network warns about migration but its saved code still says WPA', async () => {
   const mixed: MloForm = { ...on, iface: 'cfg1', encryption: 'sae-mixed' };
   const screen = await render(card({ mlo: mixed, saved: mixed }).ui);
 
   await expect
-    .element(screen.getByText('WPA2/WPA3, as it was set up by hand: a device that only knows WPA2 can join this network too.'))
+    .element(screen.getByText('Currently WPA2/WPA3. Saving changes to this Multi-Link network switches it to WPA3 only.'))
     .toBeVisible();
-  await expect.element(screen.getByText(/WPA3 only/)).not.toBeInTheDocument();
   const code = screen.getByRole('img', { name: 'QR code to join home-7' }).element().querySelector('path');
   expect(code?.getAttribute('d')).toBe(qrPath(wifiQrText('home-7', 'sae-mixed', 'correct horse battery')));
   expect(code?.getAttribute('d')).not.toBe(qrPath(wifiQrText('home-7', 'sae', 'correct horse battery')));

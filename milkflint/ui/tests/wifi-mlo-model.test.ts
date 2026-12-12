@@ -18,8 +18,9 @@ import {
   mloSecurity,
   validateMlo,
 } from '../src/features/wifi/mlo.ts';
-import { impactLines, networkChanges, networkImpacts, type RadioForm } from '../src/features/wifi/model.ts';
+import { impactLines, networkChanges, networkImpacts, type RadioForm, validateNetwork } from '../src/features/wifi/model.ts';
 import { MURU_DEFAULTS } from '../src/features/wifi/muru.ts';
+import { securityFor } from '../src/features/wifi/security.ts';
 import { twtOf } from '../src/features/wifi/twt.ts';
 import type { Change, Section } from '../src/lib/api/uci.ts';
 import type { RadioStatus } from '../src/lib/api/wireless.ts';
@@ -260,7 +261,7 @@ test('mloChanges: a hand-made one without SAE becomes WPA3 when saved', () => {
     encryption: 'sae',
   });
   const mixed = mloOf([iface('cfg1', { device: ['radio1', 'radio2'], mlo: '1', encryption: 'sae-mixed' })], three());
-  assert.equal(setOn(mloChanges({ ...mixed, ssid: 'y' }, mixed, three()), 'cfg1')['encryption'], undefined);
+  assert.equal(setOn(mloChanges({ ...mixed, ssid: 'y' }, mixed, three()), 'cfg1')['encryption'], 'sae');
 });
 
 test('mloChanges: turned off keeps the section', () => {
@@ -339,8 +340,8 @@ test('mloChanges: hand-made security is kept unless a WPA3 password is needed', 
     [iface('cfg1', { device: ['radio1', 'radio2'], mlo: '1', ssid: 'x', key: 'old password', encryption: 'psk2' })],
     three(),
   );
-  // a new name alone keeps WPA2
-  assert.deepEqual(setOn(mloChanges({ ...psk2, ssid: 'y' }, psk2, three()), 'cfg1'), { ssid: 'y' });
+  // An explicit edit upgrades the personal network, including a rename.
+  assert.deepEqual(setOn(mloChanges({ ...psk2, ssid: 'y' }, psk2, three()), 'cfg1'), { ssid: 'y', encryption: 'sae' });
   // turned on, it must be WPA3 to carry MLO
   const offPsk2 = { ...psk2, enabled: false };
   assert.equal(setOn(mloChanges(psk2, offPsk2, three()), 'cfg1')['encryption'], 'sae');
@@ -353,7 +354,9 @@ test('mloChanges: hand-made security is kept unless a WPA3 password is needed', 
     );
     assert.deepEqual(written, { ssid: 'y', disabled: '0' }, encryption);
     // and no password is asked for
-    assert.equal(validateMlo({ ...other, key: '' }, three()).key, undefined, encryption);
+    const errors = validateMlo({ ...other, key: '' }, three());
+    assert.equal(errors.key, undefined, encryption);
+    assert.equal(errors.security !== undefined, encryption === 'wpa2' || encryption === 'none');
   }
 });
 
@@ -466,4 +469,26 @@ test('live: the MLO interface is told apart from a band’s own network', () => 
   // one link left (the other radio off): known by its name
   assert.deepEqual([...mloSectionsOf({ radio1: radio([{ section: 'cfg1', ifname: 'ap-mld0' }]) })], ['cfg1']);
   assert.deepEqual([...mloSectionsOf({ radio1: radio([{ section: 'own', ifname: 'phy0.1-ap0' }]) })], []);
+});
+
+test('6 GHz offers SAE and OWE while legacy security remains available on the lower bands', () => {
+  assert.deepEqual(
+    securityFor(true).map((s) => s.value),
+    ['sae', 'owe'],
+  );
+  for (const encryption of ['psk-mixed', 'psk2', 'sae-mixed', 'none']) {
+    assert.ok(securityFor(false).some((o) => o.value === encryption));
+    for (const b of ['2g', '5g']) assert.equal(validateNetwork(band('radio0', b, { encryption })).security, undefined);
+    assert.ok(validateNetwork(band('radio2', '6g', { encryption })).security !== undefined);
+  }
+  const old = band('radio2', '6g', { encryption: 'sae' });
+  assert.ok(validateNetwork({ ...old, cipher: 'tkip+ccmp' }).security !== undefined);
+  const enterprise = { ...old, encryption: 'wpa3', key: '' };
+  assert.deepEqual(validateNetwork(enterprise), {});
+  assert.equal(setOn(networkChanges({ ...enterprise, ssid: 'renamed' }, enterprise), 'default_radio2')['key'], undefined);
+  const owe = { ...old, encryption: 'owe', key: '' };
+  assert.deepEqual(validateNetwork(owe), {});
+  const changes = networkChanges(owe, old);
+  assert.equal(setOn(changes, 'default_radio2')['key'], undefined);
+  assert.ok(changes.some((c) => c.op === 'unset' && c.options.includes('key')));
 });
