@@ -1,1 +1,0 @@
-import{r as e}from"./rolldown-runtime-XKyaHtl9.js";import{i as t,t as n}from"./vendor-react-b2NgTULZ.js";import{C as r,l as i}from"./index-CIjnGCSJ.js";var a=e(t(),1),o=n();function s(){return(0,a.useEffect)(()=>{window.location.replace(`${r(`wifi-scan`)}/radar`)},[]),(0,o.jsx)(i,{})}export{s as RadarScanPage};
