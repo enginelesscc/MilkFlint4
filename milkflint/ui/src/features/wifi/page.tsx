@@ -75,7 +75,7 @@ export function WifiPage(): ReactElement {
   const { data, error, loading, reload } = useLoad(loadNetworks);
   const live = useWifiLive();
   const [edits, setEdits] = useState<Record<string, RadioForm>>({});
-  // not set on every radio: the radios' own country (GB if none has one) is
+  // not set on every radio: the radios' own country, if known, is
   // filled in, so saving sets it everywhere (Discard leaves it as it is);
   // nothing when the radios have different ones
   const [countryEdit, setCountryEdit] = useState<string>();
@@ -92,7 +92,8 @@ export function WifiPage(): ReactElement {
   const forms = useMemo(() => saved.map((f) => edits[f.radio] ?? f), [saved, edits]);
   const country = countryEdit ?? (data === undefined ? '' : data.country === '' ? data.fill : data.country);
   const countryDirty = data !== undefined && country !== data.country;
-  const rules = usePoll(() => getRegulatory(country), 3_600_000, country).data?.rules;
+  const rules = usePoll(() => (country === '' ? Promise.resolve(undefined) : getRegulatory(country)), 3_600_000, country).data
+    ?.rules;
   const savedMlo = data?.mlo;
   const mlo = mloEdit ?? savedMlo;
   const mloDirty = mlo !== undefined && savedMlo !== undefined && mloChanged(mlo, savedMlo);

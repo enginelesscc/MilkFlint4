@@ -305,7 +305,7 @@ export interface RadioCountry {
  * the kernel has one for the whole router (the last radio to start sets
  * it). `country` is the one they all have; otherwise '' and the page fills
  * in `fill`: the country the radios that have one agree on (a radio added
- * since, or one LuCI left out), GB when none has one, nothing when they
+ * since, or one LuCI left out), nothing when none has one or they
  * differ (LuCI sets each radio's apart), as any choice could undo one made
  * on purpose. `mixed` lists each radio's country when they differ, for the
  * page to say so.
@@ -318,7 +318,7 @@ export function radiosCountry(radios: readonly RadioCountry[]): { country: strin
   const codes = [...new Set(norm.map((r) => r.code).filter((c) => c !== ''))];
   const all = codes.length === 1 && norm.every((r) => r.code === codes[0]);
   if (all) return { country: codes[0] ?? '', fill: '', mixed: [] };
-  if (codes.length === 0) return { country: '', fill: 'GB', mixed: [] };
+  if (codes.length === 0) return { country: '', fill: '', mixed: [] };
   if (codes.length === 1) return { country: '', fill: codes[0] ?? '', mixed: [] };
   // each band and country once (two radios on one band with the same one are one line)
   const seen = new Set<string>();
