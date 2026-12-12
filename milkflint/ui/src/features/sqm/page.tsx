@@ -40,6 +40,11 @@ async function loadSqm(): Promise<SqmData> {
     getDevices(),
     getConfig('milkflint').catch(() => undefined),
   ]);
+  // A pre-2.0 backup can still contain the switch for the old kernel's
+  // DSCP restore hook. It no longer owns either of CAKE's squash options.
+  for (const section of milkflint ?? []) {
+    if (section['.name'] === 'cake') delete section['dscp_restore'];
+  }
   const wan = interfaces.find((i) => i.interface === 'wan');
   return sqmData({
     sqm,
@@ -124,10 +129,9 @@ export function SqmPage(): ReactElement {
     });
   };
   const dirty = edit !== undefined && JSON.stringify(edit) !== JSON.stringify(data?.form);
-  // Hardware offloading forwards connections in the Ethernet's PPE, past CAKE. Software offloading's
-  // fast path still goes through the qdiscs, and MilkFlint's kernel keeps CAKE's per-device fairness
-  // with it.
-  const offloadOn = data?.offloading?.hardware === true;
+  // Forwarding flows in hardware bypasses the software queues.
+  const offloadOn = data?.offloading?.hardware === true && data.offloading.software;
+  const offloadConflict = !wed.on && offloadOn && form?.enabled === true && !form.offloadOff;
   const advancedWhy =
     data === undefined
       ? 'Loading…'
@@ -167,11 +171,11 @@ export function SqmPage(): ReactElement {
         description="Keeps latency low when the line is busy, by shaping traffic just below your line’s speed (SQM with CAKE)."
         actions={
           <>
-            {form !== undefined && (
+            {form !== undefined && data?.installed === true && (
               <PowerSwitch
                 name="Smart Queue"
                 on={form.enabled}
-                saved={data?.form.enabled}
+                saved={data.form.enabled}
                 onChange={(v) => {
                   set('enabled', v);
                 }}
@@ -226,7 +230,7 @@ export function SqmPage(): ReactElement {
                   : 'The router’s chip forwards established connections by itself, and they never reach a queue, so Smart Queue was turned off for it. Its settings are kept, and it comes back when WED is turned off; turning it on here turns WED off instead.'}
               </WedNotice>
             )}
-            {!wed.on && offloadOn && form.enabled && !form.offloadOff && (
+            {offloadConflict && (
               <Alert variant="warning">
                 <TriangleAlertIcon />
                 <AlertTitle>Hardware flow offloading bypasses Smart Queue</AlertTitle>
@@ -269,7 +273,7 @@ export function SqmPage(): ReactElement {
               </Alert>
             )}
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
-              <SettingsCard form={form} data={data} errors={errors} set={set} />
+              {data.installed && <SettingsCard form={form} data={data} errors={errors} set={set} />}
               {live.data !== undefined && (
                 <QueuesCard
                   live={live.data}
@@ -291,9 +295,9 @@ export function SqmPage(): ReactElement {
       <SaveBar
         visible={dirty}
         busy={state.phase === 'applying'}
-        invalid={Object.keys(errors).length > 0}
+        invalid={data?.installed !== true || offloadConflict || Object.keys(errors).length > 0}
         onSave={() => {
-          if (form === undefined || data === undefined) return;
+          if (form === undefined || data?.installed !== true || offloadConflict) return;
           // Smart Queue on is WED off: its changes first, so this page's own stand
           void apply([...(wed.on && form.enabled ? wed.offChanges() : []), ...toChanges(form, data)]);
         }}

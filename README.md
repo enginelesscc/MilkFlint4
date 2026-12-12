@@ -22,7 +22,7 @@
 
 ---
 
-**MilkFlint4 2.0.0** is a clean rebase onto stock upstream **OpenWrt `main`** (kernel **6.18**) for the **GL.iNet Flint 4 (`GL-BE14000`)** — no custom kernel/hotplug/sysctl tweaks and no default SQM. It ships upstream OpenWrt's hardware/driver baseline with **Monokai milk** as the first-boot UI and 6 focused addon stacks on top.
+**MilkFlint4 2.0.0** is a clean rebase onto stock upstream **OpenWrt `main`** (kernel **6.18**) for the **GL.iNet Flint 4 (`GL-BE14000`)** — no custom kernel/hotplug/sysctl tweaks and SQM off by default. It ships upstream OpenWrt's hardware/driver baseline with **Monokai milk** as the first-boot UI and 6 focused addon stacks on top.
 
 > [!IMPORTANT]
 > **Clean install required — do NOT keep settings.**
@@ -78,7 +78,7 @@ Explore the **MilkFlint4 Monokai milk** router UI in your browser at **[milkflin
 <table>
   <tr>
     <td width="170" align="center" valign="middle"><b>Base</b></td>
-    <td>Stock upstream <b>OpenWrt <code>main</code></b> (kernel <b>6.18</b>, <code>glinet_gl-be14000</code>) — stock drivers, no custom kernel/hotplug/sysctl tweaks, no default SQM</td>
+    <td>Stock upstream <b>OpenWrt <code>main</code></b> (kernel <b>6.18</b>, <code>glinet_gl-be14000</code>) — stock drivers, no custom kernel/hotplug/sysctl tweaks. Smart Queue Management (CAKE) is available under Speed &amp; latency and off by default.</td>
   </tr>
   <tr>
     <td width="170" align="center" valign="middle"><b>UI &amp; Theme</b></td>

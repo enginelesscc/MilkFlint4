@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=milkflint-ui
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=4
+PKG_RELEASE:=5
 PKG_LICENSE:=MIT
 PKG_BUILD_DEPENDS:=ucode/host
 
@@ -14,7 +14,7 @@ define Package/milkflint-ui
   TITLE:=MilkFlint web interface (dashboard and main settings)
   DEPENDS:=+luci-base +luci-theme-footstrap +rpcd +rpcd-mod-ucode +rpcd-mod-iwinfo +uhttpd +uhttpd-mod-ubus \
 	+ucode +ucode-mod-fs +ucode-mod-uci +ucode-mod-resolv +ucode-mod-nl80211 +ucode-mod-socket +ethtool \
-	+wpad-mbedtls +usteer +mesh11sd
+	+wpad-mbedtls +usteer +mesh11sd +sqm-scripts +tc-full
   PKGARCH:=all
   # the account the dnsproxy for devices sent through a VPN runs as (feature
   # adguardhome): its traffic is marked for the tunnel by its owner

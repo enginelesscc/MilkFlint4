@@ -29,7 +29,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   'burrow-vpn': 'burrow vpn wireguard mullvad proton nord rotation kill switch provider',
   'test-bench': 'test speed devices together benchmark',
   'data-statistics': 'bandwidth usage traffic data totals nlbwmon history 24 hours',
-  sqm: 'qos sqm cake bufferbloat shaping latency speed limit',
+  sqm: 'qos sqm smart queue management cake bufferbloat shaping latency speed limit',
   tuning: 'performance rss rps gro offload steering irq cores',
   firewall: 'rules ports zones nat block forward allow drop reject preview exposure',
   'content-filtering':

@@ -63,7 +63,7 @@ jobs:
         run: |
           cp milkflint/diffconfig .config
           make defconfig
-          for pkg in usteer kmod-mt7996e kmod-mt7996-233-firmware glinet-panel-ui ucode-mod-lvgl milkflint4-lcd-control milkflint-ui burrow burrow-ivpn luci-app-burrow mwan3 gre video-support input-support; do
+          for pkg in usteer mesh11sd sqm-scripts tc-full kmod-sched-cake kmod-ifb kmod-mt7996e kmod-mt7996-233-firmware glinet-panel-ui ucode-mod-lvgl milkflint4-lcd-control milkflint-ui burrow burrow-ivpn luci-app-burrow mwan3 gre video-support input-support; do
             if ! grep -qx "CONFIG_PACKAGE_${pkg}=y" .config; then
               echo "::error::Missing CONFIG_PACKAGE_${pkg}=y in .config after make defconfig"
               grep -E "CONFIG_PACKAGE_${pkg}(=| )" .config || true
@@ -78,7 +78,7 @@ jobs:
       - name: Verify firmware root filesystem
         run: |
           rootfs="$(realpath build_dir/target-*/root-mediatek)"
-          for f in lib/modules/*/mt7996e.ko usr/share/ucode/glinet-panel-ui/panel.uc www/milkflint/index.html usr/share/ucode/burrow/provider/ivpn.uc; do
+          for f in lib/modules/*/mt7996e.ko usr/share/ucode/glinet-panel-ui/panel.uc www/milkflint/index.html usr/libexec/milkflint/mesh-sync etc/init.d/sqm usr/lib/sqm/run.sh usr/lib/sqm/piece_of_cake.qos usr/lib/sqm/layer_cake.qos usr/libexec/tc-full usr/share/ucode/burrow/provider/ivpn.uc; do
             if ! compgen -G "${rootfs}/${f}" >/dev/null; then
               echo "::error::Missing required file in rootfs: ${f}"
               exit 1

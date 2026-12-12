@@ -44,6 +44,12 @@ CONFIG_PACKAGE_luci-theme-footstrap=y
 CONFIG_PACKAGE_milkflint-ui=y
 CONFIG_PACKAGE_milkflint-bcrypt=y
 
+# Smart Queue Management (installed, shaping off until configured)
+CONFIG_PACKAGE_sqm-scripts=y
+CONFIG_PACKAGE_tc-full=y
+CONFIG_PACKAGE_kmod-sched-cake=y
+CONFIG_PACKAGE_kmod-ifb=y
+
 # Touchscreen & LCD setup (glinet-panel-ui + Monokai milk LVGL theme)
 CONFIG_DISPLAY_SUPPORT=y
 CONFIG_PACKAGE_glinet-panel-ui=y
