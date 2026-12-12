@@ -4,7 +4,6 @@
 import { ZapIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { href } from '@/lib/router';
 
 /**
  * The notice a page shows while WED is on: what it did to this page's
@@ -26,14 +25,7 @@ export function WedNotice({
       <AlertTitle>{turningOff ? 'Saving turns hardware offloading (WED) off' : title}</AlertTitle>
       <AlertDescription>
         <span>
-          {children}{' '}
-          {turningOff ? (
-            'What it had turned off comes back as it was. The Wi-Fi driver lets go of WED when the router next restarts.'
-          ) : (
-            <a href={href('tuning')} className="font-medium text-primary underline">
-              Performance tuning
-            </a>
-          )}
+          {children} {turningOff && 'The previous settings will be restored. Restart the router to finish disabling WED.'}
         </span>
       </AlertDescription>
     </Alert>
