@@ -18,7 +18,7 @@ import { blockOf } from './channels';
 import { type HoldBack, holdBackValues } from './hold-back';
 import { type MuruSetting, muruDriverOptions } from './muru';
 import type { MloForm } from './mlo';
-import { keyError } from './security';
+import { keyError, passwordless, personalKey, SIX_GHZ_ERROR, sixGhzSecurity } from './security';
 import { type SprSetting, sprDriverMode, sprOption, sprRadioOptions } from './spatial-reuse';
 import { type TwtSetting, twtDriverOptions, twtRadioOptions, twtRestarts } from './twt';
 
@@ -440,14 +440,16 @@ export function bandOrder(band: string): number {
   return i === -1 ? 9 : i;
 }
 
-type NetworkErrors = Partial<Record<'ssid' | 'key' | 'customBssid', string>>;
+type NetworkErrors = Partial<Record<'ssid' | 'key' | 'security' | 'customBssid', string>>;
 type DriverErrors = Partial<Record<AirtimeBandKey, string>>;
 
 export function validateNetwork(f: RadioForm): NetworkErrors {
   const errors: NetworkErrors = {};
   const bytes = new TextEncoder().encode(f.ssid).length;
-  if (f.iface !== undefined && (bytes < 1 || bytes > 32)) errors.ssid = 'Use 1 to 32 characters.';
-  const keyBad = f.iface === undefined ? undefined : keyError(f.encryption, f.key);
+  if (f.enabled && f.iface !== undefined && (bytes < 1 || bytes > 32)) errors.ssid = 'Use 1 to 32 characters.';
+  if (f.enabled && f.iface !== undefined && f.band === '6g' && !sixGhzSecurity(f.encryption, f.cipher))
+    errors.security = SIX_GHZ_ERROR;
+  const keyBad = f.iface === undefined || !f.enabled ? undefined : keyError(f.encryption, f.key);
   if (keyBad !== undefined) errors.key = keyBad;
   const bssid = (f.customBssid ?? '').trim();
   if (f.iface !== undefined && !f.randomBssid && bssid !== '' && !isValidUnicastMac(bssid)) {
@@ -553,10 +555,10 @@ export function networkChanges(f: RadioForm, before: RadioForm, radioNeeded = fa
         ssid: f.ssid,
         encryption: f.cipher === '' ? f.encryption : `${f.encryption}+${f.cipher}`,
         hidden: f.hidden ? '1' : '0',
-        ...(f.encryption === 'none' ? {} : { key: f.key }),
+        ...(personalKey(f.encryption) ? { key: f.key } : {}),
       },
     });
-    if (f.encryption === 'none' && before.key !== '') {
+    if (passwordless(f.encryption) && before.key !== '') {
       changes.push({ op: 'unset', config: 'wireless', section: f.iface, options: ['key'] });
     }
     const mac = (f.customBssid ?? '').trim();
@@ -666,7 +668,7 @@ export function networkImpacts(
     const changed: Impact['changed'] = [];
     if (f.iface !== undefined) {
       if (f.ssid !== before.ssid) changed.push('name');
-      if (f.encryption !== 'none' && f.key !== before.key) changed.push('password');
+      if (personalKey(f.encryption) && f.key !== before.key) changed.push('password');
       if (f.encryption !== before.encryption || f.cipher !== before.cipher) changed.push('security');
     }
     if (!countryChanged && !networkChanged(f, before)) return [];

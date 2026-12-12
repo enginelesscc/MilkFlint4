@@ -17,6 +17,7 @@ import { useLoad } from '@/hooks/use-load';
 import { usePoll } from '@/hooks/use-poll';
 import { getRegulatory } from '@/lib/api/wireless';
 import { cn } from '@/lib/utils';
+import { sixGhzSecurity } from './security';
 import { BandCard } from './band-card';
 import { CountryCard } from './country';
 import { useWifiLive } from './live';
@@ -42,7 +43,7 @@ const RADAR_CARD = 'wifi-radar';
 
 /**
  * Every band is off (a fresh install starts so): say how to turn Wi-Fi on.
- * The button turns every band on here, with WPA2/WPA3 for one left open, so
+ * The button turns every band on here, with password protection for one left open, so
  * saving asks for a password first.
  */
 function WifiOffNotice({ forms, onTurnOn }: { forms: readonly RadioForm[]; onTurnOn: () => void }): ReactElement {
@@ -101,7 +102,9 @@ export function WifiPage(): ReactElement {
     [mlo, savedMlo, forms],
   );
   const dirty = countryDirty || mloDirty || forms.some((f, i) => networkChanged(f, saved[i]));
-  const invalid = forms.some((f) => Object.keys(validateNetwork(f)).length > 0) || Object.keys(mloErrors).length > 0;
+  const invalid =
+    forms.some((f, i) => networkChanged(f, saved[i]) && Object.keys(validateNetwork(f)).length > 0) ||
+    Object.keys(mloErrors).length > 0;
 
   // what the save does to devices, said beside Save before it's pressed
   const bandImpacts = data === undefined ? [] : networkImpacts(forms, saved, countryDirty, data.options);
@@ -134,7 +137,7 @@ export function WifiPage(): ReactElement {
           };
 
   const save = (): void => {
-    if (data === undefined || mlo === undefined) return;
+    if (data === undefined || mlo === undefined || invalid) return;
     // a band the Multi-Link network links keeps its radio on while its own network is off
     const needed = mloRadiosNeeded(mlo, forms);
     const changes = forms.flatMap((f, i) => {
@@ -182,7 +185,15 @@ export function WifiPage(): ReactElement {
                 Object.fromEntries(
                   forms.map((f) => [
                     f.radio,
-                    { ...f, enabled: true, encryption: f.encryption === 'none' ? 'sae-mixed' : f.encryption },
+                    {
+                      ...f,
+                      enabled: true,
+                      ...(f.band === '6g' && (!sixGhzSecurity(f.encryption, f.cipher) || f.encryption === 'owe')
+                        ? { encryption: 'sae', cipher: '' }
+                        : f.encryption === 'none'
+                          ? { encryption: 'sae-mixed', cipher: '' }
+                          : {}),
+                    },
                   ]),
                 ),
               );

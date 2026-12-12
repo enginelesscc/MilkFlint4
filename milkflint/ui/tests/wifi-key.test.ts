@@ -41,3 +41,10 @@ test('an open network needs no password', () => {
   assert.equal(keyError('none', ''), undefined);
   assert.equal(keyError('none', hex64), undefined);
 });
+
+test('personal passphrases use UTF-8 byte lengths and enterprise networks have no PSK field', () => {
+  assert.equal(keyError('sae', 'é'.repeat(31)), undefined);
+  assert.match(keyError('sae', 'é'.repeat(32)) ?? '', /63 bytes/);
+  assert.match(keyError('psk2', 'first\nsecond') ?? '', /line breaks/);
+  for (const mode of ['wpa2', 'wpa3', 'wpa3-192', 'owe']) assert.equal(keyError(mode, ''), undefined);
+});

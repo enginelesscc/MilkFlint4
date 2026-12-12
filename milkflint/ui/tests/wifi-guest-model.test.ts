@@ -584,3 +584,20 @@ test('what saving does to devices on networks on air now', () => {
   // one that was off has nobody to drop
   assert.deepEqual(saveWarnings([on], [form({ enabled: false })], radios), []);
 });
+
+test('guest security follows the selected bands, including per-band settings', () => {
+  const d = data({ radios: [...data().radios, { name: 'radio2', band: '6g', on: true }] });
+  const f = newForm('guest', 'visitors', d, []);
+  const net = blankNet(f, d);
+  assert.equal(f.shared.encryption, 'sae');
+  const legacy = { ...f.shared, encryption: 'psk2' };
+  assert.ok(validate({ ...f, shared: legacy }, net, d, [])['guest-security'] !== undefined);
+  const separate = { ...f, same: false, own: { ...f.own, radio0: legacy, radio1: legacy } };
+  assert.deepEqual(validate(separate, net, d, []), {});
+  assert.ok(
+    validate({ ...separate, own: { ...separate.own, radio2: legacy } }, net, d, [])['guest-radio2-security'] !== undefined,
+  );
+  const owe = { ...f, shared: { ...f.shared, encryption: 'owe', key: '' } };
+  assert.deepEqual(validate(owe, net, d, []), {});
+  assert.equal(add(toChanges(owe, net, d), 'guest_radio2')['key'], undefined);
+});

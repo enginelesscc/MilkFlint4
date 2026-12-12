@@ -8,18 +8,47 @@ export const securityOptions = [
   { value: 'none', label: 'Open', hint: 'No password: anyone nearby can join.' },
 ] as const;
 
+const sixGhzOptions = [
+  { value: 'sae', label: 'WPA3-SAE', hint: 'Password protection for 6 GHz.' },
+  { value: 'owe', label: 'Enhanced Open (OWE)', hint: 'Encrypted without a password. Anyone nearby can join.' },
+] as const;
+
+export function securityFor(sixGhz: boolean): typeof sixGhzOptions | typeof securityOptions {
+  return sixGhz ? sixGhzOptions : securityOptions;
+}
+
+export function passwordless(mode: string): boolean {
+  return mode === 'none' || mode === 'owe';
+}
+
+// Also recognize WPA3 configurations set outside this page.
+export function sixGhzSecurity(mode: string, cipher = ''): boolean {
+  return ['sae', 'psk3', 'owe', 'wpa3', 'wpa3-192'].includes(mode) && !cipher.toLowerCase().includes('tkip');
+}
+
+export const SIX_GHZ_ERROR = '6 GHz requires WPA3 or Enhanced Open (OWE).';
+
 // The `encryption` values that use WPA3-SAE, the ones set in LuCI included:
 // wifi-scripts' iface.uc makes them auth_type sae, psk-sae or psk-sae-compat.
 const saeModes: readonly string[] = ['sae', 'psk3', 'sae-mixed', 'psk3-mixed', 'sae-compat'];
 
+// Enterprise networks use RADIUS credentials, and may have been set up
+// outside these pages. Never ask for or overwrite a PSK on one.
+export function personalKey(mode: string): boolean {
+  return saeModes.includes(mode) || ['psk', 'psk2', 'psk-mixed'].includes(mode);
+}
+
 /**
  * What's wrong with a Wi-Fi password for a security mode, if anything. A
- * 64-digit hex key is a raw WPA2 key, and OpenWrt hands hostapd any
- * 64-character key as one even for WPA3, where SAE can't use it: hostapd
- * starts the network anyway and every WPA3 join fails.
+ * 64-digit hex key is a raw WPA2 key. wifi-scripts requires a passphrase
+ * for SAE and counts its length in bytes.
  */
 export function keyError(encryption: string, key: string): string | undefined {
-  if (encryption === 'none' || (key.length >= 8 && key.length <= 63)) return undefined;
+  if (!personalKey(encryption)) return undefined;
+  const bytes = new TextEncoder().encode(key).length;
+  if (/[\r\n\0]/.test(key)) return 'Remove line breaks and null characters.';
+  if (bytes >= 8 && bytes <= 63) return undefined;
+  if (bytes !== key.length) return 'Use 8 to 63 bytes in UTF-8.';
   if (!/^[0-9a-fA-F]{64}$/.test(key)) return 'Use 8 to 63 characters.';
   if (saeModes.includes(encryption)) return 'WPA3 needs 8 to 63 characters: a 64-digit hex key only works with WPA2.';
   return undefined;
