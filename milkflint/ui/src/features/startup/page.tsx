@@ -121,7 +121,7 @@ function ServicesTab({
     <Card className="pb-0">
       <CardHeading
         title="Init scripts"
-        description="Enable or disable for the next boot. Start, restart, reload or stop run now."
+        description="Enable a service to start it at boot. Start, stop, restart and reload take effect immediately."
       />
       <CardContent className="border-t pt-4">
         <Note tone="warning" icon={<TriangleAlertIcon />} title="Essential services">
@@ -224,7 +224,10 @@ function ServicesTab({
 function LocalStartupTab({ text, onChange }: { text: string; onChange: (next: string) => void }): ReactElement {
   return (
     <Card>
-      <CardHeading title="Local startup" description="Shell commands that run once after every boot finishes, before exit 0." />
+      <CardHeading
+        title="Local startup"
+        description="Run shell commands at the end of startup. Add them before the exit 0 line."
+      />
       <CardContent className="flex flex-col gap-4">
         <Field
           id="rc-local"

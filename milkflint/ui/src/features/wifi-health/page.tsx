@@ -84,10 +84,7 @@ export function WifiHealthPage(): ReactElement {
 
   return (
     <>
-      <PageHeader
-        title="Wi-Fi health"
-        description="Plain-language view of client link quality, roaming, steering, mesh, and disconnects."
-      />
+      <PageHeader title="Wi-Fi health" description="Check signal quality, roaming, mesh connections and recent disconnects." />
       <div className="flex flex-col gap-4">
         {error !== undefined && data === undefined ? (
           <LoadError error={error} retry={reload} />
@@ -169,7 +166,7 @@ export function WifiHealthPage(): ReactElement {
               <Card className="pb-0">
                 <CardHeading
                   title="Client link quality"
-                  description="Connected devices sorted from weakest to strongest so sticky or distant clients stand out first."
+                  description="Devices are sorted by signal strength, weakest first."
                   action={<GoLink href={href('wifi')}>Networks &amp; radios</GoLink>}
                 />
                 {data.clients.length === 0 ? (
@@ -258,7 +255,7 @@ export function WifiHealthPage(): ReactElement {
                 <Card>
                   <CardHeading
                     title="Roaming, steering, and mesh status"
-                    description="Live 802.11r/k/v configuration, usteer neighbors, and mesh11sd peers."
+                    description="Active roaming settings, nearby access points reported by usteer and mesh11sd peers."
                     action={<GoLink href={href('wifi-roaming')}>Configure roaming</GoLink>}
                   />
                   <CardContent className="flex flex-col divide-y border-t">
@@ -362,7 +359,7 @@ export function WifiHealthPage(): ReactElement {
                 <Card>
                   <CardHeading
                     title="Radios on air"
-                    description="Channel, width, transmit power, and noise floor per Flint 4 radio."
+                    description="Channel, width, transmit power and noise level for each radio."
                     action={<GoLink href={href('wifi-scan')}>Nearby networks</GoLink>}
                   />
                   <CardContent className="flex flex-col gap-2">
@@ -403,7 +400,7 @@ export function WifiHealthPage(): ReactElement {
               <Card>
                 <CardHeading
                   title="Recent roaming, steering, and disconnect activity"
-                  description="Plain-language explanations of recent hostapd, usteer, mesh, and DFS events."
+                  description="Recent Wi-Fi, roaming, mesh and radar events."
                   action={<GoLink href={`${href('logs')}/wifi`}>Full Wi-Fi log</GoLink>}
                 />
                 <CardContent className="flex flex-col gap-3 border-t pt-4">

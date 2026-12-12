@@ -98,7 +98,7 @@ export function WifiRoamingPage(): ReactElement {
   if (error !== undefined && data === undefined) {
     return (
       <>
-        <PageHeader title="Wi-Fi roaming" description="Fast handoff between this router and your access points." />
+        <PageHeader title="Wi-Fi roaming" description="Configure how devices switch between access points." />
         <LoadError
           error={error}
           retry={() => {
@@ -111,7 +111,7 @@ export function WifiRoamingPage(): ReactElement {
   if (data === undefined || current === undefined) {
     return (
       <>
-        <PageHeader title="Wi-Fi roaming" description="Fast handoff between this router and your access points." />
+        <PageHeader title="Wi-Fi roaming" description="Configure how devices switch between access points." />
         <FormSkeleton />
       </>
     );
@@ -119,7 +119,7 @@ export function WifiRoamingPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Wi-Fi roaming" description="Seamless handoff between this router and your access points." />
+      <PageHeader title="Wi-Fi roaming" description="Configure how devices switch between access points." />
 
       {!data.compatible && (
         <Alert variant="destructive" className="mb-4">
@@ -151,7 +151,7 @@ export function WifiRoamingPage(): ReactElement {
         <Card>
           <CardHeading
             title="Essentials"
-            description="The three standards that make handoff smooth: fast re-auth, smarter scanning, and gentle steering."
+            description="Fast authentication, neighbour reports and network steering help devices switch access points."
           />
           <CardContent className="flex flex-col gap-1">
             <Field
@@ -251,7 +251,7 @@ export function WifiRoamingPage(): ReactElement {
         </Card>
 
         <Card>
-          <CardHeading title="Networks" description="Choose which Wi-Fi names on this router get the roaming settings above." />
+          <CardHeading title="Networks" description="Choose the networks that will use these roaming settings." />
           <CardContent className="flex flex-col gap-1">
             <Field
               id={`${id}-all`}
@@ -307,7 +307,7 @@ export function WifiRoamingPage(): ReactElement {
         </Card>
 
         <Card>
-          <CardHeading title="Steering" description="Optional helper that nudges clients toward a stronger or less busy AP." />
+          <CardHeading title="Steering" description="Suggest a stronger or less congested access point to compatible devices." />
           <CardContent className="flex flex-col gap-1">
             <Field
               id={`${id}-usteer`}
@@ -345,7 +345,7 @@ export function WifiRoamingPage(): ReactElement {
         <Card>
           <CardHeading
             title="Status"
-            description="Live check: which interfaces have Fast Transition, and which neighbor APs usteer can see."
+            description="Check which interfaces use Fast Transition and which nearby access points usteer can see."
           />
           <CardContent className="flex flex-col gap-3 text-sm">
             <p className="text-muted-foreground">

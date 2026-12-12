@@ -221,7 +221,7 @@ function Details({
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
           <Detail label="Command" wide>
             {p.kernel ? (
-              <span className="text-muted-foreground">None: a kernel thread runs inside the kernel itself.</span>
+              <span className="text-muted-foreground">Kernel threads do not have a command line.</span>
             ) : (
               <span className="font-mono text-xs break-all whitespace-pre-wrap">{p.cmd === '' ? p.name : p.cmd}</span>
             )}
@@ -416,7 +416,7 @@ function Body(): ReactElement {
     <>
       <div className="flex flex-col gap-1 border-b px-5 py-4 pr-12">
         <SheetTitle>Processes</SheetTitle>
-        <SheetDescription>What’s running on the router, read every 3 s while this is open.</SheetDescription>
+        <SheetDescription>Running processes refresh every three seconds while this panel is open.</SheetDescription>
       </div>
 
       <div className="flex flex-col gap-3 border-b px-5 py-3">
@@ -476,7 +476,7 @@ function Body(): ReactElement {
         </div>
         {error !== undefined && snap !== undefined && (
           <Note tone="warning" icon={<TriangleAlertIcon />}>
-            Couldn’t read the list again ({errorMessage(error)}); showing the last one and trying again.
+            Couldn’t refresh the process list ({errorMessage(error)}). Showing the last results while we retry.
           </Note>
         )}
       </div>
@@ -492,13 +492,13 @@ function Body(): ReactElement {
             </div>
           ) : unsupported(error) ? (
             <Note tone="info" icon={<TriangleAlertIcon />} className="px-5 py-4">
-              This router’s firmware can’t list its processes yet: it comes with a newer MilkFlint.{' '}
+              This firmware does not provide a process list.{' '}
               <a href={href('upgrade')} className="font-medium link">
                 Upgrade
               </a>
             </Note>
           ) : (
-            <Note tone="destructive" icon={<TriangleAlertIcon />} title="Couldn’t read the process list" className="px-5 py-4">
+            <Note tone="destructive" icon={<TriangleAlertIcon />} title="Couldn’t load the process list" className="px-5 py-4">
               {errorMessage(error)}
               <Button variant="outline" size="sm" onClick={retry} className="mt-2 flex">
                 Try again
@@ -533,7 +533,7 @@ function Body(): ReactElement {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">
-                    No process matches.
+                    No matching processes.
                   </td>
                 </tr>
               )}
@@ -545,9 +545,9 @@ function Body(): ReactElement {
       {snap !== undefined && (
         <p className="border-t px-5 py-3 text-xs text-muted-foreground">
           {snap.cores > 1
-            ? `CPU is a share of all ${formatNumber(snap.cores)} cores, so one core fully busy shows as ${formatShare(1 / snap.cores)}. `
+            ? `CPU usage includes all ${formatNumber(snap.cores)} cores. One fully used core accounts for ${formatShare(1 / snap.cores)}.`
             : ''}
-          Memory is what a process holds in RAM; a kernel thread has none of its own.
+          Memory shows the RAM used by each process. Kernel threads share the kernel’s memory.
         </p>
       )}
     </>

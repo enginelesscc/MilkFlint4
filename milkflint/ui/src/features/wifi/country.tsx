@@ -48,9 +48,9 @@ function channelRanges(band: string, rule: RegRule): string {
 // adopt one of these three rather than their own (the channels and power are
 // still the country's).
 const regionNames: Record<string, string> = {
-  ETSI: 'the European ETSI standard, which many countries use',
-  FCC: 'the US FCC standard, which many countries use',
-  JP: 'Japan’s own standard',
+  ETSI: 'the ETSI standard',
+  FCC: 'the FCC standard',
+  JP: 'the Japanese radar detection standard',
 };
 
 function Rules({ country, bandsHere }: { country: string; bandsHere: readonly string[] }): ReactElement | null {
@@ -112,7 +112,9 @@ function Rules({ country, bandsHere }: { country: string; bandsHere: readonly st
                           radar check
                         </span>
                       )}
-                      {r.no_ir && <span className="text-xs whitespace-nowrap text-muted-foreground">can’t start a network</span>}
+                      {r.no_ir && (
+                        <span className="text-xs whitespace-nowrap text-muted-foreground">Access points are restricted</span>
+                      )}
                     </span>
                   </td>
                   <td className="py-1.5 pr-3 whitespace-nowrap tabular">
@@ -127,7 +129,7 @@ function Rules({ country, bandsHere }: { country: string; bandsHere: readonly st
         ))}
       </table>
       <p className="text-xs text-muted-foreground">
-        From wireless-regdb, the country rules OpenWrt and Linux use.
+        Limits come from the router’s wireless-regdb database.
         {reg.dfs_region in regionNames ? ` Radar detection follows ${regionNames[reg.dfs_region] ?? ''}.` : ''}
       </p>
     </div>
@@ -172,11 +174,11 @@ export function CountryCard({
             <CardTitle id="wifi-country-title">Country</CardTitle>
             <Field
               id="wifi-country"
-              label="Country the router is in"
+              label="Country of installation"
               labelHidden
               className="pt-1 pb-0"
               {...explain(
-                'Its rules set every band’s channels and power, and following them is up to you. Each country’s law decides which Wi-Fi channels may be used, how much power they may transmit, which are indoors only, and where Wi-Fi must listen for and give way to radar (weather, aviation, military); the wrong country can break those rules and interfere with radar. The limits shown come from wireless-regdb, the list of country rules OpenWrt and Linux use, and may be out of date or incomplete: check them where you are.',
+                'Choose the country where the router is installed. It determines allowed channels, transmit power, indoor restrictions and radar checks. Check local requirements before using a network outdoors.',
                 radios.map((r) => `wireless.${r}.country`),
               )}
             >
@@ -184,16 +186,15 @@ export function CountryCard({
             </Field>
             {unregulated && (
               <Note tone="warning" icon={<TriangleAlertIcon />}>
-                This router has no Wi-Fi rules for {value}, so the radio ignores it and keeps the rules it had. Choose the country
-                the router is in.
+                This firmware has no regulatory data for {value}. The previous limits remain in effect. Select the country where
+                the router is installed.
               </Note>
             )}
             {saved === '' && mixed.length > 0 && (
               <Note tone="warning" icon={<TriangleAlertIcon />}>
-                The bands have different countries (
+                The radios have different country settings (
                 {mixed.map((r) => `${bandLabel(r.band)}: ${r.code === '' ? 'not set' : r.code}`).join(', ')}
-                ), set outside this page; the router uses one of them for every band. Choose the country the router is in: saving
-                sets it on every band.
+                ). Saving a country here applies it to every radio.
               </Note>
             )}
             {saved === '' && mixed.length === 0 && (

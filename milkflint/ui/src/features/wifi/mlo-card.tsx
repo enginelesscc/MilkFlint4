@@ -80,34 +80,31 @@ function MloState({ saved, links }: { saved: MloForm; links: readonly (LiveBand 
 /** One line under the title: what's on air, or what the switch and a save will do. */
 function statusLine(mlo: MloForm, saved: MloForm, savedBands: readonly string[]): string {
   const onAir = saved.enabled && saved.iface !== undefined;
-  if (!mlo.enabled)
-    return onAir ? 'It goes off when you save. Its name and password are kept.' : 'Off: turn it on with the switch.';
-  if (!onAir) return 'Off: it turns on when you save.';
-  return `${saved.ssid} · one network across ${sentenceList(savedBands)}`;
+  if (!mlo.enabled) return onAir ? 'Saving turns off Multi-Link and keeps the network name and password.' : 'Multi-Link is off.';
+  if (!onAir) return 'Multi-Link will start when you save.';
+  return `${saved.ssid} · ${sentenceList(savedBands)}`;
 }
 
 /** What a band's row says under its name: its channel, and what its own network has to do with the link. */
 function bandLine(b: RadioForm, picked: boolean): string {
   if (b.modePrefix !== 'EHT') return 'Select Wi-Fi 7 on this band to use it for Multi-Link.';
   const channel = b.channel === 'auto' ? 'Channel: Auto' : `Channel ${b.channel}`;
-  if (b.enabled) return `${channel} · its own network is on`;
-  return picked
-    ? `${channel} · its own network is off; Multi-Link keeps the radio on`
-    : `${channel} · its own network is off, so is the radio`;
+  if (b.enabled) return `${channel} · Separate network enabled`;
+  return picked ? `${channel} · Radio active for Multi-Link only` : `${channel} · Radio off`;
 }
 
 /** What the password's line says, by the network's security as saved. */
 const SECURITY_STATUS: Record<Exclude<MloSecurity, 'other'>, string> = {
-  wpa3: 'WPA3 only: a device that only knows WPA2 can’t join this network.',
+  wpa3: 'This network requires WPA3. WPA2-only devices cannot connect.',
   mixed: 'Currently WPA2/WPA3. Saving changes to this Multi-Link network switches it to WPA3 only.',
   wpa2: 'Currently WPA2. Saving changes to this Multi-Link network switches it to WPA3 only.',
 };
 
 /** The password's "Why?", by the network's security as saved. */
 const SECURITY_WHY: Record<Exclude<MloSecurity, 'other'>, string> = {
-  wpa3: '8 to 63 characters. Multi-Link requires WPA3 with protected management frames, so there is no other security to choose; a device without WPA3 uses a band’s own network instead. Devices already joined need the new password to join again.',
-  mixed: 'Use 8 to 63 characters. Devices that need WPA2 can use the separate 2.4 or 5 GHz network.',
-  wpa2: 'Use 8 to 63 characters. Devices that need WPA2 can use the separate 2.4 or 5 GHz network.',
+  wpa3: 'Use 8 to 63 bytes. Multi-Link requires WPA3 and protected management frames. For devices that need WPA2, use the separate 2.4 or 5 GHz network.',
+  mixed: 'Use 8 to 63 bytes. WPA2 devices can use the separate 2.4 or 5 GHz network.',
+  wpa2: 'Use 8 to 63 bytes. WPA2 devices can use the separate 2.4 or 5 GHz network.',
 };
 
 /** The QR code's security for wifiQrText: WPA3 only says so, WPA2 or both is WPA. */
@@ -182,18 +179,17 @@ function JoinCode({ saved, edited }: { saved: MloForm; edited: boolean }): React
         <QrCode text={text} label={`QR code to join ${saved.ssid}`} className="block size-24 @min-[40rem]:size-28" />
       </button>
       <div className="flex min-w-0 flex-col gap-0.5 @min-[40rem]:max-w-32 @min-[40rem]:items-center @min-[40rem]:text-center">
-        <span className="text-sm font-medium">Join with a camera</span>
+        <span className="text-sm font-medium">Scan to join</span>
         <span className="text-xs text-muted-foreground">
-          {edited ? 'For the saved network, until you save.' : 'Select it for a larger code.'}
+          {edited ? 'This code uses the saved settings.' : 'Select the code to enlarge it.'}
         </span>
       </div>
       <Dialog open={large} onOpenChange={setLarge}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Join the Multi-Link network with a camera</DialogTitle>
+            <DialogTitle>Scan to join the Multi-Link network</DialogTitle>
             <DialogDescription>
-              Point a Wi-Fi 7 phone’s camera at it to join {saved.ssid}.
-              {security === 'wpa3' ? ' A device without WPA3 can’t join this network.' : ''}
+              Scan the code on a Wi-Fi 7 phone to join {saved.ssid}.{security === 'wpa3' ? 'This network requires WPA3.' : ''}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center gap-1.5">
@@ -315,16 +311,15 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
           <p className="text-sm text-muted-foreground">Select Wi-Fi 7 on at least two bands before enabling Multi-Link.</p>
         )}
         <p className="max-w-prose text-sm text-muted-foreground">
-          One extra network that a Wi-Fi 7 device (most phones and laptops from 2024 on) uses on several bands at once: faster,
-          and steadier when one band gets busy.
-          {onlyNetwork ? '' : ' Older devices gain nothing from it and keep using each band’s own network above.'}
+          Multi-Link lets compatible Wi-Fi 7 devices connect to a single network across multiple bands.
+          {onlyNetwork ? '' : 'Other devices can use the separate networks above.'}
         </p>
         {onlyNetwork && (
-          <Note tone="warning" icon={<TriangleAlertIcon />} title="Every band’s own network is off">
+          <Note tone="warning" icon={<TriangleAlertIcon />} title="All single-band networks are off">
             {security === 'wpa3'
-              ? 'It’s the only network left for your devices: one without WPA3 can’t join your Wi-Fi at all, and an older device that does have WPA3 joins it on one band only, where a Multi-Link network can still trip up some of them. '
-              : 'It’s the only network left for your devices: an older device joins it on one band only, where a Multi-Link network can still trip up some of them. '}
-            Turn a band’s own network on above to let older devices in.
+              ? 'Only the Multi-Link network is available. Devices without WPA3 cannot connect. Some older WPA3 devices may also have trouble joining.'
+              : 'Only the Multi-Link network is available. Some older devices may have trouble joining.'}
+            Enable a separate network above for older devices.
           </Note>
         )}
         {mlo.enabled && (
@@ -338,13 +333,13 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
                   status={
                     sameName !== undefined && (
                       <span className="text-warning">
-                        {bandLabel(sameName.band)}’s own network has this name too: a device can then join either one, and you
-                        can’t tell which.
+                        {bandLabel(sameName.band)} already uses this name. Choose a different name to distinguish the two
+                        networks.
                       </span>
                     )
                   }
                   {...explain(
-                    'The name Wi-Fi 7 devices pick to use several bands at once. Give it a name of its own, not a band’s, so you can see which network a device joined. 1 to 32 characters.',
+                    'Give this network a distinct name so you can identify Multi-Link connections. Use 1 to 32 bytes.',
                     [`${section}.ssid`],
                   )}
                 >
@@ -362,7 +357,7 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
                 {security === 'other' ? (
                   <Part
                     title="Security"
-                    hint={`Set up outside this page (${mlo.encryption ?? 'none'}) and kept as it is: there’s no password to set here.`}
+                    hint={`This security mode (${mlo.encryption ?? 'none'}) was configured elsewhere. There is no password to edit here.`}
                   >
                     {errors.security !== undefined && (
                       <p role="alert" className="text-sm text-destructive">
@@ -390,7 +385,7 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
                 )}
                 <Part
                   title="Bands it links"
-                  hint={`At least ${String(MLO_MIN_LINKS)}. Each band keeps its own channel and width, set in its card above, and its radio stays on for this network even when its own network is off.`}
+                  hint={`Choose at least ${String(MLO_MIN_LINKS)} bands. Each radio keeps its channel and width and stays active for Multi-Link even if its separate network is off.`}
                 >
                   <ul className="divide-y" aria-label="Bands it links">
                     {bands.map((b) => (
@@ -417,16 +412,15 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
                       title={`${sentenceList(onAuto.map((b) => bandLabel(b.band)))} ${onAuto.length === 1 ? 'picks its' : 'pick their'} channel automatically`}
                       className="pt-1.5"
                     >
-                      On the Flint 4 a Multi-Link network can hang while it starts when a linked 5 or 6 GHz band chooses its own
-                      channel, and then none of its bands come up. Set a fixed channel in that band’s card above (on 6 GHz, 37 is
-                      a good one) before you save.
+                      With automatic channel selection, some 5 and 6 GHz Multi-Link networks on the Flint 4 may fail to start.
+                      Choose a fixed channel above before saving.
                     </Note>
                   )}
                 </Part>
                 <Field
                   id="mlo-hidden"
                   label="Hide the network name"
-                  {...explain('Devices must type the name to join.', [`${section}.hidden`])}
+                  {...explain('Enter the network name manually when connecting a device.', [`${section}.hidden`])}
                 >
                   <Switch
                     id="mlo-hidden"
@@ -442,8 +436,7 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
               </div>
             </div>
             <Note tone="info" icon={<FlaskConicalIcon />} className="border-t pt-3.5">
-              Multi-Link is still young in OpenWrt and in many devices. If a device stutters or won’t stay on this network, join
-              it to a band’s own network instead: those work as before.
+              If a device disconnects frequently, try connecting it to a separate network on one band.
             </Note>
           </div>
         )}

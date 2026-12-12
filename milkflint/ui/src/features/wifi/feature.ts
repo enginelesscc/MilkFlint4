@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'wifi',
   title: 'Networks & radios',
-  description: 'Networks, passwords and radio settings for each band.',
+  description: 'Set the network name, security and radio options for each band.',
   icon: RadioTowerIcon,
   group: 'wifi',
   order: 10,

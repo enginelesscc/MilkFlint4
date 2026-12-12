@@ -41,7 +41,7 @@ export function NearbyPage(): ReactElement {
     <>
       <PageHeader
         title="Nearby networks"
-        description="The Wi-Fi around the router: who’s on your channels and which are quietest, and a radar scan of 5 GHz."
+        description="Scan nearby networks, compare channel activity and check for radar on 5 GHz."
       />
       <div className="flex flex-col gap-4">
         <Tabs

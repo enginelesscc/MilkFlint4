@@ -188,7 +188,7 @@ export function DynamicDnsPage(): ReactElement {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Dynamic DNS"
-        description="Keep your public hostname pointed at your changing internet address."
+        description="Keep a hostname up to date when your public IP address changes."
         actions={
           <Button
             onClick={() => {
@@ -220,10 +220,7 @@ export function DynamicDnsPage(): ReactElement {
       ) : (
         <>
           <Card>
-            <CardHeading
-              title="Configured services"
-              description="Each hostname gets its own service. Use a separate service for IPv4 and IPv6."
-            />
+            <CardHeading title="Configured services" description="Create a separate service for each hostname and IP version." />
             <CardContent className="flex flex-col gap-3">
               {data.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No Dynamic DNS service is configured yet.</p>

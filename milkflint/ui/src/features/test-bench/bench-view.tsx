@@ -195,7 +195,7 @@ export function BenchView({
         <Card className="gap-0 overflow-hidden pb-0">
           <CardHeading
             title={`Devices · ${String(members.length)}`}
-            description="Every device on the bench, and how the router sees it connected"
+            description="Devices in this test and their connection types"
           />
           <div className="mt-4">
             {members.length === 0 ? (

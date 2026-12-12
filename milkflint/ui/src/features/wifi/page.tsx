@@ -55,10 +55,10 @@ function WifiOffNotice({ forms, onTurnOn }: { forms: readonly RadioForm[]; onTur
       <AlertTitle>{turningOn ? 'Wi-Fi turns on when you save' : 'Wi-Fi is off'}</AlertTitle>
       <AlertDescription className="gap-3">
         {turningOn ? (
-          <p>Every band is on below: check each one’s network name and password, then save.</p>
+          <p>Check the network name and password for each band before saving.</p>
         ) : (
           <>
-            <p>Your Wi-Fi network is off on every band. Turn it on, give it a name and a password, and save.</p>
+            <p>All Wi-Fi networks are off. Turn on Wi-Fi, set a network name and password for each band, then save.</p>
             <Button size="sm" onClick={onTurnOn}>
               <WifiIcon />
               Turn on Wi-Fi
@@ -135,12 +135,12 @@ export function WifiPage(): ReactElement {
         ? {
             title: 'Turn off Wi-Fi?',
             description:
-              'Every band turns off when you save. Devices on Wi-Fi lose their connection, this one too if it’s on Wi-Fi: then only a cable reaches the router.',
+              'Saving turns off Wi-Fi on every band and disconnects all wireless devices. Use an Ethernet cable to reconnect.',
             action: 'Turn off Wi-Fi',
           }
         : {
             title: `Turn off ${turningOff.join(' and ')}?`,
-            description: `Devices on ${turningOff.join(' and ')} lose Wi-Fi when you save, this one too if it’s connected there: then it reaches the router over another band or a cable.`,
+            description: `Devices using ${turningOff.join(' and ')} will disconnect. To reconnect, use another active band or Ethernet.`,
             action: `Turn off ${turningOff.join(' and ')}`,
           };
 
@@ -183,7 +183,7 @@ export function WifiPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Networks & radios" description="Your Wi-Fi network on each band: its name, password and radio." />
+      <PageHeader title="Networks & radios" description="Set the network name, security and radio options for each band." />
       <div className="flex flex-col gap-4">
         {data !== undefined && data.forms.length > 0 && data.forms.every((f) => !f.enabled) && !data.mlo.enabled && (
           <WifiOffNotice

@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'logs',
   title: 'Logs',
-  description: 'The system, kernel, Wi-Fi and debug logs.',
+  description: 'Review system events, Wi-Fi activity, DNS lookups and crash reports.',
   icon: ScrollTextIcon,
   group: 'system',
   order: 60,

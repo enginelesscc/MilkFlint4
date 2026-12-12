@@ -136,9 +136,9 @@ export function SqmPage(): ReactElement {
     data === undefined
       ? 'Loading…'
       : data.queue === undefined
-        ? 'Turn Smart Queue on and save first.'
+        ? 'Enable Smart Queue and save your changes first.'
         : dirty
-          ? 'Save or revert the changes on this page first.'
+          ? 'Save or discard your pending changes first.'
           : state.phase === 'applying'
             ? 'Saving…'
             : undefined;
@@ -168,7 +168,7 @@ export function SqmPage(): ReactElement {
     <>
       <PageHeader
         title="Smart Queue"
-        description="Keeps latency low when the line is busy, by shaping traffic just below your line’s speed (SQM with CAKE)."
+        description="Reduce latency on busy connections with Smart Queue Management (SQM) and CAKE."
         actions={
           <>
             {form !== undefined && data?.installed === true && (
@@ -216,18 +216,17 @@ export function SqmPage(): ReactElement {
             {!data.installed && (
               <Alert variant="warning">
                 <TriangleAlertIcon />
-                <AlertTitle>SQM isn&apos;t installed</AlertTitle>
+                <AlertTitle>Smart Queue is unavailable</AlertTitle>
                 <AlertDescription>
-                  The sqm-scripts package is missing from this firmware image. Install it with apk or upgrade to a MilkFlint
-                  image.
+                  This firmware is missing sqm-scripts. Install the package or use a firmware image that includes it.
                 </AlertDescription>
               </Alert>
             )}
             {wed.on && (
-              <WedNotice title="Smart Queue is off: hardware offloading (WED) is on" turningOff={form.enabled}>
+              <WedNotice title="Hardware offloading (WED) is active" turningOff={form.enabled}>
                 {form.enabled
-                  ? 'Smart Queue and WED can’t both run: the connections WED forwards in hardware never reach a queue.'
-                  : 'The router’s chip forwards established connections by itself, and they never reach a queue, so Smart Queue was turned off for it. Its settings are kept, and it comes back when WED is turned off; turning it on here turns WED off instead.'}
+                  ? 'Traffic handled by WED bypasses Smart Queue.'
+                  : 'Your previous queue settings are saved. Enabling Smart Queue here will disable WED.'}
               </WedNotice>
             )}
             {offloadConflict && (
@@ -235,8 +234,7 @@ export function SqmPage(): ReactElement {
                 <TriangleAlertIcon />
                 <AlertTitle>Hardware flow offloading bypasses Smart Queue</AlertTitle>
                 <AlertDescription>
-                  Once a connection is offloaded, the Ethernet forwards its packets itself and CAKE never sees them, so shaping
-                  won&apos;t work. Software offloading is fine with Smart Queue.
+                  CAKE cannot shape connections handled by hardware offloading. You can leave software offloading enabled.
                   <Button
                     size="sm"
                     variant="outline"
@@ -245,7 +243,7 @@ export function SqmPage(): ReactElement {
                       set('offloadOff', true);
                     }}
                   >
-                    Turn hardware offloading off when I save
+                    Disable hardware offloading when I save
                   </Button>
                 </AlertDescription>
               </Alert>
@@ -253,12 +251,11 @@ export function SqmPage(): ReactElement {
             {form.enabled && data.pppoe !== undefined && form.device !== data.pppoe && (
               <Alert variant="warning">
                 <TriangleAlertIcon />
-                <AlertTitle>Smart Queue shapes the port under PPPoE</AlertTitle>
+                <AlertTitle>Smart Queue is using the physical port</AlertTitle>
                 <AlertDescription>
-                  Your internet connection is PPPoE, but Smart Queue shapes {form.device}, where CAKE sees only PPPoE frames and
-                  can&apos;t read the packets inside them: Fair share per device, ECN marks, the upload ACK filter and priorities
-                  don&apos;t work there. The session&apos;s own device, {data.pppoe}, carries the same traffic as plain IP
-                  packets.
+                  This connection uses PPPoE, but Smart Queue is attached to {form.device}. CAKE cannot inspect the traffic inside
+                  PPPoE frames, so per-device fairness, ECN, ACK filtering and priorities are unavailable. Use the PPPoE interface{' '}
+                  {data.pppoe} to shape the IP traffic directly.
                   <Button
                     size="sm"
                     variant="outline"

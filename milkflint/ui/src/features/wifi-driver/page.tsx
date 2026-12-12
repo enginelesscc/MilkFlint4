@@ -75,7 +75,7 @@ export function WifiDriverPage(): ReactElement {
     <>
       <PageHeader
         title="Wi-Fi driver"
-        description="How each band’s radio shares the air between devices."
+        description="Configure airtime sharing, power saving and traffic priorities for each Wi-Fi band."
         status={
           <>
             Network names, passwords and channels are on{' '}

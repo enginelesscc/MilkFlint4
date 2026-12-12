@@ -26,20 +26,19 @@ export const presets: readonly { id: PresetId; title: string; description: strin
   {
     id: 'quick',
     title: 'Quick check',
-    description: 'Idle latency, one download and one upload under load, DNS. About a minute.',
+    description: 'Check idle latency, download and upload performance under load, and DNS in about a minute.',
   },
   {
     id: 'full',
     title: 'Full',
-    description:
-      'Everything: single and shared downloads, uploads, both ways, device to device, DNS and pages, a busy household.',
+    description: 'Run the full set of tests, including simultaneous transfers, local traffic, DNS and web browsing.',
   },
   {
     id: 'wifi-wired',
     title: 'Wi-Fi vs wired',
-    description: 'The same loads on a wired device and a Wi-Fi one, then between them.',
+    description: 'Compare a wired device with a Wi-Fi device, then test the connection between them.',
   },
-  { id: 'custom', title: 'Custom', description: 'Pick the tests and how long each load runs.' },
+  { id: 'custom', title: 'Custom', description: 'Choose which tests to run and how long each lasts.' },
 ];
 
 /** What a custom plan runs; times in seconds. */

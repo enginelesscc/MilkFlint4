@@ -20,7 +20,7 @@ export function SignalBars({ dbm, className }: { dbm: number | undefined; classN
 
 /** What SNR means, for a hint wherever it shows. */
 export const SNR_HINT =
-  'Signal-to-noise ratio: how far the signal stands above the noise on the channel. 25 dB or more is good; under 15 dB is poor.';
+  'Signal-to-noise ratio compares the Wi-Fi signal with background noise. A higher value is better. Below 15 dB, the connection may be unreliable.';
 
 /** Bars, the signal and, when the noise is known, the SNR: "-62 dBm · SNR 31 dB". */
 export function SignalReading({

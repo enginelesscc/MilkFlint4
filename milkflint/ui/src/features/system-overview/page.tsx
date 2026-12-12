@@ -394,7 +394,10 @@ export function SystemOverviewPage(): ReactElement {
               </CardContent>
             </Card>
             <Card>
-              <CardHeading title="Storage and connections" description="Settings and installed packages live on the overlay." />
+              <CardHeading
+                title="Storage and connections"
+                description="Installed packages and settings use the writable overlay."
+              />
               <CardContent className="divide-y">
                 {info.root !== undefined && (
                   <Meter label="Overlay (/)" used={info.root.used * 1024} total={info.root.total * 1024} format={formatBytes} />

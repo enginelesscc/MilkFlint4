@@ -119,7 +119,7 @@ export function HistoryCard({ reader }: { reader: RunReader }): ReactElement {
     <Card>
       <CardHeading
         title="Past runs"
-        description="The router keeps the last few until it restarts: download a run’s report to keep it"
+        description="A restart clears recent results. Download a report to keep it."
         action={
           <>
             <input ref={input} type="file" accept="application/json,.json" className="hidden" onChange={onFile} />

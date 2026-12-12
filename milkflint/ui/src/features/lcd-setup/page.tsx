@@ -56,10 +56,7 @@ export function LcdSetupPage(): ReactElement {
 
   return (
     <>
-      <PageHeader
-        title="LCD Setup"
-        description="Configure the Flint 4 touchscreen and its GL.iNet panel controller from MilkFlint."
-      />
+      <PageHeader title="LCD Setup" description="Adjust the Flint 4 touchscreen, lock screen and sleep settings." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         {reloadError !== undefined && (
@@ -108,7 +105,7 @@ export function LcdSetupPage(): ReactElement {
             <div className="grid gap-6 xl:grid-cols-2">
               <Card>
                 <CardContent className="flex flex-col gap-1 pt-5">
-                  <CardHeading title="Display behavior" description="Brightness and what the panel does while idle." />
+                  <CardHeading title="Display behavior" description="Set the brightness and choose when the display sleeps." />
                   <Field
                     id="lcd-brightness"
                     label="Brightness"
@@ -359,7 +356,7 @@ export function LcdSetupPage(): ReactElement {
 
               <Card className="xl:col-span-2">
                 <CardContent className="flex flex-col gap-1 pt-5">
-                  <CardHeading title="Panel lock" description="Require a PIN when someone leaves the locked panel screen." />
+                  <CardHeading title="Panel lock" description="Require a PIN to unlock the touchscreen." />
                   <Field
                     id="lcd-pin-enabled"
                     label="Require a six-digit PIN"

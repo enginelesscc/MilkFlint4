@@ -165,7 +165,7 @@ export function ScanAnswer({
           : `Scan ${bandLabel(scannable[0].band)}`;
   return (
     <Card className="gap-0 pb-0">
-      <CardHeading title="Your channels" description="How busy the air is where this router is, by the last scan." />
+      <CardHeading title="Your channels" description="Channel activity near the router at the last scan." />
       {radios === undefined ? (
         <div className="flex flex-col gap-3 px-5 py-4">
           <Skeleton className="h-20 rounded-lg" />

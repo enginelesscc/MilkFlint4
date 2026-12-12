@@ -164,7 +164,7 @@ export function PathCard({ d, ap, live }: { d: Dashboard; ap: boolean; live: Pol
 
   return (
     <Widget
-      description="From the internet to your devices, and what the router measures at each step"
+      description="Follow traffic from the internet to your devices and check each part of the connection."
       aside={
         flagged.length === 0 ? (
           <StateBadge tone="success">Nothing busy</StateBadge>

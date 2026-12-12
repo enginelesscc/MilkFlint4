@@ -40,7 +40,7 @@ function queueChip(q: QueueNow): Chip {
     title: `${q.download ? 'Download' : 'Upload'} ${name}`,
     detail: `${q.bits === undefined ? '—' : formatBitrate(q.bits)} · ${q.avgDelayUs === undefined ? '—' : `${formatNumber(q.avgDelayUs / 1000, 1)} ms`}`,
     idle: q.bits !== undefined && q.bits < 8_000,
-    hint: `Smart Queue (CAKE) on ${q.dev}: its rate now, and the average delay in its busiest tin.`,
+    hint: `Current CAKE throughput and average delay in the busiest traffic class on ${q.dev}.`,
   };
 }
 
@@ -59,7 +59,7 @@ function sharedQueues(queues: QueueNow[], download: boolean): Chip | undefined {
     title: `${download ? 'Download' : 'Upload'}: ${String(busy.length)} of ${String(qs.length)} queues busy`,
     detail: bits === undefined ? '—' : formatBitrate(bits),
     idle: busy.length === 0 && bits !== undefined,
-    hint: `Smart Queue’s multi-queue CAKE on ${only.dev}: each queue runs on whichever CPU sends its packets.`,
+    hint: `Multi-queue CAKE on ${only.dev}. Each queue runs on the CPU that transmits its packets.`,
   };
 }
 
@@ -86,7 +86,7 @@ function lanes(live: NetworkLive): { perCpu: Chip[][]; shared: Chip[]; sharedCpu
       tone: 'muted',
       title: 'Ethernet send',
       detail: `${perSecond(live.send.irqRate)} · ${load(live.send.load)}`,
-      hint: 'The Ethernet’s send-done interrupt and the thread that frees what was sent (to the internet and the wired ports).',
+      hint: 'The Ethernet transmit interrupt and the CPU thread that releases packets after transmission.',
     });
   }
   for (const w of live.wifi.irqs) {
@@ -96,7 +96,7 @@ function lanes(live: NetworkLive): { perCpu: Chip[][]; shared: Chip[]; sharedCpu
       tone: 'wifi',
       title: 'Wi-Fi interrupt',
       detail: perSecond(w.irqRate),
-      hint: `The Wi-Fi chip’s interrupt (${w.name}); it wakes the Wi-Fi threads.`,
+      hint: `The ${w.name} interrupt wakes the Wi-Fi driver threads.`,
     });
   }
   for (const q of live.queues.filter((x) => x.cpu !== undefined)) at(q.cpu)?.push(queueChip(q));
@@ -108,7 +108,7 @@ function lanes(live: NetworkLive): { perCpu: Chip[][]; shared: Chip[]; sharedCpu
       tone: 'wifi',
       title: `Wi-Fi threads (${String(live.wifi.threads)})`,
       detail: live.wifi.load === undefined ? '— CPU' : `${formatNumber(live.wifi.load, 2)} CPUs`,
-      hint: `The Wi-Fi driver’s receive, send-done and transmit threads, on ${cpuText(live.wifi.cpus)}.`,
+      hint: `Wi-Fi receive, transmit and completion threads run on ${cpuText(live.wifi.cpus)}.`,
     });
   }
   const unpinned = live.queues.filter((q) => q.cpu === undefined);
@@ -123,7 +123,7 @@ function lanes(live: NetworkLive): { perCpu: Chip[][]; shared: Chip[]; sharedCpu
       tone: 'muted',
       title: 'Packet steering (RPS)',
       detail: `to ${cpuText(live.rps)}`,
-      hint: 'What the wired ports receive is handed on to these CPUs by flow, in software.',
+      hint: 'Software packet steering distributes incoming Ethernet traffic across these CPUs by connection.',
     });
   }
   const sharedCpus = [...new Set([...live.wifi.cpus, ...live.rps])].sort((a, b) => a - b);
@@ -167,7 +167,7 @@ export function RssTable({ live }: { live: NetworkLive }): ReactElement | null {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex justify-between gap-2 text-xs text-muted-foreground">
-        <span>RSS table: which ring each flow’s hash picks</span>
+        <span>RSS table by receive ring</span>
         <span className="tabular">
           {formatNumber(total)} entries{live.rss.hash === undefined ? '' : ` · ${live.rss.hash}`}
         </span>
@@ -212,7 +212,7 @@ export function CpuLanes({ live }: { live: NetworkLive }): ReactElement {
           </div>
           <div className="flex min-w-0 flex-wrap gap-1.5">
             {(perCpu[i] ?? []).length === 0 ? (
-              <span className="text-xs text-muted-foreground">nothing of the network’s pinned here</span>
+              <span className="text-xs text-muted-foreground">No network tasks assigned</span>
             ) : (
               (perCpu[i] ?? []).map((chip) => <ChipView key={chip.key} chip={chip} />)
             )}
@@ -234,7 +234,7 @@ export function CpuLanes({ live }: { live: NetworkLive }): ReactElement {
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1 pt-2.5 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-chart-2" /> Network work (forwarding, NAT, CAKE)
+          <span className="size-2 rounded-full bg-chart-2" /> Network processing (forwarding, NAT, CAKE)
         </span>
         <span className="flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-chart-1/70" /> Everything else

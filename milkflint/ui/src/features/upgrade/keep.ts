@@ -56,40 +56,47 @@ export function keepChoice({
       kind,
       reason:
         running === undefined
-          ? 'Couldn’t read which firmware the router runs now, so settings are erased unless you turn this on.'
-          : `The router runs ${running} now, not MilkFlint: start the new firmware with factory settings.`,
+          ? 'Current firmware unknown. Settings will be erased unless you choose to keep them.'
+          : `This router runs ${running}. Check whether the new firmware supports your settings before keeping them.`,
     };
   }
   switch (kind) {
     case 'milkflint':
-      return { keep: true, allowed: true, kind, reason: 'A MilkFlint image: upgrading from MilkFlint keeps your settings.' };
+      return {
+        keep: true,
+        allowed: true,
+        kind,
+        reason: 'A MilkFlint upgrade keeps your settings by default. Check the release notes for exceptions.',
+      };
     case 'openwrt':
       return {
         keep: false,
         allowed: true,
         kind,
-        reason: 'A stock OpenWrt image: MilkFlint’s settings may not suit it, so it starts with factory settings.',
+        reason: 'OpenWrt may be incompatible with your MilkFlint settings. A clean install is recommended.',
       };
     case 'glinet':
       return {
         keep: false,
         allowed: true,
         kind,
-        reason: 'A GL.iNet image: MilkFlint’s settings may not suit it, so it starts with factory settings.',
+        reason: 'GL.iNet firmware may be incompatible with your MilkFlint settings. A clean install is recommended.',
       };
     case 'unknown':
       return {
         keep: false,
         allowed: true,
         kind,
-        reason: 'Its name doesn’t say which firmware it is: turn this on if it’s a MilkFlint image.',
+        reason:
+          'The filename does not identify the firmware. Check that the image supports your current settings before keeping them.',
       };
   }
 }
 
 /** What an upgrade that erases the settings leaves the router as. */
 export function erasedText(kind: ImageKind): string {
+  if (kind === 'unknown') return 'Check the firmware documentation for the default address and sign-in instructions.';
   return kind === 'glinet'
-    ? 'It comes back with GL.iNet’s own factory settings.'
-    : 'It comes back as new, at http://192.168.1.1/, with no admin password and Wi-Fi off: only a device on a cable can sign in.';
+    ? 'The router will restart with GL.iNet’s factory settings.'
+    : 'After the reset, open http://192.168.1.1/ over Ethernet. Wi-Fi will be off and the admin password will be blank.';
 }

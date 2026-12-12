@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'wifi-roaming',
   title: 'Wi-Fi roaming',
-  description: 'Fast handoff (802.11r/k/v) between this router and your access points.',
+  description: 'Configure how devices switch between access points.',
   icon: RouteIcon,
   group: 'wifi',
   order: 25,

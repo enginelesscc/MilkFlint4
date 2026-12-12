@@ -123,7 +123,7 @@ export function validateMlo(m: MloForm, forms: readonly RadioForm[]): MloErrors 
   if (!m.enabled) return {};
   const errors: MloErrors = {};
   const bytes = new TextEncoder().encode(m.ssid).length;
-  if (bytes < 1 || bytes > 32) errors.ssid = 'Use 1 to 32 characters.';
+  if (bytes < 1 || bytes > 32) errors.ssid = 'Enter a network name of 1 to 32 bytes.';
   const [mode = '', ...cipher] = (m.encryption ?? 'sae').split('+');
   if ((!mloHasKey(m) || mloSecurity(m) === 'wpa3') && !sixGhzSecurity(mode, cipher.join('+')))
     errors.security = 'Set this Multi-Link network to WPA3 or Enhanced Open (OWE) in LuCI before enabling it.';

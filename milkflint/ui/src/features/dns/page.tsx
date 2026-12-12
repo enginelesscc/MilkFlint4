@@ -404,7 +404,7 @@ export function DnsPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="DNS" description="How your devices look up names, protection, and names on your network." />
+      <PageHeader title="DNS" description="Configure DNS servers, encryption, filtering and local hostnames." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         {error !== undefined && data === undefined ? (

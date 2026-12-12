@@ -205,7 +205,7 @@ export function InternetPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Internet" description="How the router connects to your internet provider." />
+      <PageHeader title="Internet" description="Choose how the router connects to your internet provider." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         <InternetAnswer proto={data?.proto} />

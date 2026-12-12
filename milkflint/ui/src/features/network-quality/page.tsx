@@ -157,7 +157,7 @@ function liveChart(samples: readonly Sample[], interval: number, now: number): C
     start: now - 3600,
     end: now,
     spanLabel: '1 h',
-    description: `Measured every ${String(interval)} s; each point is one measurement`,
+    description: `One measurement every ${String(interval)} seconds`,
     source: { samples },
   };
 }
@@ -212,7 +212,7 @@ function Routes({
     <Card>
       <CardHeading
         title="Routes"
-        description="A server each in the UK, Europe and the US, pinged once a minute. Not part of the score."
+        description="The router pings three regional servers once a minute. These results do not affect the score."
         action={<div className="hidden sm:block">{picker}</div>}
       />
       <CardContent>
@@ -390,7 +390,7 @@ export function NetworkQualityPage(): ReactElement {
     <>
       <PageHeader
         title="Network quality"
-        description="Latency to your gateway, the internet and DNS, measured continuously."
+        description="Track latency to your gateway, internet destinations and DNS servers."
         actions={
           form !== undefined && (
             <PowerSwitch
@@ -422,7 +422,7 @@ export function NetworkQualityPage(): ReactElement {
           <LoadError error={error} retry={reload} />
         ) : loading || form === undefined ? null : (
           <Card>
-            <CardHeading title="Settings" description="What to measure, and how often." />
+            <CardHeading title="Settings" description="Choose the tests and how often to run them." />
             <CardContent className="divide-y">
               <Field
                 id="nq-target"

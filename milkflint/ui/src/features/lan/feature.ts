@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'lan',
   title: 'LAN',
-  description: "The router's address and DHCP pool, leases, and live connections.",
+  description: 'Set the router’s local address and DHCP range. Review leases and active connections.',
   icon: NetworkIcon,
   group: 'network',
   order: 30,

@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: st
     return (
       <Alert variant="destructive">
         <TriangleAlertIcon />
-        <AlertTitle>This page couldn&apos;t be shown</AlertTitle>
+        <AlertTitle>This page could not be displayed</AlertTitle>
         <AlertDescription>
           {errorMessage(this.state.error)}
           <Button

@@ -126,7 +126,7 @@ export function GuestWifiPage(): ReactElement {
     <>
       <PageHeader
         title="Guest Wi-Fi"
-        description="Networks of their own for visitors and smart-home devices: the internet, but none of your devices."
+        description="Create isolated Wi-Fi networks for visitors or smart home devices."
         actions={
           data !== undefined &&
           forms.length > 0 &&
@@ -160,7 +160,7 @@ export function GuestWifiPage(): ReactElement {
           <Card>
             <CardHeading
               title="No guest network yet"
-              description="Pick what it’s for: you can change every setting before saving, and add another later."
+              description="Choose a starting configuration. You can edit it before saving and add more networks later."
             />
             <CardContent>
               <KindChoice label="What it’s for" onPick={add} />

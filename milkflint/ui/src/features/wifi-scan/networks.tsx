@@ -238,7 +238,10 @@ export function NearbyNetworks(): ReactElement {
       </div>
 
       <Card>
-        <CardHeading title="Channel crowding" description="Each channel by the networks on it, loud ones counting most." />
+        <CardHeading
+          title="Channel crowding"
+          description="Channels ranked by nearby networks, with stronger signals weighted more heavily."
+        />
         <CardContent>
           {shown === undefined ? (
             <p className="text-sm text-muted-foreground">

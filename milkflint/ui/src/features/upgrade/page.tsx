@@ -43,8 +43,8 @@ const STARTED_KEY = 'milkflint.upgrade-started';
 
 const PHASES: Record<RestartPhase, string> = {
   starting: 'Starting the upgrade…',
-  offline: 'Installing and restarting; the router is offline',
-  back: 'The router is back. Reloading…',
+  offline: 'Installing firmware and restarting the router…',
+  back: 'Router reconnected. Reloading…',
 };
 
 /** Where the upgrade has got to, a countdown to the router's usual return, then a note that it's taking longer. */
@@ -69,8 +69,8 @@ function UpgradeCountdown({ since, phase }: { since: number; phase: RestartPhase
             {phase === 'back'
               ? 'Sign in again to see the new firmware.'
               : left > 0
-                ? 'Usually back in about 2 minutes.'
-                : 'Taking a little longer than usual; still checking.'}
+                ? 'The router usually reconnects in about two minutes.'
+                : 'The router is taking longer than usual to restart. Checking again…'}
           </span>
         </div>
         <span
@@ -114,11 +114,11 @@ function RunningNow({
             </Note>
           ) : (
             <Note tone="warning" icon={<TriangleAlertIcon />} title="The router didn’t restart">
-              So the new firmware wasn’t installed. Upload the image again to retry; the{' '}
+              The upgrade did not finish. Check the{' '}
               <a href={href('logs')} className="font-medium link">
                 system log
               </a>{' '}
-              may say what stopped it.
+              for details before you try again.
             </Note>
           )}
         </div>
@@ -178,7 +178,7 @@ export function UpgradePage(): ReactElement {
   const upload = useCallback(
     async (file: File): Promise<void> => {
       if (file.size > MAX_IMAGE_BYTES) {
-        setStage({ kind: 'error', message: `${file.name} is ${formatBytes(file.size)}, too big for a firmware image.` });
+        setStage({ kind: 'error', message: `${file.name} (${formatBytes(file.size)}) exceeds the firmware upload limit.` });
         return;
       }
       setForce(false);
@@ -281,22 +281,23 @@ export function UpgradePage(): ReactElement {
     <>
       <PageHeader
         title="Upgrade"
-        description="Install a new firmware image. Upgrading from MilkFlint keeps your settings, unless you choose to erase them."
+        description="Upload and check a firmware image before installing it. Review the Keep settings option before you continue."
       />
       <div className="flex flex-col gap-4">
         <RunningNow board={board} outcome={stage.kind === 'idle' ? outcome : undefined} />
 
         <Card>
-          <CardHeading
-            title="Firmware image"
-            description="A sysupgrade image for this router: a MilkFlint release, your own build, or one from openwrt.org."
-          />
+          <CardHeading title="Firmware image" description="Choose a sysupgrade image built for this router model." />
           <CardContent className="flex flex-col gap-4">
             {stage.kind === 'upgrading' ? (
               <>
-                <Note tone="info" icon={<LoaderCircleIcon className="animate-spin" />} title="Upgrading… don’t unplug the router">
-                  This takes about 2 minutes; the lights may flash. The page reloads when the router is back
-                  {keep ? '' : ' (at http://192.168.1.1/, with factory settings)'}.
+                <Note
+                  tone="info"
+                  icon={<LoaderCircleIcon className="animate-spin" />}
+                  title="Installing firmware. Keep the router connected to power."
+                >
+                  The lights may flash during installation. This page will reload when the router reconnects
+                  {keep ? '' : '(at http://192.168.1.1/ after a factory reset)'}.
                 </Note>
                 <UpgradeCountdown since={stage.since} phase={stage.phase} />
               </>
@@ -324,12 +325,14 @@ export function UpgradePage(): ReactElement {
                   </Detail>
                 </dl>
                 {ready.validation.valid ? (
-                  <Note tone="success" icon={<CheckCircle2Icon />} title="The image fits this router">
-                    Compare the SHA-256 with the one on the download page before installing.
+                  <Note tone="success" icon={<CheckCircle2Icon />} title="Image validation passed">
+                    Compare the SHA-256 checksum with the one published for this image before installing.
                   </Note>
                 ) : (
-                  <Note tone="destructive" icon={<XCircleIcon />} title="This image doesn’t look right for this router">
-                    {failedTests.length > 0 ? `Failed checks: ${failedTests.join(', ')}.` : 'It failed the image checks.'}
+                  <Note tone="destructive" icon={<XCircleIcon />} title="Image validation failed">
+                    {failedTests.length > 0
+                      ? `Failed checks: ${failedTests.join(', ')}.`
+                      : 'The image did not pass the compatibility checks.'}
                     {ready.check.test_output !== undefined && ready.check.test_output !== '' && (
                       <pre className="mt-1 max-h-32 overflow-auto font-mono text-xs whitespace-pre-wrap">
                         {ready.check.test_output}
@@ -346,16 +349,14 @@ export function UpgradePage(): ReactElement {
                     status={ready.choice.allowed ? undefined : ready.choice.reason}
                     why={
                       <div className="flex flex-col gap-1.5">
+                        <p>Keep the current router address, admin password and Wi-Fi settings.</p>
+                        <p>Turn this off to erase all settings and start with the new firmware’s defaults.</p>
                         <p>
-                          Kept, the router comes back with the same address, admin password and Wi-Fi. Erased:{' '}
-                          {erasedText(ready.choice.kind)}
-                        </p>
-                        <p>
-                          Settings kept from another firmware or version may not suit it, which is why only a MilkFlint image
-                          keeps them to start with.
+                          When switching firmware or upgrading across major versions, check the release notes for compatibility
+                          before keeping your settings.
                         </p>
                         <p className="text-muted-foreground">
-                          Erasing is <code className="font-mono text-foreground">sysupgrade -n</code>.
+                          A clean install uses <code className="font-mono text-foreground">sysupgrade -n</code>.
                         </p>
                       </div>
                     }
@@ -369,14 +370,14 @@ export function UpgradePage(): ReactElement {
                     <Field
                       id="up-force"
                       label="Install anyway"
-                      hint="Only if you know this image is right; a wrong image can stop the router from starting."
+                      hint="An incompatible image can prevent the router from starting. Continue only if you have verified that the image supports this router."
                     >
                       <Switch id="up-force" checked={force} onCheckedChange={setForce} />
                     </Field>
                   )}
                 </div>
                 {erasing && (
-                  <Note tone="warning" icon={<TriangleAlertIcon />} title="Installing this erases every setting">
+                  <Note tone="warning" icon={<TriangleAlertIcon />} title="Installing will erase all settings">
                     {erasedText(ready.choice.kind)}
                   </Note>
                 )}
@@ -396,19 +397,19 @@ export function UpgradePage(): ReactElement {
                 >
                   <CloudUploadIcon className={cn('size-6 text-muted-foreground', dragging && 'text-primary')} aria-hidden />
                   <span className="text-sm font-medium">
-                    {dragging ? 'Drop it to upload' : 'Choose a firmware file, or drop it here'}
+                    {dragging ? 'Drop the file to upload it' : 'Choose a firmware image or drop it here'}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    It’s uploaded to the router and checked; nothing is installed yet.
+                    The router checks the image after upload. Installation requires a separate confirmation.
                   </span>
                   <input type="file" className="sr-only" accept=".bin,.img,.gz,.itb" onChange={choose} />
                 </label>
                 <p className="text-sm text-muted-foreground">
-                  MilkFlint’s images are on its{' '}
+                  Download firmware from the MilkFlint4{' '}
                   <a href={FIRMWARE_RELEASES} target="_blank" rel="noreferrer" className="font-medium link">
                     releases page
                   </a>
-                  : take the one ending in sysupgrade.bin.
+                  . Choose a file ending in sysupgrade.bin.
                 </p>
               </>
             )}
@@ -434,29 +435,31 @@ export function UpgradePage(): ReactElement {
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{erasing ? 'Install and erase every setting?' : 'Install and keep your settings?'}</DialogTitle>
+            <DialogTitle>
+              {erasing ? 'Install firmware and erase all settings?' : 'Install firmware and keep settings?'}
+            </DialogTitle>
             <DialogDescription>
-              The router installs <span className="font-mono text-xs break-all text-foreground">{ready?.name}</span> and restarts:
-              it’s offline for about 2 minutes. Don’t unplug it while it upgrades.
+              The router will install <span className="font-mono text-xs break-all text-foreground">{ready?.name}</span> and
+              restart. Expect a few minutes of downtime. Keep the router connected to power.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4 text-sm">
             {erasing ? (
-              <Note tone="destructive" icon={<TriangleAlertIcon />} title="All settings are erased">
-                {erasedText(ready?.choice.kind ?? 'unknown')} A backup brings them back, on{' '}
+              <Note tone="destructive" icon={<TriangleAlertIcon />} title="All settings will be erased">
+                {erasedText(ready?.choice.kind ?? 'unknown')} You can restore a compatible backup from{' '}
                 <a href={href('backup-reset')} className="font-medium link">
                   Backup &amp; reset
                 </a>
                 .
               </Note>
             ) : (
-              <Note tone="success" icon={<CheckCircle2Icon />} title="Settings are kept">
-                It comes back with the same address, admin password and Wi-Fi.
+              <Note tone="success" icon={<CheckCircle2Icon />} title="Current settings will be kept">
+                The router will keep its address, admin password and Wi-Fi settings.
               </Note>
             )}
             {force && (
-              <Note tone="warning" icon={<TriangleAlertIcon />} title="It failed the image checks">
-                It’s installed anyway, as you chose. A wrong image can stop the router from starting.
+              <Note tone="warning" icon={<TriangleAlertIcon />} title="Image validation failed">
+                You chose to continue despite the failed checks. An incompatible image can prevent the router from starting.
               </Note>
             )}
             <BackupFirst />

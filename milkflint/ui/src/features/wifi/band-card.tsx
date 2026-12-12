@@ -63,7 +63,7 @@ function StatusLine({
     case 'off':
       // its radio is on for the Multi-Link network's link: the band isn't off
       if (!form.enabled && live.mlo !== undefined) return 'Its own network is off; the radio carries Multi-Link.';
-      return form.enabled ? 'Off: it turns on when you save.' : 'Off: turn it on with the switch.';
+      return form.enabled ? 'This network will start when you save.' : 'This network is off.';
     case 'failed':
       return (
         <>
@@ -71,13 +71,13 @@ function StatusLine({
           <a href={href('logs')} className="font-medium text-foreground underline underline-offset-2">
             The system log
           </a>{' '}
-          says why (filter: hostapd).
+          has more details. Filter for hostapd.
         </>
       );
     case 'checking':
       return (
         <>
-          Choosing a channel or checking it for radar, usually about a minute.
+          Choosing a channel or checking for radar. This may take a minute or longer.
           {onShowRadar !== undefined && (
             <>
               {' '}
@@ -167,7 +167,7 @@ function LiveStats({ b }: { b: LiveBand }): ReactElement {
             />
           </div>
           <figcaption className="flex justify-between text-xs text-muted-foreground">
-            <span>Down and up, the last 2 minutes</span>
+            <span>Download and upload over the last two minutes</span>
             <span>Now</span>
           </figcaption>
         </figure>
@@ -212,7 +212,7 @@ function JoinCode({ saved, edited }: { saved: RadioForm; edited: boolean }): Rea
   if (encryption !== 'none' && !/^(psk|sae)/.test(encryption))
     return (
       <p className="border-t py-3.5 text-xs text-muted-foreground @min-[28rem]:max-w-32 @min-[28rem]:border-t-0">
-        Networks with a username and password can’t be joined with a QR code.
+        QR codes are unavailable for networks that require a username.
       </p>
     );
   const text = wifiQrText(saved.ssid, encryption, saved.key, saved.hidden);
@@ -229,16 +229,16 @@ function JoinCode({ saved, edited }: { saved: RadioForm; edited: boolean }): Rea
         <QrCode text={text} label={`QR code to join ${saved.ssid}`} className="block size-24 @min-[28rem]:size-28" />
       </button>
       <div className="flex min-w-0 flex-col gap-0.5 @min-[28rem]:max-w-32 @min-[28rem]:items-center @min-[28rem]:text-center">
-        <span className="text-sm font-medium">Join with a camera</span>
+        <span className="text-sm font-medium">Scan to join</span>
         <span className="text-xs text-muted-foreground">
-          {edited ? 'For the saved network, until you save.' : 'Select it for a larger code.'}
+          {edited ? 'This code uses the saved settings.' : 'Select the code to enlarge it.'}
         </span>
       </div>
       <Dialog open={large} onOpenChange={setLarge}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Join {bandLabel(saved.band)} with a camera</DialogTitle>
-            <DialogDescription>Point a phone’s camera at it to join {saved.ssid}.</DialogDescription>
+            <DialogDescription>Scan the code with your phone to join {saved.ssid}.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center gap-1.5">
             <QrCode text={text} label={`QR code to join ${saved.ssid}`} className="size-60 rounded-lg border bg-white p-1" />
@@ -358,7 +358,7 @@ export function BandCard({
           <div className="grid flex-1 grid-rows-[auto_auto_auto_1fr] @min-[28rem]:grid-cols-[minmax(0,1fr)_auto] @min-[28rem]:grid-rows-[auto_auto_1fr] @min-[28rem]:gap-x-6">
             {iface === undefined ? (
               <p className="py-4 text-sm text-muted-foreground">
-                This band has no network of its own.{' '}
+                This band has no separate Wi-Fi network.{' '}
                 <a href={href('wifi')} className="font-medium link">
                   Set it up in Networks &amp; radios
                 </a>
@@ -370,7 +370,7 @@ export function BandCard({
                   id={id('ssid')}
                   label="Network name"
                   error={errors.ssid}
-                  {...explain('The name devices see in their list of Wi-Fi networks. 1 to 32 characters.', [
+                  {...explain('Enter a network name of 1 to 32 bytes. Some characters use more than one byte.', [
                     `wireless.${iface}.ssid`,
                   ])}
                 >
@@ -390,7 +390,7 @@ export function BandCard({
                     id={id('key')}
                     label="Password"
                     error={errors.key}
-                    {...explain('8 to 63 characters. Devices already joined need the new one to join again.', [
+                    {...explain('Use 8 to 63 bytes. Reconnect devices with the new password after saving.', [
                       `wireless.${iface}.key`,
                     ])}
                   >

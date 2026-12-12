@@ -47,7 +47,7 @@ export function InsightsCard(): ReactElement {
     <Card>
       <CardHeading
         title={span === undefined ? 'What it’s seeing' : `What it’s seeing, last ${span}`}
-        description="From AdGuard Home’s own counts, read only while this page is open. Its query log and full lists are in its web interface."
+        description="Usage statistics refresh while this page is open. Open AdGuard Home for the query log and filter lists."
         status={ready && data.at !== undefined ? `Updated ${clock(data.at)} · refreshes every minute` : 'Refreshes every minute'}
       />
       <CardContent className="flex flex-col gap-6">

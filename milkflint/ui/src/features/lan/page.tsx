@@ -140,7 +140,7 @@ function SettingsTab({
       <Card>
         <CardHeading
           title="Address and DHCP"
-          description="A new address or network size moves the router, and this page with it."
+          description="Changing the router’s address or subnet also changes where you open these settings."
         />
         <CardContent className="flex flex-col">
           <div className="divide-y border-t">
@@ -290,7 +290,7 @@ function SettingsTab({
             ? {
                 title: `Move the router to ${form.ipaddr}?`,
                 description:
-                  'Every device loses its connection for a moment and gets a new address. This page continues at the new address. If something goes wrong, you can reach the router again by resetting it.',
+                  'Devices will disconnect briefly while they obtain new addresses. This page will reopen at the router’s new address.',
                 action: 'Move the router',
               }
             : undefined
@@ -332,7 +332,7 @@ export function LanPage(): ReactElement {
     <>
       <PageHeader
         title="LAN"
-        description="The router’s address and DHCP pool, the leases it has handed out, and live connections through it."
+        description="Set the router’s local address and DHCP range. Review leases and active connections."
       />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />

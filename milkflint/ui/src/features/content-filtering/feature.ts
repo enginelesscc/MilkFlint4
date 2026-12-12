@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'content-filtering',
   title: 'Content filtering',
-  description: 'Block adult sites, malware, gambling, apps and custom domains network-wide or per person.',
+  description: 'Block sites and apps across the network or set separate rules for each person.',
   icon: ShieldCheckIcon,
   group: 'security',
   order: 35,

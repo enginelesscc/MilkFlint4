@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'dns',
   title: 'DNS',
-  description: 'Encrypted DNS, protection, and names on your network.',
+  description: 'Configure DNS servers, encryption, filtering and local hostnames.',
   icon: ServerIcon,
   group: 'network',
   order: 10,

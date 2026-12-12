@@ -59,7 +59,7 @@ test('a name that says nothing keeps nothing unless the user turns it on', () =>
   assert.equal(c.keep, false);
   assert.equal(c.allowed, true);
   assert.equal(c.kind, 'unknown');
-  assert.match(c.reason, /doesn’t say/);
+  assert.match(c.reason, /filename does not identify/);
 });
 
 test('an image that can’t keep settings can’t, whatever its name', () => {
@@ -73,11 +73,13 @@ test('a router not on MilkFlint, or one not known yet, starts afresh', () => {
   assert.match(keepChoice({ running: 'OpenWrt', image: MILKFLINT, allowBackup: true }).reason, /runs OpenWrt/);
   const unknown = keepChoice({ running: undefined, image: MILKFLINT, allowBackup: true });
   assert.equal(unknown.keep, false);
-  assert.match(unknown.reason, /Couldn’t read/);
+  assert.match(unknown.reason, /Current firmware unknown/);
 });
 
-test('erasing says Wi-Fi is off and a cable is needed, except on GL.iNet’s firmware', () => {
-  assert.match(erasedText('milkflint'), /Wi-Fi off: only a device on a cable/);
-  assert.match(erasedText('unknown'), /192\.168\.1\.1/);
+test('reset instructions use the defaults for the identified firmware only', () => {
+  assert.match(erasedText('milkflint'), /over Ethernet.*Wi-Fi will be off/);
+  assert.match(erasedText('openwrt'), /192\.168\.1\.1/);
+  assert.match(erasedText('unknown'), /firmware documentation/);
+  assert.doesNotMatch(erasedText('unknown'), /192\.168\.1\.1/);
   assert.doesNotMatch(erasedText('glinet'), /192\.168\.1\.1/);
 });

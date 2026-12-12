@@ -84,7 +84,7 @@ export function ApplyStatus({ state }: { state: ApplyState }): ReactElement | nu
         <Toast
           tone="success"
           icon={<CheckCircle2Icon />}
-          title={state.nothingChanged ? 'Nothing to change' : 'Saved and applied'}
+          title={state.nothingChanged ? 'No changes to apply' : 'Changes saved'}
           onClose={close}
         >
           {state.note}
@@ -93,8 +93,8 @@ export function ApplyStatus({ state }: { state: ApplyState }): ReactElement | nu
       break;
     case 'moved':
       toast = (
-        <Toast tone="info" icon={<CheckCircle2Icon />} title="The router is moving to its new address">
-          Reconnect your device if needed (unplug and replug the cable, or rejoin the Wi-Fi), then open{' '}
+        <Toast tone="info" icon={<CheckCircle2Icon />} title="The router’s address has changed">
+          Reconnect to Wi-Fi or unplug and reconnect the Ethernet cable, then open{' '}
           <a href={state.url} className="font-medium text-primary underline">
             {state.url}
           </a>

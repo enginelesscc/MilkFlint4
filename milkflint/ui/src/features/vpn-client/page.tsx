@@ -685,7 +685,7 @@ export function VpnClientPage(): ReactElement {
     <>
       <PageHeader
         title="Send through a VPN"
-        description="Send chosen devices’ internet traffic through a VPN provider’s WireGuard server, with a kill switch."
+        description="Route selected devices through a WireGuard VPN and configure the kill switch."
       />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
@@ -802,7 +802,7 @@ export function VpnClientPage(): ReactElement {
                   <Card>
                     <CardHeading
                       title="Profiles"
-                      description="Named servers (USA, France…). One is active; the rest stay on this router."
+                      description="Save multiple server profiles and choose one to use."
                       action={
                         <Button
                           variant="outline"
@@ -886,7 +886,10 @@ export function VpnClientPage(): ReactElement {
                 )}
 
                 <Card>
-                  <CardHeading title="Who uses it" description="The rest, and the router itself, go out directly as before." />
+                  <CardHeading
+                    title="Who uses it"
+                    description="Other devices and the router continue to use the direct internet connection."
+                  />
                   <CardContent className="flex flex-col gap-4">
                     <Choice
                       label="Home-network devices"
@@ -915,7 +918,7 @@ export function VpnClientPage(): ReactElement {
                             key={g.id}
                             id={`vpn-guest-${g.id}`}
                             label={`Everything on ${g.label}`}
-                            hint="Every device on this guest network goes through it."
+                            hint="Route every device on this guest network through the VPN."
                           >
                             <Switch
                               id={`vpn-guest-${g.id}`}
@@ -938,7 +941,7 @@ export function VpnClientPage(): ReactElement {
                       <Field
                         id="vpn-kill"
                         label="Kill switch"
-                        hint="If the tunnel drops, its devices get no internet rather than going out unprotected."
+                        hint="Block internet access for these devices if the VPN disconnects."
                         why={
                           <>
                             A routing rule ({opt(`${CLIENT}_kill`)}) sends their traffic nowhere when the tunnel’s routes are
@@ -958,7 +961,7 @@ export function VpnClientPage(): ReactElement {
                       <Field
                         id="vpn-dns"
                         label="Use VPN’s DNS"
-                        hint="Devices sent through the VPN use its DNS server through the tunnel; other devices keep this router’s DNS."
+                        hint="Devices using the VPN send DNS requests through the tunnel. Other devices keep using the router’s DNS settings."
                         why={
                           <>
                             Lookups from marked devices go to a local forwarder ({opt('milkflint-vpn')}) that asks the provider’s
@@ -1072,7 +1075,7 @@ export function VpnClientPage(): ReactElement {
                   <Card>
                     <CardHeading
                       title="The provider’s server"
-                      description="As the config file gave it; change it here only if the provider says so."
+                      description="Use the settings from the configuration file unless your provider specifies a change."
                       action={importButton}
                     />
                     <CardContent className="flex flex-col gap-3">

@@ -76,7 +76,7 @@ export function FirewallPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Firewall" description="What may reach the router and your devices, and what they may reach." />
+      <PageHeader title="Firewall" description="Control traffic between the internet, the router and your local networks." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         <CheckWarnings warnings={warnings.data} />

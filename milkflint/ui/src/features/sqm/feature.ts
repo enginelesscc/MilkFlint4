@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'sqm',
   title: 'Smart Queue',
-  description: 'Keep latency low when the line is busy (SQM with CAKE).',
+  description: 'Reduce latency on busy connections with Smart Queue Management (SQM) and CAKE.',
   icon: GaugeIcon,
   group: 'speed',
   order: 10,

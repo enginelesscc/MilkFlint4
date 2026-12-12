@@ -40,7 +40,7 @@ async function keyFromPaste(raw: string): Promise<{ key?: SshKey; error?: string
 function MakeAKeyCard(): ReactElement {
   return (
     <Card>
-      <CardHeading title="Make a key" description="A public key on the router lets your computer sign in without the password." />
+      <CardHeading title="Make a key" description="Add your computer’s public SSH key to sign in without a password." />
       <CardContent className="flex flex-col gap-3 text-sm text-foreground">
         <Field
           id="ssh-tip-mac"
@@ -166,7 +166,7 @@ export function SshKeysPanel(): ReactElement {
           <Card>
             <CardHeading
               title="SSH keys"
-              description="Public keys in /etc/dropbear/authorized_keys. Dropbear accepts these for root."
+              description="Dropbear uses these public keys to allow root access. The router stores them in /etc/dropbear/authorized_keys."
             />
             <CardContent className="px-0">
               {shown.length === 0 ? (

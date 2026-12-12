@@ -41,10 +41,7 @@ export function InviteCard({
   };
   return (
     <Card>
-      <CardHeading
-        title="Add a device"
-        description="Scan the QR code with the device’s camera, or type the code on the router’s sign-in page"
-      />
+      <CardHeading title="Add a device" description="Scan the QR code or enter the code on the router’s sign-in page." />
       <CardContent className="flex flex-col items-center gap-4">
         <QrCode text={url} label="QR code to join the bench" className="size-44 rounded-lg border sm:size-52" />
         <div className="flex flex-col items-center gap-1">

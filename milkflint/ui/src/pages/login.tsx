@@ -27,8 +27,8 @@ export function LoginPage({ reason }: { reason: 'expired' | 'logged-out' | undef
       // a wrong password is rpcd's answer; uhttpd's own error means rpcd
       // (its session object) isn't there to ask
       if (err instanceof UbusError && err.rpcError !== undefined)
-        setError("The router's login service isn't answering. Restart the router, then try again.");
-      else if (err instanceof UbusError && err.code === UbusStatus.permissionDenied) setError('Wrong password.');
+        setError('The sign-in service is unavailable. Try again in a moment.');
+      else if (err instanceof UbusError && err.code === UbusStatus.permissionDenied) setError('Incorrect admin password.');
       else if (err instanceof UnreachableError) setError('The router is not responding. Check the connection.');
       else setError(errorMessage(err));
       setBusy(false);
@@ -44,7 +44,7 @@ export function LoginPage({ reason }: { reason: 'expired' | 'logged-out' | undef
           <Logo className="size-10 shrink-0" />
           <div className="flex min-w-0 flex-col gap-1">
             <Wordmark className="text-xl" />
-            <span className="text-sm leading-none text-muted-foreground">Smooth under load.</span>
+            <span className="text-sm leading-none text-muted-foreground">Router administration</span>
           </div>
         </div>
         <form
@@ -55,7 +55,7 @@ export function LoginPage({ reason }: { reason: 'expired' | 'logged-out' | undef
             <h1 className="text-xl font-semibold tracking-tight">Sign in</h1>
             {reason === 'expired' && (
               <p role="status" className="text-sm text-muted-foreground">
-                Your session ended. Sign in again to carry on.
+                Your session expired. Sign in again to continue.
               </p>
             )}
             {reason === 'logged-out' && <p className="text-sm text-muted-foreground">You’ve signed out.</p>}
@@ -74,7 +74,7 @@ export function LoginPage({ reason }: { reason: 'expired' | 'logged-out' | undef
               aria-describedby={described}
             />
             <p id="password-hint" className="text-xs text-muted-foreground">
-              Sign in with the router administrator password.
+              Use the router’s admin password. This can differ from your Wi-Fi password.
             </p>
             {error !== undefined && (
               <p id="login-error" role="alert" className="text-sm font-medium text-destructive">
@@ -90,8 +90,8 @@ export function LoginPage({ reason }: { reason: 'expired' | 'logged-out' | undef
             <details className="text-xs text-muted-foreground">
               <summary className="cursor-pointer font-medium text-foreground select-none">New router or factory reset?</summary>
               <p className="mt-2 leading-relaxed">
-                Only a brand-new or freshly reset router starts with no password yet — leave the box empty to sign in, then set an
-                administrator password under Security → Router access.
+                After a clean installation or factory reset, leave the password blank to sign in. Set a password under Security →
+                Router access before enabling Wi-Fi.
               </p>
             </details>
           </div>

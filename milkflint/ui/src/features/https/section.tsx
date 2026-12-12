@@ -30,7 +30,7 @@ export function HttpsCard({ h, id }: { h: Https; id: string }): ReactElement | n
     <Card id={id} className="scroll-mt-6">
       <CardHeading
         title="HTTPS"
-        description="An encrypted connection to MilkFlint, with the router’s own certificate. On by default, as on OpenWrt."
+        description="HTTPS is enabled by default and uses the router’s certificate."
         action={
           <Switch
             checked={form.https}
@@ -114,7 +114,7 @@ export function CertificateCard({ h }: { h: Https }): ReactElement | null {
     <Card>
       <CardHeading
         title="Certificate"
-        description="What your browser is shown when it connects over HTTPS."
+        description="View the certificate presented to your browser."
         action={
           canRenew ? (
             <Button

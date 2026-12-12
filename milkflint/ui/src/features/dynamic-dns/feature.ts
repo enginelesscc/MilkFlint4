@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'dynamic-dns',
   title: 'Dynamic DNS',
-  description: 'Keep a hostname pointed at your changing home internet address.',
+  description: 'Keep a hostname up to date when your public IP address changes.',
   icon: RefreshCwIcon,
   group: 'network',
   order: 40,

@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'lcd-setup',
   title: 'LCD Setup',
-  description: 'What the Flint 4 front panel shows, and when it sleeps.',
+  description: 'Adjust the Flint 4 touchscreen, lock screen and sleep settings.',
   icon: MonitorIcon,
   group: 'system',
   order: 35,

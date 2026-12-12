@@ -126,7 +126,7 @@ export function NetworkDevicesPage(): ReactElement {
     <>
       <PageHeader
         title="Interfaces & devices"
-        description="Manage physical ports, bridges, VLAN devices, MAC address overrides, MTU, and logical interfaces."
+        description="Manage network interfaces, ports, bridges, VLANs, MAC addresses and MTU."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -284,7 +284,7 @@ export function NetworkDevicesPage(): ReactElement {
               <Card className="pb-0">
                 <CardHeading
                   title="Logical interfaces"
-                  description="Manage protocols, attached devices, and live up/down/restart state."
+                  description="Set the protocol and device for each interface. Start, stop or restart an interface here."
                 />
                 <CardContent className="border-t p-0">
                   <Table>

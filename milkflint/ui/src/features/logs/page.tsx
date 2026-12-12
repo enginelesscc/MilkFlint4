@@ -37,14 +37,14 @@ const kinds: { id: LogKind; label: string; title: string }[] = [
 ];
 
 const placeholders: Record<LogKind, string> = {
-  system: 'Filter, e.g. hostapd or error',
-  kernel: 'Filter, e.g. hostapd or error',
-  wifi: 'Filter, e.g. a device name or NO TX',
-  radar: 'Filter, e.g. RADAR-DETECTED or CAC',
-  debug: 'Filter, e.g. snapshot, cake or RESTART',
-  dns: 'Filter, e.g. slow, a device or a site',
-  banip: 'Filter, e.g. failed, a list or err',
-  crash: 'Filter, e.g. Oops, KFENCE or mt7996',
+  system: 'Filter by service or message',
+  kernel: 'Filter by service or message',
+  wifi: 'Filter by device or Wi-Fi event',
+  radar: 'Filter by radar event or channel',
+  debug: 'Filter by counter, queue or service',
+  dns: 'Filter by domain or device',
+  banip: 'Filter by list name or message',
+  crash: 'Filter by driver or error',
 };
 
 function severity(line: string): 'error' | 'warning' | undefined {
@@ -237,7 +237,7 @@ export function LogsPage(): ReactElement {
                 <p className="text-sm text-muted-foreground tabular">
                   {data === undefined
                     ? 'Loading…'
-                    : `${String(shown.length)} of ${String(data.lines.length)} lines${data.truncated === true ? ', the newest that fit in one reply' : ''}${where === '' ? '' : `, ${where}`}`}
+                    : `${String(shown.length)} of ${String(data.lines.length)} lines${data.truncated === true ? ' · Older entries omitted due to size' : ''}${where === '' ? '' : ` · ${where}`}`}
                 </p>
               </div>
               <OffNote kind={kind} status={status} empty={data?.lines.length === 0} />
@@ -301,7 +301,7 @@ export function LogsPage(): ReactElement {
                   ))}
                   {data !== undefined && shown.length === 0 && (
                     <div className="text-muted-foreground">
-                      {data.lines.length === 0 ? 'Nothing logged yet.' : 'No lines match the filter.'}
+                      {data.lines.length === 0 ? 'No entries yet.' : 'No entries match this filter.'}
                     </div>
                   )}
                 </pre>

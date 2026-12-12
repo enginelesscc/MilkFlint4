@@ -82,7 +82,7 @@ export function SshSettingsPanel(): ReactElement {
         <Card>
           <CardHeading
             title="SSH"
-            description="Dropbear, the router’s SSH server: how you reach a shell as root."
+            description="Configure remote shell access through Dropbear, the router’s SSH server."
             action={
               <Switch
                 checked={form.enabled}

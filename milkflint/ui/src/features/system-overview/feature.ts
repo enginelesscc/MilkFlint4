@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'system-overview',
   title: 'About this router',
-  description: 'The router itself: hardware, firmware and resources.',
+  description: 'View hardware details, firmware and resource usage.',
   icon: RouterIcon,
   group: 'system',
   order: 10,

@@ -372,7 +372,7 @@ function Catalogue({
       <CardHeading
         icon={ListIcon}
         title="Lists"
-        description="Each list is a set of addresses banIP downloads and keeps up to date. In blocks what they send you; Out blocks your devices reaching them."
+        description="banIP updates these lists automatically. In blocks connections from listed addresses. Out blocks connections to them."
         action={
           <Button
             size="sm"
@@ -537,7 +537,7 @@ function Countries({ c, opts, setOpts }: { c: BanipConfig; opts: Options; setOpt
       <CardHeading
         icon={GlobeIcon}
         title="Countries"
-        description="Blocks by IP registry lists (ipdeny.com), not by where a VPN app claims to exit. Coming in covers the router and port forwards; Out stops your devices reaching those addresses."
+        description="Country lists use IP registrations from ipdeny.com. In covers the router and forwarded ports. Out applies to connections from your devices."
         action={
           countryFeed !== undefined && (
             <Segmented
@@ -714,7 +714,7 @@ function Asns({ c, opts, setOpts }: { c: BanipConfig; opts: Options; setOpts: (o
       <CardHeading
         icon={BuildingIcon}
         title="Networks by number (ASN)"
-        description="Every address of a provider or company, by its autonomous system number (ipinfo.app’s lists). Find one with Who is it? in a lookup."
+        description="Block an entire provider or organisation by its autonomous system number (ASN). The address lists come from ipinfo.app."
         action={
           asnFeed !== undefined && (
             <Segmented
@@ -805,7 +805,7 @@ function Updates({ m, setM }: { m: Record<string, string>; setM: (m: Record<stri
       <CardHeading
         icon={CalendarClockIcon}
         title="Updates"
-        description="The lists change by the hour. banIP downloads them again on this schedule; a failed download keeps the last copy."
+        description="Choose how often banIP downloads new lists. If an update fails, banIP keeps the last successful download."
       />
       <CardContent className="divide-y">
         <Field id="banip-schedule" label="Update the lists">
@@ -960,11 +960,7 @@ export function ProtectionTab({
     <div className="flex flex-col gap-4">
       <ApplyStatus state={state} />
       <Card>
-        <CardHeading
-          icon={GaugeIcon}
-          title="How much to block"
-          description="A starting point: the lists stay yours to change below."
-        />
+        <CardHeading icon={GaugeIcon} title="How much to block" description="Choose a preset, then adjust the lists below." />
         <CardContent className="flex flex-col gap-4">
           <PresetPicker value={ap ? 'off' : preset} onChange={choosePreset} c={c} />
           {!ap && preset !== 'off' && <MemoryMeter c={c} opts={draft.options} />}

@@ -73,17 +73,17 @@ function Jump({ onClick, children }: { onClick: () => void; children: ReactNode 
 const passwordAnswer: Record<AdminPassword, { badge: ReactElement; text: string; next: string }> = {
   set: {
     badge: <Badge variant="success">Password set</Badge>,
-    text: 'Signing in to MilkFlint and over SSH (the root account) needs it.',
+    text: 'Use this password to sign in to MilkFlint and SSH as root.',
     next: 'Change it',
   },
   none: {
     badge: <Badge variant="warning">No password</Badge>,
-    text: 'Anyone on your network can sign in to MilkFlint and over SSH. A new or reset router starts without one, with Wi-Fi off, so only a device on a cable can get in until you set it.',
+    text: 'No password is set. Anyone with access to the local network can change your router settings. Set a password before enabling Wi-Fi.',
     next: 'Set one',
   },
   'old-default': {
     badge: <Badge variant="warning">Default password</Badge>,
-    text: 'It’s the old default password, so anyone on your network can sign in to MilkFlint and over SSH.',
+    text: 'The router still uses an older default password. Change it to protect access to MilkFlint and SSH.',
     next: 'Change it',
   },
 };
@@ -104,7 +104,11 @@ function PasswordCard({ password, onResult }: { password: AdminPassword; onResul
       setAdminPassword(pw === OLD_DEFAULT_PASSWORD ? 'old-default' : 'set');
       setPw('');
       setAgain('');
-      onResult({ phase: 'done', nothingChanged: false, note: 'Use it the next time you sign in to MilkFlint or over SSH.' });
+      onResult({
+        phase: 'done',
+        nothingChanged: false,
+        note: 'Use the new password the next time you sign in to MilkFlint or SSH.',
+      });
     } catch (err) {
       onResult({ phase: 'failed', message: errorMessage(err) });
     } finally {
@@ -116,7 +120,7 @@ function PasswordCard({ password, onResult }: { password: AdminPassword; onResul
     <Card className="scroll-mt-6">
       <CardHeading
         title={none ? 'Set the admin password' : 'Change the admin password'}
-        description="The root account’s password for MilkFlint and SSH. A few random words work well."
+        description="This password protects the root account in MilkFlint and SSH. Use a unique passphrase."
       />
       <form
         className="flex flex-col gap-4"
@@ -145,7 +149,7 @@ function PasswordCard({ password, onResult }: { password: AdminPassword; onResul
               }}
             />
           </Field>
-          <Field id="pw-again" label="Type it again" error={mismatch ? 'The two don’t match.' : undefined}>
+          <Field id="pw-again" label="Type it again" error={mismatch ? 'The passwords do not match.' : undefined}>
             <Input
               id="pw-again"
               type="password"
@@ -186,7 +190,7 @@ export function RouterAccessPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Router access" description="Who can sign in to MilkFlint and SSH, HTTPS, and Dropbear’s keys." />
+      <PageHeader title="Router access" description="Manage the root password, HTTPS, SSH access and authorised keys." />
       <div className="flex flex-col gap-4">
         {h.state.phase === 'moved' ? (
           <Moved url={h.state.url} fingerprint={h.fingerprint} />

@@ -313,9 +313,9 @@ export function validate(f: SqmForm, data: SqmData): SqmErrors {
     // and the automatic choices go with the speed.
     if (!f.enabled && f.section !== undefined && kbit(f[key]) === kbit(data.form[key])) continue;
     const v = Number(f[key]);
-    if (!Number.isFinite(v) || v <= 0) e[key] = 'Enter your line speed in Mbit/s, e.g. 450.';
-    else if (kbit(f[key]) < 1) e[key] = 'Too slow to shape: at least 0.001 Mbit/s.';
-    else if (v > 10_000) e[key] = 'That’s more than 10 Gbit/s.';
+    if (!Number.isFinite(v) || v <= 0) e[key] = 'Enter your connection speed in Mbit/s, for example 450.';
+    else if (kbit(f[key]) < 1) e[key] = 'Enter a speed of at least 0.001 Mbit/s.';
+    else if (v > 10_000) e[key] = 'Enter a speed of 10 Gbit/s or less.';
   }
   // the kernel refuses a multi-queue CAKE that estimates the line's speed,
   // and the download then goes unshaped
@@ -325,7 +325,7 @@ export function validate(f: SqmForm, data: SqmData): SqmErrors {
     words(data.iqdiscOpts).includes('autorate-ingress')
   ) {
     e.multiQueue =
-      'Multi-queue CAKE can’t estimate the line’s speed (autorate-ingress, in Advanced): turn one of them off, or downloads go unshaped.';
+      'Automatic rate estimation requires a single download queue. Turn off multi-queue or disable autorate-ingress in Advanced.';
   }
   return e;
 }

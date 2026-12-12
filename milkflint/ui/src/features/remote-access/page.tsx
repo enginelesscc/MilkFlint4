@@ -440,7 +440,7 @@ function AddSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (name: strin
   return (
     <EditorSheet
       title="Add a device"
-      description="Each phone or laptop gets keys of its own, made on the router, so one can be paused or removed without touching the others. After saving, its QR code shows."
+      description="Each device has its own keys. You can pause or remove it independently. Save to display its QR code."
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -691,10 +691,7 @@ export function RemoteAccessPage(): ReactElement {
 
   return (
     <>
-      <PageHeader
-        title="Remote access"
-        description="Reach home from anywhere: phones and laptops connect to this router with WireGuard."
-      />
+      <PageHeader title="Remote access" description="Connect to your home network over WireGuard when you’re away." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         {keyError !== undefined && (
@@ -757,7 +754,7 @@ export function RemoteAccessPage(): ReactElement {
                 <Card>
                   <CardHeading
                     title="Settings"
-                    description="Where devices find the router, and what they may reach once connected."
+                    description="Set the router’s public address and choose which networks remote devices can reach."
                   />
                   <CardContent className="flex flex-col">
                     <div className="divide-y border-t">

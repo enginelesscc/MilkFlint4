@@ -47,14 +47,15 @@ function download(name: string, text: string): void {
 const TEXT: Record<ListName, { title: string; description: string; empty: string; icon: typeof ShieldCheckIcon }> = {
   allowlist: {
     title: 'Allowlist',
-    description: 'Always let through, ahead of every list: addresses, networks, devices (MAC addresses) and domain names.',
+    description: 'Allow these addresses, networks, devices and domains even if a block list includes them.',
     empty:
       'Nothing allowed yet. Add an address that a list blocks by mistake, or use Always allow from a lookup or the Activity tab.',
     icon: ShieldCheckIcon,
   },
   blocklist: {
     title: 'Blocklist',
-    description: 'Always blocked, both ways. A device’s MAC address here loses its internet access (not the router’s pages).',
+    description:
+      'Block traffic in both directions. Blocking a device by MAC address stops its internet access. It can still reach the router settings.',
     empty: 'Nothing blocked by hand yet. banIP’s log monitor adds addresses here too, when they fail to sign in.',
     icon: ShieldXIcon,
   },
