@@ -1,20 +1,4 @@
 #!/bin/sh
-# mesh11sd logs an error and does no useful work when its service is enabled
-# with auto_config=0 and no mesh-mode wifi-iface. Disable that invalid
-# configuration once on upgrade; preserve configured mesh interfaces and
-# auto-config installs.
-marker=milkflint.mesh.daemon_migration_v1_11_0
-[ "$(uci -q get "$marker")" = 1 ] && exit 0
-
-if [ "$(uci -q get mesh11sd.setup.enabled)" = 1 ] &&
-	[ "$(uci -q get mesh11sd.setup.auto_config)" != 1 ] &&
-	! uci -q show wireless | grep -q "\.mode='mesh'"; then
-	uci set mesh11sd.setup.enabled=0
-	uci commit mesh11sd
-fi
-
-touch /etc/config/milkflint
-uci -q get milkflint.mesh >/dev/null 2>&1 || uci set milkflint.mesh=mesh
-uci set "$marker"=1
-uci commit milkflint
-exit 0
+# Even an already migrated installation can have the package's boot
+# symlink after sysupgrade. Reconcile it on every defaults run.
+/usr/libexec/milkflint/mesh-sync boot

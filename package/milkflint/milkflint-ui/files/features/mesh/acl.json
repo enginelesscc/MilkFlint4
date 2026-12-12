@@ -7,7 +7,7 @@
 				"mesh11sd": [ "status", "version" ],
 				"service": [ "list" ]
 			},
-			"uci": [ "mesh11sd", "milkflint" ]
+			"uci": [ "mesh11sd", "milkflint", "wireless" ]
 		},
 		"write": {
 			"ubus": {

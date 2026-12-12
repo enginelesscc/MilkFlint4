@@ -21,7 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TabPanel, Tabs } from '@/components/ui/tabs';
 import type { ApplyState } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
-import { tabFrom, tabHref, useSubPath } from '@/lib/router';
+import { href, tabFrom, tabHref, useSubPath } from '@/lib/router';
 import { cn, errorMessage } from '@/lib/utils';
 import { getRcLocal, listServices, serviceAction, setRcLocal } from './api';
 import {
@@ -79,6 +79,12 @@ function ServiceActions({
   busy: boolean;
   onAction: (name: string, action: ServiceAction) => void;
 }): ReactElement {
+  if (service.name === 'mesh11sd')
+    return (
+      <a className="link" href={href('mesh')}>
+        Manage on Mesh
+      </a>
+    );
   return (
     <div className="flex flex-wrap gap-1.5">
       {(['start', 'restart', 'reload', 'stop'] as const).map((action) => (
@@ -160,7 +166,7 @@ function ServicesTab({
                       <TableCell>
                         <Switch
                           checked={s.enabled}
-                          disabled={rowBusy}
+                          disabled={rowBusy || s.name === 'mesh11sd'}
                           aria-label={`${s.name} at boot`}
                           onCheckedChange={(on) => {
                             onToggle(s.name, on);
@@ -197,7 +203,7 @@ function ServicesTab({
                     </div>
                     <Switch
                       checked={s.enabled}
-                      disabled={rowBusy}
+                      disabled={rowBusy || s.name === 'mesh11sd'}
                       aria-label={`${s.name} at boot`}
                       onCheckedChange={(on) => {
                         onToggle(s.name, on);

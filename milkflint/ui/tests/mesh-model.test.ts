@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { firstBootScript, portalDetectFor, readForm, type MeshForm, validateForm } from '../src/features/mesh/model.ts';
+import { section } from './uci-fixture.ts';
+import {
+  firstBootScript,
+  portalDetectFor,
+  readForm,
+  toChanges,
+  type MeshForm,
+  validateForm,
+} from '../src/features/mesh/model.ts';
 
 const base: MeshForm = {
   enabled: true,
@@ -39,6 +47,9 @@ test('encrypted gate requires a key', () => {
 
 test('first-boot script stays in confidence-test mode', () => {
   const script = firstBootScript(base);
+  assert.ok(script.includes('/etc/init.d/mesh11sd disable'));
+  assert.ok(script.includes('/etc/init.d/mesh11sd stop'));
+  assert.ok(script.includes('/etc/init.d/mesh11sd enable && /etc/init.d/mesh11sd start'));
   assert.match(script, /^uci set mesh11sd\.setup\.enabled='0'$/m);
   assert.match(script, /^uci set mesh11sd\.setup\.auto_config='0'$/m);
   assert.match(script, /daemon stays stopped until this node has a mesh interface or auto-config is enabled/);
@@ -46,4 +57,11 @@ test('first-boot script stays in confidence-test mode', () => {
   assert.match(script, /^uci set mesh11sd\.setup\.portal_detect='1'$/m);
   assert.doesNotMatch(script, /portal_detect='5'/);
   assert.match(script, /^uci set milkflint\.mesh\.role='peer'$/m);
+});
+
+test('switching off preserves manual mesh and gate settings', () => {
+  const mesh = [section('mesh11sd', 'setup', { enabled: '1', portal_detect: '5', mesh_gate_enable: '0' })];
+  assert.deepEqual(toChanges({ ...readForm(mesh), enabled: false }, mesh), [
+    { op: 'set', config: 'mesh11sd', section: 'setup', values: { enabled: '0' } },
+  ]);
 });
