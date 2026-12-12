@@ -15,7 +15,7 @@ import {
   ShieldOffIcon,
   WifiOffIcon,
 } from 'lucide-react';
-import { type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactElement, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Note } from '@/components/note';
 import { PageHeader } from '@/components/layout/page-header';
 import { LoadError } from '@/components/page-states';
@@ -164,6 +164,7 @@ export function LogsPage(): ReactElement {
   const [query, setQuery] = useState('');
   const [follow, setFollow] = useState(true);
   const box = useRef<HTMLPreElement>(null);
+  const atBottom = useRef(true);
 
   const { data, error, refresh } = usePoll(() => readLog(kind, Number(lines)), follow ? 5000 : 3_600_000, `${kind}:${lines}`);
   const { data: status, refresh: refreshStatus } = usePoll(getLogStatus, 15_000);
@@ -173,10 +174,10 @@ export function LogsPage(): ReactElement {
         const s = severity(text);
         const cls =
           s === 'error'
-            ? 'whitespace-pre-wrap text-destructive [content-visibility:auto] [contain-intrinsic-size:auto_1.25rem]'
+            ? 'whitespace-pre-wrap text-destructive'
             : s === 'warning'
-              ? 'whitespace-pre-wrap text-warning [content-visibility:auto] [contain-intrinsic-size:auto_1.25rem]'
-              : 'whitespace-pre-wrap [content-visibility:auto] [contain-intrinsic-size:auto_1.25rem]';
+              ? 'whitespace-pre-wrap text-warning'
+              : 'whitespace-pre-wrap';
         return { text, cls };
       }),
     [data],
@@ -186,8 +187,17 @@ export function LogsPage(): ReactElement {
     return q === '' ? parsedLines : parsedLines.filter((item) => item.text.toLowerCase().includes(q));
   }, [parsedLines, query]);
 
-  useEffect(() => {
-    if (follow && box.current !== null) box.current.scrollTop = box.current.scrollHeight;
+  // Remember the position before a poll grows the log. A different log
+  // opens at its newest line, even if we were reading back in the last one.
+  useLayoutEffect(() => {
+    atBottom.current = true;
+  }, [kind]);
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el === null) return;
+    if (follow && atBottom.current) el.scrollTop = el.scrollHeight;
+    if (el.scrollHeight <= el.clientHeight) atBottom.current = true;
   }, [shown, follow]);
 
   const download = (): void => {
@@ -293,8 +303,11 @@ export function LogsPage(): ReactElement {
               ) : (
                 <pre
                   ref={box}
+                  onScroll={({ currentTarget: el }) => {
+                    atBottom.current = el.scrollHeight - el.clientHeight - el.scrollTop <= 1;
+                  }}
                   aria-label={`${title}, ${String(shown.length)} lines`}
-                  className="h-[60vh] overflow-auto rounded-lg border bg-background p-3 font-mono text-xs leading-relaxed"
+                  className="h-[60vh] overflow-auto rounded-lg border bg-background p-3 font-mono text-xs leading-relaxed [overflow-anchor:none]"
                 >
                   {shown.map((item, i) => (
                     <div key={i} className={item.cls}>
