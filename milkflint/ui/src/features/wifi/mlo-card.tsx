@@ -88,6 +88,7 @@ function statusLine(mlo: MloForm, saved: MloForm, savedBands: readonly string[])
 
 /** What a band's row says under its name: its channel, and what its own network has to do with the link. */
 function bandLine(b: RadioForm, picked: boolean): string {
+  if (b.modePrefix !== 'EHT') return 'Select Wi-Fi 7 on this band to use it for Multi-Link.';
   const channel = b.channel === 'auto' ? 'Channel: Auto' : `Channel ${b.channel}`;
   if (b.enabled) return `${channel} · its own network is on`;
   return picked
@@ -238,7 +239,14 @@ function BandRow({
           {bandLine(band, picked)}
         </span>
       </div>
-      <Switch id={id} checked={picked} onCheckedChange={onPick} aria-label={`Link ${name}`} aria-describedby={`${id}-state`} />
+      <Switch
+        id={id}
+        checked={picked}
+        disabled={!picked && band.modePrefix !== 'EHT'}
+        onCheckedChange={onPick}
+        aria-label={`Link ${name}`}
+        aria-describedby={`${id}-state`}
+      />
     </li>
   );
 }
@@ -259,6 +267,7 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
   // one band can't be linked to anything: there's nothing to offer
   if (bands.length < MLO_MIN_LINKS) return null;
 
+  const enoughRadios = bands.filter((b) => b.modePrefix === 'EHT').length >= MLO_MIN_LINKS;
   const section = `wireless.${mlo.iface ?? MLO_SECTION}`;
   const liveOf = (radio: string): LiveBand | undefined => live?.find((l) => l.radio === radio);
   const picked = bands.filter((b) => mlo.radios.includes(b.radio));
@@ -293,6 +302,7 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
           )}
           <Switch
             checked={mlo.enabled}
+            disabled={!mlo.enabled && !enoughRadios}
             onCheckedChange={(v) => {
               set('enabled', v);
             }}
@@ -301,6 +311,9 @@ export function MloCard({ mlo, saved, bands: unordered, live, errors, onChange: 
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {!enoughRadios && (
+          <p className="text-sm text-muted-foreground">Select Wi-Fi 7 on at least two bands before enabling Multi-Link.</p>
+        )}
         <p className="max-w-prose text-sm text-muted-foreground">
           One extra network that a Wi-Fi 7 device (most phones and laptops from 2024 on) uses on several bands at once: faster,
           and steadier when one band gets busy.

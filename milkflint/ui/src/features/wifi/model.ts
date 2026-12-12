@@ -112,7 +112,13 @@ export function modesFor(band: string, htmodes: readonly string[] | undefined): 
   return modes
     .filter((m) => (m.bands as readonly string[]).includes(band))
     .map((m) => {
-      const all = m.prefix === 'NOHT' ? [] : m.prefix === 'HT' ? ['20', '40'] : (bandWidths[band] ?? ['20']);
+      // Only Wi-Fi 7 can use 320 MHz, including while iwinfo is unavailable.
+      const all =
+        m.prefix === 'NOHT'
+          ? []
+          : m.prefix === 'HT'
+            ? ['20', '40']
+            : (bandWidths[band] ?? ['20']).filter((width) => width !== '320' || m.prefix === 'EHT');
       const widths = htmodes === undefined ? all : all.filter((w) => htmodes.includes(`${m.prefix}${w}`));
       return { prefix: m.prefix, widths };
     })

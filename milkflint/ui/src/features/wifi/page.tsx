@@ -98,8 +98,8 @@ export function WifiPage(): ReactElement {
   const mloDirty = mlo !== undefined && savedMlo !== undefined && mloChanged(mlo, savedMlo);
   // only once edited (M5): it never holds up saving the bands, nor shows errors nobody made
   const mloErrors = useMemo(
-    () => (mlo === undefined || savedMlo === undefined ? {} : mloSaveErrors(mlo, savedMlo, forms)),
-    [mlo, savedMlo, forms],
+    () => (mlo === undefined || savedMlo === undefined ? {} : mloSaveErrors(mlo, savedMlo, forms, saved)),
+    [mlo, savedMlo, forms, saved],
   );
   const dirty = countryDirty || mloDirty || forms.some((f, i) => networkChanged(f, saved[i]));
   const invalid =
