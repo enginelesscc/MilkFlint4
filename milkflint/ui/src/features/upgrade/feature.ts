@@ -1,11 +1,16 @@
+import { tr } from '@/lib/i18n';
 import { CloudUploadIcon } from 'lucide-react';
 import { lazyPage } from '../lazy-page';
 import type { Feature } from '../types';
 
 export const feature = {
   id: 'upgrade',
-  title: 'Upgrade',
-  description: 'Install a new firmware image.',
+  get title(): string {
+    return tr('Upgrade');
+  },
+  get description(): string {
+    return tr('Install a new firmware image.');
+  },
   icon: CloudUploadIcon,
   group: 'system',
   order: 20,

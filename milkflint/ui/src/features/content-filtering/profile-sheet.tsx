@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { type ReactElement, useId, useState } from 'react';
 import { explain } from '@/components/explain';
 import { EditorSheet } from '@/components/editor-sheet';
@@ -51,14 +52,19 @@ export function ProfileSheet({
 
   return (
     <EditorSheet
-      title={`${displayName} — Content filtering`}
-      description={`Applied to ${String(person.devices.length)} device${person.devices.length === 1 ? '' : 's'} linked in Device control.`}
+      title={tr('{0} — Content filtering', displayName)}
+      description={tr(
+        person.devices.length === 1
+          ? 'Applied to {0} device linked in Device control.'
+          : 'Applied to {0} devices linked in Device control.',
+        String(person.devices.length),
+      )}
       status={scheduleProblem !== undefined ? <span className="text-xs text-destructive">{scheduleProblem}</span> : undefined}
       onClose={onClose}
       actions={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button
             type="button"
@@ -67,7 +73,7 @@ export function ProfileSheet({
               onSave(form);
             }}
           >
-            Save profile
+            {tr('Save profile')}
           </Button>
         </>
       }
@@ -79,15 +85,17 @@ export function ProfileSheet({
           onChange={(enabled) => {
             setForm((f) => ({ ...f, enabled, preset: enabled ? (f.preset === 'off' ? 'custom' : f.preset) : 'off' }));
           }}
-          title="Custom filtering for this person"
+          title={tr('Custom filtering for this person')}
           {...explain(
-            'Overrides global category, SafeSearch and app settings specifically for their devices. When off, their devices follow the network-wide policy (or Device control SafeSearch only).',
+            tr(
+              'Overrides global category, SafeSearch and app settings specifically for their devices. When off, their devices follow the network-wide policy (or Device control SafeSearch only).',
+            ),
             [`milkflint.cf_${person.id}.enabled`],
           )}
         />
 
         <div className="grid gap-2">
-          <p className="text-sm font-medium">Protection preset</p>
+          <p className="text-sm font-medium">{tr('Protection preset')}</p>
           <PresetPicker
             value={form.enabled ? form.preset : 'off'}
             onSelect={(p: Exclude<ProtectionPreset, 'custom'>) => {
@@ -103,8 +111,8 @@ export function ProfileSheet({
             onChange={(adult) => {
               setForm((f) => ({ ...f, enabled: true, preset: 'custom', adult }));
             }}
-            title="Block adult content"
-            hint="Uses AdGuard Home parental filtering for adult sites."
+            title={tr('Block adult content')}
+            hint={tr('Uses AdGuard Home parental filtering for adult sites.')}
           />
           <SwitchRow
             id={`${id}-malware`}
@@ -112,8 +120,8 @@ export function ProfileSheet({
             onChange={(malware) => {
               setForm((f) => ({ ...f, enabled: true, preset: 'custom', malware }));
             }}
-            title="Block malware & phishing"
-            hint="Protects their devices against malicious domains and scams."
+            title={tr('Block malware & phishing')}
+            hint={tr('Protects their devices against malicious domains and scams.')}
           />
           <SwitchRow
             id={`${id}-ads`}
@@ -121,8 +129,8 @@ export function ProfileSheet({
             onChange={(ads) => {
               setForm((f) => ({ ...f, enabled: true, preset: 'custom', ads }));
             }}
-            title="Block ads & trackers"
-            hint="Enables configured network blocklists for this person."
+            title={tr('Block ads & trackers')}
+            hint={tr('Enables configured network blocklists for this person.')}
           />
           <div className="grid gap-2">
             <SwitchRow
@@ -131,8 +139,8 @@ export function ProfileSheet({
               onChange={(safeSearch) => {
                 setForm((f) => ({ ...f, enabled: true, preset: 'custom', safeSearch }));
               }}
-              title="SafeSearch & YouTube Restricted Mode"
-              hint="Enforces safe results on search engines and YouTube."
+              title={tr('SafeSearch & YouTube Restricted Mode')}
+              hint={tr('Enforces safe results on search engines and YouTube.')}
             />
             <SafeSearchEnginesPicker
               enabled={form.safeSearch}
@@ -145,7 +153,7 @@ export function ProfileSheet({
         </div>
 
         <div className="grid gap-2">
-          <p className="text-sm font-medium">Categories &amp; apps to block</p>
+          <p className="text-sm font-medium">{tr('Categories & apps to block')}</p>
           <CategoryAppPicker
             categories={form.categories}
             services={form.services}
@@ -166,18 +174,18 @@ export function ProfileSheet({
 
         <div className="grid gap-4 rounded-lg border p-3">
           <DomainListEditor
-            label="Always block for this person"
-            hint="Blocks these domains and their subdomains only for their devices."
-            placeholder="e.g. discord.com"
+            label={tr('Always block for this person')}
+            hint={tr('Blocks these domains and their subdomains only for their devices.')}
+            placeholder={tr('e.g. discord.com')}
             domains={form.blockDomains}
             onChange={(blockDomains) => {
               setForm((f) => ({ ...f, enabled: true, blockDomains }));
             }}
           />
           <DomainListEditor
-            label="Always allow for this person"
-            hint="Allows these domains even if matched by a category or blocklist."
-            placeholder="e.g. scratch.mit.edu"
+            label={tr('Always allow for this person')}
+            hint={tr('Allows these domains even if matched by a category or blocklist.')}
+            placeholder={tr('e.g. scratch.mit.edu')}
             domains={form.allowDomains}
             onChange={(allowDomains) => {
               setForm((f) => ({ ...f, enabled: true, allowDomains }));

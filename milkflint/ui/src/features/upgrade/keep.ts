@@ -8,6 +8,7 @@
 // keeps nothing unless the user turns keeping on.
 // No imports from the app, so the tests (ui/tests) load it as it is.
 
+import { tr } from '@/lib/i18n';
 export type ImageKind = 'milkflint' | 'openwrt' | 'glinet' | 'unknown';
 
 /** Which firmware an image is, from its file name. */
@@ -47,7 +48,8 @@ export function keepChoice({
   allowBackup: boolean | undefined;
 }): KeepChoice {
   const kind = imageKind(image);
-  if (allowBackup === false) return { keep: false, allowed: false, kind, reason: 'This image can’t keep the current settings.' };
+  if (allowBackup === false)
+    return { keep: false, allowed: false, kind, reason: tr('This image can’t keep the current settings.') };
   const fromMilkFlint = running?.trim().toLowerCase().startsWith('milkflint') === true;
   if (!fromMilkFlint) {
     return {
@@ -56,8 +58,8 @@ export function keepChoice({
       kind,
       reason:
         running === undefined
-          ? 'Current firmware unknown. Settings will be erased unless you choose to keep them.'
-          : `This router runs ${running}. Check whether the new firmware supports your settings before keeping them.`,
+          ? tr('Current firmware unknown. Settings will be erased unless you choose to keep them.')
+          : tr('This router runs {0}. Check whether the new firmware supports your settings before keeping them.', running),
     };
   }
   switch (kind) {
@@ -66,37 +68,38 @@ export function keepChoice({
         keep: true,
         allowed: true,
         kind,
-        reason: 'A MilkFlint upgrade keeps your settings by default. Check the release notes for exceptions.',
+        reason: tr('A MilkFlint upgrade keeps your settings by default. Check the release notes for exceptions.'),
       };
     case 'openwrt':
       return {
         keep: false,
         allowed: true,
         kind,
-        reason: 'OpenWrt may be incompatible with your MilkFlint settings. A clean install is recommended.',
+        reason: tr('OpenWrt may be incompatible with your MilkFlint settings. A clean install is recommended.'),
       };
     case 'glinet':
       return {
         keep: false,
         allowed: true,
         kind,
-        reason: 'GL.iNet firmware may be incompatible with your MilkFlint settings. A clean install is recommended.',
+        reason: tr('GL.iNet firmware may be incompatible with your MilkFlint settings. A clean install is recommended.'),
       };
     case 'unknown':
       return {
         keep: false,
         allowed: true,
         kind,
-        reason:
+        reason: tr(
           'The filename does not identify the firmware. Check that the image supports your current settings before keeping them.',
+        ),
       };
   }
 }
 
 /** What an upgrade that erases the settings leaves the router as. */
 export function erasedText(kind: ImageKind): string {
-  if (kind === 'unknown') return 'Check the firmware documentation for the default address and sign-in instructions.';
+  if (kind === 'unknown') return tr('Check the firmware documentation for the default address and sign-in instructions.');
   return kind === 'glinet'
-    ? 'The router will restart with GL.iNet’s factory settings.'
-    : 'After the reset, open http://192.168.1.1/ over Ethernet. Wi-Fi will be off and the admin password will be blank.';
+    ? tr('The router will restart with GL.iNet’s factory settings.')
+    : tr('After the reset, open http://192.168.1.1/ over Ethernet. Wi-Fi will be off and the admin password will be blank.');
 }

@@ -2,6 +2,7 @@
 // mode, width, channel and power, then the rarely changed (a hidden name, a
 // random address, a forced cipher, beamforming), all shown; the card's foot
 // points to the Wi-Fi driver page for the rest.
+import { tr, trNodes } from '@/lib/i18n';
 import { TriangleAlertIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Field } from '@/components/field';
@@ -54,11 +55,11 @@ export function RadioFields({
   const cipherHint =
     form.cipher === ''
       ? form.encryption === 'psk-mixed'
-        ? 'Automatic selection excludes TKIP. Devices that require TKIP cannot connect.'
-        : 'OpenWrt selects the default ciphers for this radio and security mode.'
+        ? tr('Automatic selection excludes TKIP. Devices that require TKIP cannot connect.')
+        : tr('OpenWrt selects the default ciphers for this radio and security mode.')
       : cipher === undefined
-        ? 'The current cipher was set outside MilkFlint.'
-        : `Use ${cipher.label} for this network.`;
+        ? tr('The current cipher was set outside MilkFlint.')
+        : tr('Use {0} for this network.', cipher.label);
   const cipherWarning = cipher?.warning;
   const beamformingShown = ['VHT', 'HE', 'EHT'].includes(form.modePrefix);
   const htmode = form.modePrefix === 'NOHT' ? 'NOHT' : `${form.modePrefix}${form.width}`;
@@ -69,10 +70,15 @@ export function RadioFields({
       <div className="divide-y border-t @min-[28rem]:col-start-1">
         <Field
           id={id('mode')}
-          label="Wi-Fi mode"
+          label={tr('Wi-Fi mode')}
           error={errors.mode}
           {...explain(
-            `${standard?.hint ?? 'Set outside this page.'} The newest standard the radio runs, and the oldest a device needs to join. In OpenWrt’s terms: ${htmode}${form.requireMode === '' ? '' : `, require_mode ${form.requireMode}`}.`,
+            tr(
+              '{0} The newest standard the radio runs, and the oldest a device needs to join. In OpenWrt’s terms: {1}{2}.',
+              standard?.hint ?? tr('Set outside this page.'),
+              htmode,
+              form.requireMode === '' ? '' : `, require_mode ${form.requireMode}`,
+            ),
             [`${radio}.htmode`, `${radio}.require_mode`],
           )}
         >
@@ -98,8 +104,11 @@ export function RadioFields({
               ))}
               {standard === undefined && (
                 <SelectItem disabled value={`${form.modePrefix}:${form.requireMode}`}>
-                  {form.modePrefix}
-                  {form.requireMode === '' ? '' : `, require_mode ${form.requireMode}`} (set elsewhere)
+                  {trNodes(
+                    '{0}{1} (set elsewhere)',
+                    form.modePrefix,
+                    form.requireMode === '' ? '' : `, require_mode ${form.requireMode}`,
+                  )}
                 </SelectItem>
               )}
             </SelectContent>
@@ -108,10 +117,11 @@ export function RadioFields({
         {form.modePrefix !== 'NOHT' && (
           <Field
             id={id('width')}
-            label="Channel width"
-            {...explain('Wider channels can improve throughput. Narrower channels may reduce interference on busy networks.', [
-              `${radio}.htmode`,
-            ])}
+            label={tr('Channel width')}
+            {...explain(
+              tr('Wider channels can improve throughput. Narrower channels may reduce interference on busy networks.'),
+              [`${radio}.htmode`],
+            )}
             error={errors.width}
           >
             <Select
@@ -131,7 +141,7 @@ export function RadioFields({
                 ))}
                 {form.width !== '' && !modeWidths.includes(form.width) && (
                   <SelectItem disabled value={form.width}>
-                    {form.width} MHz (not allowed)
+                    {trNodes('{0} MHz (not allowed)', form.width)}
                   </SelectItem>
                 )}
               </SelectContent>
@@ -140,18 +150,31 @@ export function RadioFields({
         )}
         <Field
           id={id('channel')}
-          label="Channel"
+          label={tr('Channel')}
           error={errors.channel}
           {...explain(
             form.band === '6g'
               ? block === undefined
-                ? 'A fixed Preferred Scanning Channel (PSC), such as 5, 21 or 37, helps devices find the 6 GHz network. Automatic channel selection can prevent some Multi-Link networks from starting on the Flint 4.'
-                : `At ${String(width)} MHz, this network uses channels ${describeBlock(form.band, block)}. Channel ${form.channel} is the primary channel. A Preferred Scanning Channel (PSC) helps devices find the network.`
+                ? tr(
+                    'A fixed Preferred Scanning Channel (PSC), such as 5, 21 or 37, helps devices find the 6 GHz network. Automatic channel selection can prevent some Multi-Link networks from starting on the Flint 4.',
+                  )
+                : tr(
+                    'At {0} MHz, this network uses channels {1}. Channel {2} is the primary channel. A Preferred Scanning Channel (PSC) helps devices find the network.',
+                    String(width),
+                    describeBlock(form.band, block),
+                    form.channel,
+                  )
               : block === undefined
-                ? 'The router selects a channel when the radio starts.'
+                ? tr('The router selects a channel when the radio starts.')
                 : block.length === 1
-                  ? `One 20 MHz channel${dfs.size > 0 ? '; DFS marks the ones that need a radar check first' : ''}.`
-                  : `At ${String(width)} MHz this takes up channels ${describeBlock(form.band, block)}${fixedBlocks ? ', whichever of them you pick' : ''}. Channel ${form.channel} is the primary: the network announces itself there, and devices that can’t use the whole width use the part it’s in.`,
+                  ? tr('One 20 MHz channel{0}.', dfs.size > 0 ? tr('; DFS marks the ones that need a radar check first') : '')
+                  : tr(
+                      'At {0} MHz this takes up channels {1}{2}. Channel {3} is the primary: the network announces itself there, and devices that can’t use the whole width use the part it’s in.',
+                      String(width),
+                      describeBlock(form.band, block),
+                      fixedBlocks ? tr(', whichever of them you pick') : '',
+                      form.channel,
+                    ),
             [`${radio}.channel`],
           )}
         >
@@ -171,12 +194,12 @@ export function RadioFields({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="auto">Auto</SelectItem>
+              <SelectItem value="auto">{tr('Auto')}</SelectItem>
               {channels.map((c) => (
                 <SelectItem key={c.mhz} value={String(c.channel)}>
                   {c.channel} ({(c.mhz / 1000).toFixed(3)} GHz)
                   {form.band === '6g' && isPsc6g(c.channel) ? ' · PSC' : ''}
-                  {dfs.has(c.mhz) ? ' · DFS, radar check' : ''}
+                  {dfs.has(c.mhz) ? ' ' + tr('· DFS, radar check') : ''}
                 </SelectItem>
               ))}
               {!hasCurrent && (
@@ -190,9 +213,11 @@ export function RadioFields({
         {form.band === '5g' && dfs.size > 0 && (
           <Field
             id={id('dfs')}
-            label="Use DFS channels on Auto"
+            label={tr('Use DFS channels on Auto')}
             {...explain(
-              'Allow automatic channel selection to include channels that require radar detection. Manual selections always follow the required radar checks.',
+              tr(
+                'Allow automatic channel selection to include channels that require radar detection. Manual selections always follow the required radar checks.',
+              ),
               [`${radio}.acs_exclude_dfs`],
             )}
           >
@@ -207,14 +232,14 @@ export function RadioFields({
         )}
         <Field
           id={id('txpower')}
-          label="Transmit power"
+          label={tr('Transmit power')}
           error={errors.txpower}
           {...explain(
             limit === undefined
-              ? 'The router uses the highest power allowed by the channel, country and radio.'
+              ? tr('The router uses the highest power allowed by the channel, country and radio.')
               : form.channel === 'auto'
-                ? `Up to ${String(limit)} dBm, depending on the channel Auto picks.`
-                : `Up to ${String(limit)} dBm on channel ${form.channel}.`,
+                ? tr('Up to {0} dBm, depending on the channel Auto picks.', String(limit))
+                : tr('Up to {0} dBm on channel {1}.', String(limit), form.channel),
             [`${radio}.txpower`],
           )}
         >
@@ -228,7 +253,7 @@ export function RadioFields({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="max">Maximum allowed</SelectItem>
+              <SelectItem value="max">{tr('Maximum allowed')}</SelectItem>
               {powers.map((d) => (
                 <SelectItem key={d} value={String(d)}>
                   {d} dBm ({Math.round(10 ** (d / 10))} mW)
@@ -237,7 +262,7 @@ export function RadioFields({
               {savedPower !== undefined && !powers.includes(savedPower) && (
                 <SelectItem disabled value={form.txpower}>
                   {form.txpower} dBm
-                  {limit !== undefined && savedPower > limit ? ` (above ${String(limit)} dBm)` : ''}
+                  {limit !== undefined && savedPower > limit ? ' ' + tr('(above {0} dBm)', String(limit)) : ''}
                 </SelectItem>
               )}
             </SelectContent>
@@ -247,8 +272,8 @@ export function RadioFields({
           <>
             <Field
               id={id('hidden')}
-              label="Hide the network name"
-              {...explain('Enter the network name manually when connecting a device.', [`${iface}.hidden`])}
+              label={tr('Hide the network name')}
+              {...explain(tr('Enter the network name manually when connecting a device.'), [`${iface}.hidden`])}
             >
               <Switch
                 id={id('hidden')}
@@ -260,8 +285,8 @@ export function RadioFields({
             </Field>
             <Field
               id={id('random-bssid')}
-              label="Randomise BSSID at startup"
-              {...explain('Generate a new access point address each time Wi-Fi starts. The network name stays the same.', [
+              label={tr('Randomise BSSID at startup')}
+              {...explain(tr('Generate a new access point address each time Wi-Fi starts. The network name stays the same.'), [
                 `${iface}.macaddr`,
               ])}
             >
@@ -276,9 +301,9 @@ export function RadioFields({
             {!form.randomBssid && (
               <Field
                 id={id('custom-bssid')}
-                label="Custom BSSID (MAC)"
+                label={tr('Custom BSSID (MAC)')}
                 {...explain(
-                  'Leave this blank to use the radio’s default address, or enter a fixed MAC address for this network.',
+                  tr('Leave this blank to use the radio’s default address, or enter a fixed MAC address for this network.'),
                   [`${iface}.macaddr`],
                 )}
                 error={bssidError}
@@ -289,7 +314,7 @@ export function RadioFields({
                     className="max-w-52 font-mono"
                     autoComplete="off"
                     spellCheck={false}
-                    placeholder="Hardware default"
+                    placeholder={tr('Hardware default')}
                     value={form.customBssid ?? ''}
                     aria-invalid={bssidError !== undefined}
                     onChange={(e) => {
@@ -304,7 +329,7 @@ export function RadioFields({
                       set('customBssid', randomLocalMac());
                     }}
                   >
-                    Random
+                    {tr('Random')}
                   </Button>
                   {(form.customBssid ?? '') !== '' && (
                     <Button
@@ -315,7 +340,7 @@ export function RadioFields({
                         set('customBssid', '');
                       }}
                     >
-                      Reset
+                      {tr('Reset')}
                     </Button>
                   )}
                 </div>
@@ -324,7 +349,7 @@ export function RadioFields({
           </>
         )}
         {iface !== undefined && ciphers.length > 0 && (
-          <Field id={id('cipher')} label="Encryption cipher" {...explain(cipherHint, [`${iface}.encryption`])}>
+          <Field id={id('cipher')} label={tr('Encryption cipher')} {...explain(cipherHint, [`${iface}.encryption`])}>
             <Select
               value={form.cipher === '' ? 'auto' : form.cipher}
               onValueChange={(v) => {
@@ -335,7 +360,7 @@ export function RadioFields({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="auto">Auto</SelectItem>
+                <SelectItem value="auto">{tr('Auto')}</SelectItem>
                 {ciphers.map((c) => (
                   <SelectItem key={c.value} value={c.value}>
                     {c.label}
@@ -343,7 +368,7 @@ export function RadioFields({
                 ))}
                 {form.cipher !== '' && !ciphers.some((c) => c.value === form.cipher) && (
                   <SelectItem disabled value={form.cipher}>
-                    {cipher?.label ?? form.cipher} (set elsewhere)
+                    {trNodes('{0} (set elsewhere)', cipher?.label ?? form.cipher)}
                   </SelectItem>
                 )}
               </SelectContent>
@@ -361,7 +386,9 @@ export function RadioFields({
               id={id('beamforming')}
               label="Beamforming"
               {...explain(
-                'Direct the Wi-Fi signal towards compatible devices to improve range and throughput. See Wi-Fi driver for each band’s current settings.',
+                tr(
+                  'Direct the Wi-Fi signal towards compatible devices to improve range and throughput. See Wi-Fi driver for each band’s current settings.',
+                ),
                 [`${radio}.su_beamformer`, `${radio}.he_su_beamformer`, `${radio}.eht_su_beamformer`],
               )}
             >
@@ -378,9 +405,11 @@ export function RadioFields({
             <Field
               id={id('mumimo')}
               label="MU-MIMO"
-              status={form.beamforming ? undefined : 'Needs beamforming.'}
+              status={form.beamforming ? undefined : tr('Needs beamforming.')}
               {...explain(
-                'MU-MIMO lets the router send data to several devices at once. If an older device disconnects under heavy load, try turning this off.',
+                tr(
+                  'MU-MIMO lets the router send data to several devices at once. If an older device disconnects under heavy load, try turning this off.',
+                ),
                 [`${radio}.mu_beamformer`, `${radio}.he_mu_beamformer`, `${radio}.eht_mu_beamformer`, `${radio}.mu_beamformee`],
               )}
             >
@@ -398,11 +427,12 @@ export function RadioFields({
       </div>
       {/* the card's foot: where the rest of the radio's settings are */}
       <p className="col-span-full self-end border-t pt-4 text-sm text-muted-foreground">
-        For further settings, see the{' '}
-        <a href={href('wifi-driver')} className="font-medium link">
-          Wi-Fi driver page
-        </a>
-        .
+        {trNodes(
+          'For further settings, see the {0}.',
+          <a href={href('wifi-driver')} className="font-medium link">
+            {tr('Wi-Fi driver page')}
+          </a>,
+        )}
       </p>
     </>
   );

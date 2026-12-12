@@ -1,6 +1,7 @@
 // The DNS page's settings and the UCI changes that make them: what dnsmasq
 // and dnsproxy forward to, the devices' DNS server, and the redirects that
 // catch devices with their own DNS.
+import { tr } from '@/lib/i18n';
 import { ipToInt } from '@/lib/api/network';
 import type { Change, Section } from '@/lib/api/uci';
 import { type DeviceDns, deviceDnsChanges, validateDeviceDns } from './device-dns';
@@ -121,8 +122,8 @@ const NAME = /^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(\.[A-Z
 
 type FormErrors = Partial<Record<'custom' | 'backup' | 'backupCustom' | 'domain' | 'cacheSize' | 'ownIpv4' | 'ownIpv6', string>>;
 
-const ADDRESS_LIST = 'One or more IP addresses, separated by commas.';
-const ENCRYPTED_URL = 'An address starting https://, tls://, quic:// or sdns://.';
+const getAddressList = () => tr('One or more IP addresses, separated by commas.');
+const getEncryptedUrl = () => tr('An address starting https://, tls://, quic:// or sdns://.');
 
 export function validate(f: DnsForm, data: DnsData): { form: FormErrors; records: Record<string, string> } {
   const own = validateDeviceDns(f.devices, data.routerIp, data.prefix);
@@ -133,26 +134,26 @@ export function validate(f: DnsForm, data: DnsData): { form: FormErrors; records
   const records: Record<string, string> = {};
   if (f.mode !== 'auto') {
     const ok = f.mode === 'static' ? isAddressList : isEncryptedUrl;
-    const message = f.mode === 'static' ? ADDRESS_LIST : ENCRYPTED_URL;
+    const message = f.mode === 'static' ? getAddressList() : getEncryptedUrl();
     if (f.provider === 'custom' && !ok(f.custom)) form.custom = message;
     if (f.pair !== 'one') {
       if (f.backup === 'custom' && !ok(f.backupCustom)) form.backupCustom = message;
       if (f.backup !== 'custom' && f.backup === f.provider) {
-        form.backup = 'Pick another provider: an outage usually takes all of one provider’s servers down together.';
+        form.backup = tr('Pick another provider: an outage usually takes all of one provider’s servers down together.');
       }
     }
   }
-  if (!/^[A-Za-z0-9-]{1,63}$/.test(f.domain)) form.domain = 'One word: letters, digits and hyphens.';
+  if (!/^[A-Za-z0-9-]{1,63}$/.test(f.domain)) form.domain = tr('One word: letters, digits and hyphens.');
   if (
     f.cacheOn &&
     f.cacheSize !== '' &&
     (!/^\d+$/.test(f.cacheSize) || Number(f.cacheSize) < 1 || Number(f.cacheSize) > MAX_CACHE_SIZE)
   ) {
-    form.cacheSize = `A whole number from 1 to ${String(MAX_CACHE_SIZE)}, or empty for ${DEFAULT_CACHE_SIZE}.`;
+    form.cacheSize = tr('A whole number from 1 to {0}, or empty for {1}.', String(MAX_CACHE_SIZE), DEFAULT_CACHE_SIZE);
   }
   for (const r of f.records) {
-    if (!NAME.test(r.name)) records[r.key] = 'Enter a host name, e.g. nas or printer.home.';
-    else if (ipToInt(r.ip) === undefined) records[r.key] = 'Enter an IPv4 address.';
+    if (!NAME.test(r.name)) records[r.key] = tr('Enter a host name, e.g. nas or printer.home.');
+    else if (ipToInt(r.ip) === undefined) records[r.key] = tr('Enter an IPv4 address.');
   }
   return { form, records };
 }

@@ -1,6 +1,7 @@
 // SSH (Dropbear) settings on Router access: enable, port, interface,
 // password auth, root password login, gateway ports. Saves only changed
 // UCI options, then restarts dropbear.
+import { tr } from '@/lib/i18n';
 import { type ReactElement, useCallback, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
@@ -67,7 +68,9 @@ export function SshSettingsPanel(): ReactElement {
     <div className="flex flex-col gap-4">
       <ApplyStatus state={state} />
       {restartErr !== undefined && (
-        <ApplyStatus state={{ phase: 'failed', message: `Settings were saved, but Dropbear did not restart: ${restartErr}` }} />
+        <ApplyStatus
+          state={{ phase: 'failed', message: tr('Settings were saved, but Dropbear did not restart: {0}', restartErr) }}
+        />
       )}
       {error !== undefined && data === undefined ? (
         <LoadError
@@ -82,14 +85,14 @@ export function SshSettingsPanel(): ReactElement {
         <Card>
           <CardHeading
             title="SSH"
-            description="Configure remote shell access through Dropbear, the router’s SSH server."
+            description={tr('Configure remote shell access through Dropbear, the router’s SSH server.')}
             action={
               <Switch
                 checked={form.enabled}
                 onCheckedChange={(on) => {
                   set('enabled', on);
                 }}
-                aria-label="SSH on"
+                aria-label={tr('SSH on')}
               />
             }
           />
@@ -98,7 +101,7 @@ export function SshSettingsPanel(): ReactElement {
               id="ssh-port"
               label="Port"
               error={errors.port}
-              {...explain('TCP port Dropbear listens on. Change it only if you know why; keep 22 for the usual tools.', [
+              {...explain(tr('TCP port Dropbear listens on. Change it only if you know why; keep 22 for the usual tools.'), [
                 'dropbear.@dropbear[0].Port',
               ])}
             >
@@ -116,9 +119,9 @@ export function SshSettingsPanel(): ReactElement {
             </Field>
             <Field
               id="ssh-iface"
-              label="Interface"
+              label={tr('Interface')}
               {...explain(
-                'Limit SSH to addresses on one network interface, or Any for every address. lan is typical for home use.',
+                tr('Limit SSH to addresses on one network interface, or Any for every address. lan is typical for home use.'),
                 ['dropbear.@dropbear[0].Interface'],
               )}
             >
@@ -146,10 +149,12 @@ export function SshSettingsPanel(): ReactElement {
             </Field>
             <Field
               id="ssh-password"
-              label="Password authentication"
+              label={tr('Password authentication')}
               error={errors.passwordAuth}
               {...explain(
-                'Allow signing in with the root password. Turn this off only after you have an SSH key, or you can lock yourself out.',
+                tr(
+                  'Allow signing in with the root password. Turn this off only after you have an SSH key, or you can lock yourself out.',
+                ),
                 ['dropbear.@dropbear[0].PasswordAuth'],
               )}
             >
@@ -164,8 +169,8 @@ export function SshSettingsPanel(): ReactElement {
             </Field>
             <Field
               id="ssh-root-password"
-              label="Root password login"
-              {...explain('Allow the root account to authenticate with a password when password authentication is on.', [
+              label={tr('Root password login')}
+              {...explain(tr('Allow the root account to authenticate with a password when password authentication is on.'), [
                 'dropbear.@dropbear[0].RootPasswordAuth',
               ])}
             >
@@ -180,9 +185,11 @@ export function SshSettingsPanel(): ReactElement {
             </Field>
             <Field
               id="ssh-gateway"
-              label="Gateway ports"
+              label={tr('Gateway ports')}
               {...explain(
-                'Allow remote hosts to connect to ports forwarded through an SSH session. Off by default; leave it off unless a tool needs it.',
+                tr(
+                  'Allow remote hosts to connect to ports forwarded through an SSH session. Off by default; leave it off unless a tool needs it.',
+                ),
                 ['dropbear.@dropbear[0].GatewayPorts'],
               )}
             >
@@ -205,7 +212,7 @@ export function SshSettingsPanel(): ReactElement {
         onSave={() => {
           if (form === undefined || data === undefined || invalid) return;
           void apply(toChanges(form, data.section), {
-            note: 'Dropbear restarts with the new settings. Open SSH sessions may drop.',
+            note: tr('Dropbear restarts with the new settings. Open SSH sessions may drop.'),
           });
         }}
         onRevert={() => {

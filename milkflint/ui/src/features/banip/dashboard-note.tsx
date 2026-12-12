@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { ShieldAlertIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -20,12 +21,12 @@ export function BanipNote(): ReactElement | null {
     return (
       <Alert variant="warning">
         <ShieldAlertIcon />
-        <AlertTitle>banIP isn’t blocking</AlertTitle>
+        <AlertTitle>{tr('banIP isn’t blocking')}</AlertTitle>
         <AlertDescription>
           {words.text}
           <div className="mt-2">
             <Button size="sm" variant="outline" asChild>
-              <a href="#/banip">banIP page</a>
+              <a href="#/banip">{tr('banIP page')}</a>
             </Button>
           </div>
         </AlertDescription>

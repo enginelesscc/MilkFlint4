@@ -2,6 +2,7 @@
 // online and how (Wi-Fi by band, or wired), then the list. A row opens the
 // device's side sheet: rename it, reserve its address, and the way to block
 // it or see its data usage. Polled every 5 s.
+import { tr, trNodes } from '@/lib/i18n';
 import { InfoIcon, SearchIcon, XIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useMemo, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -27,31 +28,31 @@ function DevicesAnswer({ counts }: { counts: DeviceCounts }): ReactElement {
   return (
     <Answer columns={3}>
       <AnswerCell
-        title="Online now"
+        title={tr('Online now')}
         value={
           <>
             <Figure>{counts.online}</Figure>
-            <span className="text-sm text-muted-foreground tabular">of {counts.known} known</span>
+            <span className="text-sm text-muted-foreground tabular">{trNodes('of {0} known', counts.known)}</span>
           </>
         }
       >
         {offline === 0
           ? counts.known === 0
-            ? 'No devices detected.'
-            : 'All known devices are online.'
-          : `${plural(offline, 'device is', 'devices are')} offline.`}
+            ? tr('No devices detected.')
+            : tr('All known devices are online.')
+          : `${plural(offline, tr('device is'), tr('devices are'))} offline.`}
       </AnswerCell>
       <AnswerCell
-        title="On Wi-Fi"
+        title={tr('On Wi-Fi')}
         value={<Figure>{counts.wifi}</Figure>}
-        action={<GoLink href={href('wifi')}>Wi-Fi networks</GoLink>}
+        action={<GoLink href={href('wifi')}>{tr('Wi-Fi networks')}</GoLink>}
       >
         {counts.bands.length === 0
-          ? 'No devices on Wi-Fi.'
-          : counts.bands.map((b) => `${String(b.count)} on ${b.band}`).join(' · ')}
+          ? tr('No devices on Wi-Fi.')
+          : counts.bands.map((b) => tr('{0} on {1}', String(b.count), b.band)).join(' · ')}
       </AnswerCell>
-      <AnswerCell title="Wired" value={<Figure>{counts.wired}</Figure>}>
-        Includes devices connected through a switch or a separate access point.
+      <AnswerCell title={tr('Wired')} value={<Figure>{counts.wired}</Figure>}>
+        {tr('Includes devices connected through a switch or a separate access point.')}
       </AnswerCell>
     </Answer>
   );
@@ -73,7 +74,7 @@ export function ClientsPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="All devices" description="Rename devices, reserve IP addresses and manage network access." />
+      <PageHeader title={tr('All devices')} description={tr('Rename devices, reserve IP addresses and manage network access.')} />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         {error !== undefined && data === undefined ? (
@@ -85,17 +86,18 @@ export function ClientsPage(): ReactElement {
           counts !== undefined && (
             <>
               <DevicesAnswer counts={counts} />
-              <Note tone="info" icon={<InfoIcon />} title="First seen and live speed">
-                The router clears a device’s first-seen date after 30 days offline. Live speeds are calculated from Wi-Fi traffic
-                counters and are unavailable for wired devices.
+              <Note tone="info" icon={<InfoIcon />} title={tr('First seen and live speed')}>
+                {tr(
+                  'The router clears a device’s first-seen date after 30 days offline. Live speeds are calculated from Wi-Fi traffic counters and are unavailable for wired devices.',
+                )}
               </Note>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <h2 className="text-base font-semibold">
-                  Devices{' '}
+                  {tr('Devices')}{' '}
                   <span className="text-sm font-normal text-muted-foreground tabular">
                     {query.trim() === ''
                       ? `· ${String(data.devices.length)}`
-                      : `· ${String(shown.length)} of ${String(data.devices.length)}`}
+                      : tr('· {0} of {1}', String(shown.length), String(data.devices.length))}
                   </span>
                 </h2>
                 <div className="relative w-full sm:w-72">
@@ -105,8 +107,8 @@ export function ClientsPage(): ReactElement {
                   />
                   <Input
                     type="search"
-                    aria-label="Search devices"
-                    placeholder="Search name, IP or MAC"
+                    aria-label={tr('Search devices')}
+                    placeholder={tr('Search name, IP or MAC')}
                     value={query}
                     className="pl-9"
                     onChange={(e) => {
@@ -121,12 +123,14 @@ export function ClientsPage(): ReactElement {
                 <Card className="items-start gap-3 px-5 py-6 text-sm">
                   {query.trim() === '' ? (
                     <>
-                      <p className="text-muted-foreground">Devices appear here when they connect over Wi-Fi or Ethernet.</p>
-                      <GoLink href={href('wifi')}>Wi-Fi networks</GoLink>
+                      <p className="text-muted-foreground">
+                        {tr('Devices appear here when they connect over Wi-Fi or Ethernet.')}
+                      </p>
+                      <GoLink href={href('wifi')}>{tr('Wi-Fi networks')}</GoLink>
                     </>
                   ) : (
                     <>
-                      <p className="text-muted-foreground">No device matches “{query.trim()}”.</p>
+                      <p className="text-muted-foreground">{trNodes('No device matches “{0}”.', query.trim())}</p>
                       <Button
                         variant="outline"
                         size="sm"
@@ -134,7 +138,7 @@ export function ClientsPage(): ReactElement {
                           setQuery('');
                         }}
                       >
-                        <XIcon /> Clear the search
+                        <XIcon /> {tr('Clear the search')}
                       </Button>
                     </>
                   )}

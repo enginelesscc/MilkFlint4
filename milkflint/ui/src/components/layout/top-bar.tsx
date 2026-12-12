@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { ChevronDownIcon, EllipsisIcon, LogOutIcon, type LucideIcon, SearchIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { menuFor, type MenuGroup } from '@/features';
@@ -180,7 +181,7 @@ function ToolPanel({
 
 function LogOut(): ReactElement {
   return (
-    <button type="button" onClick={() => void logout()} className={cn(barItem, 'px-2.5')} aria-label="Log out">
+    <button type="button" onClick={() => void logout()} className={cn(barItem, 'px-2.5')} aria-label={tr('Log out')}>
       <LogOutIcon className="size-4" />
     </button>
   );
@@ -200,14 +201,14 @@ export function TopBar({ active, board }: { active: Route; board: Board | undefi
         {/* the window's width, not the page's: the whole menu on one row on a laptop, wrapping below that */}
         <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 px-(--mf-gutter) py-2">
           <Brand board={board} />
-          <nav aria-label="Main" className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
+          <nav aria-label={tr('Main')} className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
             <MenuEntries active={active} />
           </nav>
           <div className="flex shrink-0 items-center gap-0.5">
-            <ToolPanel label="Search pages" icon={SearchIcon} shortcut>
+            <ToolPanel label={tr('Search pages')} icon={SearchIcon} shortcut>
               {(close) => <PageSearch focusOnOpen onNavigate={close} className="w-72" />}
             </ToolPanel>
-            <ToolPanel label="More" icon={EllipsisIcon}>
+            <ToolPanel label={tr('More')} icon={EllipsisIcon}>
               {() => (
                 <div className="flex w-56 flex-col gap-2">
                   <ThemeToggle />
@@ -230,7 +231,7 @@ export function TopBar({ active, board }: { active: Route; board: Board | undefi
         <LogOut />
       </div>
       <nav
-        aria-label="Main"
+        aria-label={tr('Main')}
         className="mx-auto flex max-w-(--mf-content-max) flex-wrap items-center gap-0.5 px-(--mf-gutter) pb-2"
       >
         <MenuEntries active={active} />

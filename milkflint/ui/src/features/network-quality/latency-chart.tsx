@@ -4,6 +4,7 @@
 // also the legend: a name shows or hides a line, and the scale fits the
 // lines left, from their lowest to their highest typical time, short of a
 // spike far above a line's typical (drawn at the top, marked and said).
+import { tr, trNodes } from '@/lib/i18n';
 import { ChevronUpIcon, DownloadIcon, LoaderCircleIcon } from 'lucide-react';
 import { type PointerEvent, type ReactElement, useEffect, useRef, useState } from 'react';
 import { ChartHover } from '@/components/charts/chart-hover';
@@ -81,11 +82,11 @@ function LossStrip({ lines, start, end }: { lines: readonly ChartLine[]; start: 
       role="img"
       aria-label={
         bins.length === 0
-          ? 'No probes lost'
-          : `Probes lost at ${String(bins.length)} points in this span; the table has each line's share`
+          ? tr('No probes lost')
+          : tr("Probes lost at {0} points in this span; the table has each line's share", String(bins.length))
       }
     >
-      <span className="absolute top-1/2 right-full -translate-y-1/2 pr-2 text-xs text-muted-foreground">lost</span>
+      <span className="absolute top-1/2 right-full -translate-y-1/2 pr-2 text-xs text-muted-foreground">{tr('lost')}</span>
       {bins.map((b) => (
         <div
           key={b.from}
@@ -111,21 +112,22 @@ function LossStrip({ lines, start, end }: { lines: readonly ChartLine[]; start: 
           >
             <span className="text-xs text-muted-foreground tabular">{formatSliceTime(slice.from, slice.to, span)}</span>
             {slice.lines.length === 0 ? (
-              <span className="font-medium">{slice.rounds === 0 ? 'Nothing measured' : 'Every probe answered'}</span>
+              <span className="font-medium">{slice.rounds === 0 ? tr('Nothing measured') : tr('Every probe answered')}</span>
             ) : (
               slice.lines.map((l) => (
                 <span key={l.label} className="flex items-center gap-2">
                   <span className="size-2 shrink-0 rounded-full" style={{ background: l.color }} />
                   <span className="min-w-0 truncate text-muted-foreground">{l.label}</span>
                   <span className="ml-auto shrink-0 pl-2 font-medium whitespace-nowrap tabular">
-                    {String(l.lost)} of {String(l.rounds)} lost
+                    {trNodes('{0} of {1} lost', String(l.lost), String(l.rounds))}
                   </span>
                 </span>
               ))
             )}
             <span className="border-t pt-1 text-xs text-muted-foreground">
-              Red marks are probes that got no answer; a darker mark means a bigger share of them. A mark can be a single lost
-              probe, not an outage.
+              {tr(
+                'Red marks are probes that got no answer; a darker mark means a bigger share of them. A mark can be a single lost probe, not an outage.',
+              )}
             </span>
           </div>
         </>
@@ -211,7 +213,7 @@ function Plot({
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           role="img"
-          aria-label={`${label} over the last ${spanLabel}`}
+          aria-label={tr('{0} over the last {1}', label, spanLabel)}
           className="absolute inset-0 size-full overflow-visible"
         >
           {lines.map((l) => {
@@ -261,14 +263,18 @@ function Plot({
             {tick.label}
           </span>
         ))}
-        <span className="absolute right-0">now</span>
+        <span className="absolute right-0">{tr('now')}</span>
       </div>
       {above !== undefined && (
         <p className="flex items-start gap-1 text-xs text-muted-foreground">
           <ChevronUpIcon aria-hidden="true" strokeWidth={3} className="mt-0.5 size-3 shrink-0" />
           <span>
-            The scale stops at {format(max)}: {above.count === 1 ? 'one point is' : `${formatNumber(above.count)} points are`}{' '}
-            above it, drawn at the top; the highest was {hoverFormat(above.highest)}.
+            {trNodes(
+              'The scale stops at {0}: {1} above it, drawn at the top; the highest was {2}.',
+              format(max),
+              above.count === 1 ? tr('one point is') : tr('{0} points are', formatNumber(above.count)),
+              hoverFormat(above.highest),
+            )}
           </span>
         </p>
       )}
@@ -314,7 +320,7 @@ function StatsRow({
         <button
           type="button"
           aria-pressed={!hidden}
-          title={hidden ? `Show ${line.label}` : `Hide ${line.label}`}
+          title={hidden ? tr('Show {0}', line.label) : tr('Hide {0}', line.label)}
           className="flex w-full min-w-0 items-center gap-2 rounded-sm py-0.5 text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           onClick={onToggle}
         >
@@ -333,7 +339,7 @@ function StatsRow({
         </button>
       </td>
       {stats.now === null ? (
-        <td className="py-1.5 pl-2 text-right whitespace-nowrap text-destructive sm:pl-3">{line.countLoss ? 'lost' : '—'}</td>
+        <td className="py-1.5 pl-2 text-right whitespace-nowrap text-destructive sm:pl-3">{line.countLoss ? tr('lost') : '—'}</td>
       ) : (
         <Value v={stats.now} format={format} className="font-medium" />
       )}
@@ -384,7 +390,7 @@ function DownloadButton({ csv }: { csv: () => Promise<{ name: string; text: stri
       {error !== undefined && <span className="text-xs text-destructive">{error}</span>}
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void save()}>
         {busy ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}
-        Download CSV
+        {tr('Download CSV')}
       </Button>
     </div>
   );
@@ -444,30 +450,38 @@ export function LatencyChart({
         <thead>
           <tr className="text-xs text-muted-foreground">
             <th scope="col" className="w-[31%] py-1.5 text-left font-normal sm:w-auto">
-              Last {spanLabel}
+              {trNodes('Last {0}', spanLabel)}
             </th>
             <th scope="col" className="w-[17%] py-1.5 pl-2 text-right font-normal sm:w-[4.75rem] sm:pl-3">
-              Now
+              {tr('Now')}
             </th>
-            <th scope="col" className="w-[18%] py-1.5 pl-2 text-right font-normal sm:w-[4.75rem] sm:pl-3" title="The median">
-              Typical
+            <th
+              scope="col"
+              className="w-[18%] py-1.5 pl-2 text-right font-normal sm:w-[4.75rem] sm:pl-3"
+              title={tr('The median')}
+            >
+              {tr('Typical')}
             </th>
             <th
               scope="col"
               className="hidden py-1.5 pl-2 text-right font-normal sm:table-cell sm:w-[4.75rem] sm:pl-3"
-              title="The fastest answer"
+              title={tr('The fastest answer')}
             >
-              Best
-            </th>
-            <th scope="col" className="w-[17%] py-1.5 pl-2 text-right font-normal sm:w-[4.75rem] sm:pl-3" title="95th percentile">
-              Worst
+              {tr('Best')}
             </th>
             <th
               scope="col"
               className="w-[17%] py-1.5 pl-2 text-right font-normal sm:w-[4.75rem] sm:pl-3"
-              title="Probes without an answer"
+              title={tr('95th percentile')}
             >
-              Lost
+              {tr('Worst')}
+            </th>
+            <th
+              scope="col"
+              className="w-[17%] py-1.5 pl-2 text-right font-normal sm:w-[4.75rem] sm:pl-3"
+              title={tr('Probes without an answer')}
+            >
+              {tr('Lost')}
             </th>
           </tr>
         </thead>
@@ -489,8 +503,9 @@ export function LatencyChart({
       </table>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 basis-64 text-xs text-muted-foreground">
-          The scale fits the lines shown, so it may not start at 0. Select a name to hide its line and the scale fits the rest.
-          Hover over or tap the “lost” strip to see what was lost when; grey is time with nothing recorded.
+          {tr(
+            'The scale fits the lines shown, so it may not start at 0. Select a name to hide its line and the scale fits the rest. Hover over or tap the “lost” strip to see what was lost when; grey is time with nothing recorded.',
+          )}
         </p>
         <DownloadButton csv={csv} />
       </div>

@@ -2,6 +2,7 @@
 // a card for each person, and for each device that only an older rule
 // covers (Block a device before Device control, or a rule made in LuCI);
 // each card's state now and next, and its week as spans of time off.
+import { locale, tr } from '@/lib/i18n';
 import type { FirewallConfig } from '../firewall/model';
 import type { Section } from '@/lib/api/uci';
 import {
@@ -45,7 +46,7 @@ export function entries(
   const out: Entry[] = people.map((p) => ({
     key: p.id,
     person: p,
-    title: p.name ?? deviceName(p.devices[0] ?? '') ?? p.devices[0] ?? 'A device',
+    title: p.name ?? deviceName(p.devices[0] ?? '') ?? p.devices[0] ?? tr('A device'),
     macs: p.devices,
     own: personRules(cfg, firewall, p),
     older: [],
@@ -65,8 +66,8 @@ export function entries(
       person: undefined,
       title:
         r.macs.length === 1
-          ? (deviceName(r.macs[0] ?? '') ?? r.name?.replace(/^Block /, '') ?? r.macs[0] ?? 'A device')
-          : (r.name ?? `${String(r.macs.length)} devices`),
+          ? (deviceName(r.macs[0] ?? '') ?? r.name?.replace(/^Block /, '') ?? r.macs[0] ?? tr('A device'))
+          : (r.name ?? tr('{0} devices', String(r.macs.length))),
       macs: r.macs,
       own: undefined,
       older: [r],
@@ -145,17 +146,17 @@ export function spanTime(sec: number): string {
 
 /** A day's spans in words, for screen readers: "off until 07:00 and from 21:00". */
 export function spansText(spans: readonly Span[]): string {
-  if (spans.length === 0) return 'on all day';
-  if (spans.length === 1 && spans[0]?.from === 0 && spans[0].to >= 86399) return 'off all day';
+  if (spans.length === 0) return tr('on all day');
+  if (spans.length === 1 && spans[0]?.from === 0 && spans[0].to >= 86399) return tr('off all day');
   // "off" once, at the start: "off until 07:00 and from 21:00"
   const parts = spans.map((s) =>
     s.from === 0
-      ? `until ${spanTime(s.to)}`
+      ? tr('until {0}', spanTime(s.to))
       : s.to >= 86399
-        ? `from ${spanTime(s.from)}`
+        ? tr('from {0}', spanTime(s.from))
         : `${spanTime(s.from)}–${spanTime(s.to)}`,
   );
-  return `off ${new Intl.ListFormat('en-GB').format(parts)}`;
+  return tr('off {0}', new Intl.ListFormat(locale).format(parts));
 }
 
 /** The week a form's times would make, before it's saved. */

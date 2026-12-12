@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { InfoIcon, LoaderCircleIcon, PlayIcon } from 'lucide-react';
 import { type ReactElement, useMemo, useState } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -140,7 +141,7 @@ function CustomOptions({ c, onChange }: { c: CustomPlan; onChange: (c: CustomPla
     <div className={gridClass}>
       <Seconds
         id="tb-idle"
-        label="Idle first"
+        label={tr('Idle first')}
         value={c.idleS}
         min={0}
         onChange={(v) => {
@@ -149,7 +150,7 @@ function CustomOptions({ c, onChange }: { c: CustomPlan; onChange: (c: CustomPla
       />
       <Seconds
         id="tb-load"
-        label="Each load"
+        label={tr('Each load')}
         value={c.loadS}
         min={MIN_PHASE_S}
         onChange={(v) => {
@@ -174,7 +175,7 @@ function CustomOptions({ c, onChange }: { c: CustomPlan; onChange: (c: CustomPla
       />
       <Toggle
         id="tb-both"
-        label="Both ways at once"
+        label={tr('Both ways at once')}
         checked={c.both}
         onChange={(v) => {
           set('both', v);
@@ -182,7 +183,7 @@ function CustomOptions({ c, onChange }: { c: CustomPlan; onChange: (c: CustomPla
       />
       <Toggle
         id="tb-everyone"
-        label="Everyone downloads"
+        label={tr('Everyone downloads')}
         checked={c.everyone}
         onChange={(v) => {
           set('everyone', v);
@@ -190,7 +191,7 @@ function CustomOptions({ c, onChange }: { c: CustomPlan; onChange: (c: CustomPla
       />
       <Toggle
         id="tb-d2d"
-        label="Device to device"
+        label={tr('Device to device')}
         checked={c.d2d}
         onChange={(v) => {
           set('d2d', v);
@@ -198,7 +199,7 @@ function CustomOptions({ c, onChange }: { c: CustomPlan; onChange: (c: CustomPla
       />
       <Toggle
         id="tb-dns"
-        label="DNS and pages"
+        label={tr('DNS and pages')}
         checked={c.dns}
         onChange={(v) => {
           set('dns', v);
@@ -206,7 +207,7 @@ function CustomOptions({ c, onChange }: { c: CustomPlan; onChange: (c: CustomPla
       />
       <Toggle
         id="tb-household"
-        label="Busy household"
+        label={tr('Busy household')}
         checked={c.household}
         onChange={(v) => {
           set('household', v);
@@ -231,7 +232,7 @@ function SitesField({ sites, onSites }: { sites: readonly string[]; onSites: (s:
   return (
     <div className="flex flex-col gap-1.5 border-b py-2.5 sm:col-span-2">
       <Label htmlFor="tb-sites" className="font-normal">
-        More sites for DNS and pages
+        {tr('More sites for DNS and pages')}
       </Label>
       <Input
         id="tb-sites"
@@ -247,10 +248,13 @@ function SitesField({ sites, onSites }: { sites: readonly string[]; onSites: (s:
       />
       <span className={cn('text-xs', parsed.bad.length > 0 || over ? 'text-warning' : 'text-muted-foreground')}>
         {parsed.bad.length > 0
-          ? `Not a site's name, left out: ${parsed.bad.join(', ')}`
+          ? tr("Not a site's name, left out: {0}", parsed.bad.join(', '))
           : over
-            ? `At most ${String(MAX_CUSTOM_SITES)}: the first ${String(MAX_CUSTOM_SITES)} are used.`
-            : `Besides ${SITES.map((x) => x.site).join(', ')}. Devices load each one's icon, and the router looks up its name.`}
+            ? tr('At most {0}: the first {1} are used.', String(MAX_CUSTOM_SITES), String(MAX_CUSTOM_SITES))
+            : tr(
+                "Besides {0}. Devices load each one's icon, and the router looks up its name.",
+                SITES.map((x) => x.site).join(', '),
+              )}
       </span>
     </div>
   );
@@ -279,16 +283,16 @@ function Settings({
     <div className={gridClass}>
       <div className={cn(rowClass, 'sm:col-span-2')}>
         <div className="flex flex-col">
-          <Label htmlFor="tb-dry">Rehearsal</Label>
+          <Label htmlFor="tb-dry">{tr('Rehearsal')}</Label>
           <span className="text-xs text-muted-foreground">
-            No traffic: every device only marks when each phase starts, a check of the timing.
+            {tr('No traffic: every device only marks when each phase starts, a check of the timing.')}
           </span>
         </div>
         <Switch id="tb-dry" checked={dry} onCheckedChange={onDry} />
       </div>
       <div className={rowClass}>
         <Label htmlFor="tb-latency" className="font-normal">
-          Internet latency to
+          {tr('Internet latency to')}
         </Label>
         <Select
           value={options.latency}
@@ -310,7 +314,7 @@ function Settings({
       </div>
       <div className={rowClass}>
         <Label htmlFor="tb-budget" className="font-normal">
-          Data, each device
+          {tr('Data, each device')}
         </Label>
         <div className="flex items-center gap-1.5">
           <Input
@@ -340,7 +344,7 @@ function Settings({
       {import.meta.env.DEV && (
         <div className={cn(rowClass, 'sm:col-span-2')}>
           <Label htmlFor="tb-endpoint" className="font-normal">
-            Loads go to (development)
+            {tr('Loads go to (development)')}
           </Label>
           <Select
             value={options.endpoint}
@@ -352,7 +356,7 @@ function Settings({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="dev">This dev server</SelectItem>
+              <SelectItem value="dev">{tr('This dev server')}</SelectItem>
               <SelectItem value="cloudflare">Cloudflare</SelectItem>
             </SelectContent>
           </Select>
@@ -361,11 +365,17 @@ function Settings({
       {!dry && (
         <p className="pt-2.5 text-xs text-muted-foreground sm:col-span-2">
           {!wan
-            ? 'This plan sends nothing through your internet line.'
+            ? tr('This plan sends nothing through your internet line.')
             : estimate === undefined
-              ? 'Loads fill the line for as long as each lasts; with Smart Queue off, how much they move depends on your line.'
-              : `At Smart Queue's speeds this plan moves up to about ${mb(estimate.down)} down and ${mb(estimate.up)} up. A device stops its loads at its data limit.`}{' '}
-          {wan && options.endpoint === 'cloudflare' && "Downloads and uploads go to Cloudflare's speed test."}
+              ? tr(
+                  'Loads fill the line for as long as each lasts; with Smart Queue off, how much they move depends on your line.',
+                )
+              : tr(
+                  "At Smart Queue's speeds this plan moves up to about {0} down and {1} up. A device stops its loads at its data limit.",
+                  mb(estimate.down),
+                  mb(estimate.up),
+                )}{' '}
+          {wan && options.endpoint === 'cloudflare' && tr("Downloads and uploads go to Cloudflare's speed test.")}
         </p>
       )}
     </div>
@@ -470,7 +480,12 @@ export function PlanCard({
       </CardContent>
       <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t">
         <span className="text-sm text-muted-foreground">
-          {String(members.length)} {members.length === 1 ? 'device' : 'devices'} · {clockText(length)} in all
+          {trNodes(
+            '{0} {1} · {2} in all',
+            String(members.length),
+            members.length === 1 ? tr('device') : tr('devices'),
+            clockText(length),
+          )}
         </span>
         <Button
           type="button"
@@ -480,21 +495,31 @@ export function PlanCard({
             setConfirming(true);
           }}
         >
-          <PlayIcon /> Start
+          <PlayIcon /> {tr('Start')}
         </Button>
       </CardFooter>
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Start {dry ? 'a rehearsal' : 'the run'}?</DialogTitle>
+            <DialogTitle>{trNodes('Start {0}?', dry ? tr('a rehearsal') : tr('the run'))}</DialogTitle>
             <DialogDescription>
-              {built.schedule.name} on {String(members.length)} {members.length === 1 ? 'device' : 'devices'}, {clockText(length)}{' '}
-              long, starting a few seconds after you press Start. Any device can stop it, and it stops by itself at the end.
-              {!dry &&
-                wan &&
-                (estimate === undefined
-                  ? ' Its loads fill your internet line while they run.'
-                  : ` Its loads fill your internet line while they run: up to about ${mb(estimate.down)} down and ${mb(estimate.up)} up.`)}
+              {trNodes(
+                '{0} on {1} {2}, {3} long, starting a few seconds after you press Start. Any device can stop it, and it stops by itself at the end.{4}',
+                built.schedule.name,
+                String(members.length),
+                members.length === 1 ? tr('device') : tr('devices'),
+                clockText(length),
+                !dry &&
+                  wan &&
+                  (estimate === undefined
+                    ? ' ' + tr('Its loads fill your internet line while they run.')
+                    : ' ' +
+                      tr(
+                        'Its loads fill your internet line while they run: up to about {0} down and {1} up.',
+                        mb(estimate.down),
+                        mb(estimate.up),
+                      )),
+              )}
             </DialogDescription>
           </DialogHeader>
           {error !== undefined && <p className="text-sm text-destructive">{error}</p>}
@@ -506,10 +531,10 @@ export function PlanCard({
                 setConfirming(false);
               }}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button type="button" disabled={starting} onClick={() => void start()}>
-              {starting ? <LoaderCircleIcon className="animate-spin" /> : <PlayIcon />} Start
+              {starting ? <LoaderCircleIcon className="animate-spin" /> : <PlayIcon />} {tr('Start')}
             </Button>
           </DialogFooter>
         </DialogContent>

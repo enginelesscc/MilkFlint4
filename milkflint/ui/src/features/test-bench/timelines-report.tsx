@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { type ReactElement, useMemo, useState } from 'react';
 import { HeatStrip } from '@/components/charts/heat-strip';
 import { PLOT_LEFT } from '@/components/charts/time-axis';
@@ -127,8 +128,8 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
       });
       if (view === 'internet') {
         for (const [key, label] of [
-          ['wan', 'Router to its gateway'],
-          ['far', 'Router to the internet'],
+          ['wan', tr('Router to its gateway')],
+          ['far', tr('Router to the internet')],
         ] as const) {
           const w = worstEachSecond(routerRtts(data.probes, key, { from: t0, to: t0 + to }), t0);
           out.push({ label, color: 'var(--muted-foreground)', points: w.points, marks: w.lost, dashed: key === 'wan' });
@@ -144,55 +145,55 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
     const wan = wanPort(data.router);
     const speed: TimelineSeries[] = [];
     if (wan !== undefined) {
-      speed.push({ label: 'Internet line, download', color: 'var(--chart-2)', points: ifRate(data.router, t0, wan, 0) });
-      speed.push({ label: 'Internet line, upload', color: 'var(--chart-1)', points: ifRate(data.router, t0, wan, 1) });
+      speed.push({ label: tr('Internet line, download'), color: 'var(--chart-2)', points: ifRate(data.router, t0, wan, 0) });
+      speed.push({ label: tr('Internet line, upload'), color: 'var(--chart-1)', points: ifRate(data.router, t0, wan, 1) });
     }
     for (const m of members) {
       const recs = data.records.get(m.id) ?? [];
       const c = color(m.id);
       speed.push({
-        label: `${m.name}, download`,
+        label: tr('{0}, download', m.name),
         color: c,
         points: memberRate(recs, 'd', t0, phases, m.id, t0 + to),
         dashed: true,
       });
       speed.push({
-        label: `${m.name}, upload`,
+        label: tr('{0}, upload', m.name),
         color: c,
         points: memberRate(recs, 'u', t0, phases, m.id, t0 + to),
         dashed: true,
       });
-      speed.push({ label: `${m.name} from its peer`, color: c, points: peerRate(recs, t0) });
+      speed.push({ label: tr('{0} from its peer', m.name), color: c, points: peerRate(recs, t0) });
     }
 
     const down = cakeSeconds(data.router, t0, 'down');
     const up = cakeSeconds(data.router, t0, 'up');
     const cake = down.length + up.length > 0;
     const delay: TimelineSeries[] = [
-      { label: 'Download, average', color: 'var(--chart-2)', points: pts(down, (s) => s.avgMs) },
-      { label: 'Upload, average', color: 'var(--chart-1)', points: pts(up, (s) => s.avgMs) },
-      { label: 'Download, peak', color: 'var(--chart-2)', points: pts(down, (s) => s.peakMs), dashed: true },
-      { label: 'Upload, peak', color: 'var(--chart-1)', points: pts(up, (s) => s.peakMs), dashed: true },
+      { label: tr('Download, average'), color: 'var(--chart-2)', points: pts(down, (s) => s.avgMs) },
+      { label: tr('Upload, average'), color: 'var(--chart-1)', points: pts(up, (s) => s.avgMs) },
+      { label: tr('Download, peak'), color: 'var(--chart-2)', points: pts(down, (s) => s.peakMs), dashed: true },
+      { label: tr('Upload, peak'), color: 'var(--chart-1)', points: pts(up, (s) => s.peakMs), dashed: true },
     ];
     const signals: TimelineSeries[] = [
-      { label: 'Download drops', color: 'var(--chart-2)', points: pts(down, (s) => s.drops) },
-      { label: 'Download ECN marks', color: 'var(--chart-2)', points: pts(down, (s) => s.marks), dashed: true },
-      { label: 'Upload drops', color: 'var(--chart-1)', points: pts(up, (s) => s.drops) },
-      { label: 'Upload ECN marks', color: 'var(--chart-1)', points: pts(up, (s) => s.marks), dashed: true },
+      { label: tr('Download drops'), color: 'var(--chart-2)', points: pts(down, (s) => s.drops) },
+      { label: tr('Download ECN marks'), color: 'var(--chart-2)', points: pts(down, (s) => s.marks), dashed: true },
+      { label: tr('Upload drops'), color: 'var(--chart-1)', points: pts(up, (s) => s.drops) },
+      { label: tr('Upload ECN marks'), color: 'var(--chart-1)', points: pts(up, (s) => s.marks), dashed: true },
     ];
     const backlog: TimelineSeries[] = [
-      { label: 'Download queued', color: 'var(--chart-2)', points: pts(down, (s) => s.backlog) },
-      { label: 'Upload queued', color: 'var(--chart-1)', points: pts(up, (s) => s.backlog) },
+      { label: tr('Download queued'), color: 'var(--chart-2)', points: pts(down, (s) => s.backlog) },
+      { label: tr('Upload queued'), color: 'var(--chart-1)', points: pts(up, (s) => s.backlog) },
     ];
 
     const cpu = cpuRows(data.router, t0);
     const conns: TimelineSeries[] = [
-      { label: 'Tracked', color: 'var(--chart-3)', points: routerSeries(data.router, t0, (l) => l.ct) },
-      { label: 'Offloaded', color: 'var(--chart-2)', points: routerSeries(data.router, t0, (l) => l.ct_scan?.off) },
+      { label: tr('Tracked'), color: 'var(--chart-3)', points: routerSeries(data.router, t0, (l) => l.ct) },
+      { label: tr('Offloaded'), color: 'var(--chart-2)', points: routerSeries(data.router, t0, (l) => l.ct_scan?.off) },
     ];
     const softnet: TimelineSeries[] = [
-      { label: 'Dropped', color: 'var(--destructive)', points: softnetRate(data.router, t0, 1) },
-      { label: 'Squeezed', color: 'var(--chart-4)', points: softnetRate(data.router, t0, 2) },
+      { label: tr('Dropped'), color: 'var(--destructive)', points: softnetRate(data.router, t0, 1) },
+      { label: tr('Squeezed'), color: 'var(--chart-4)', points: softnetRate(data.router, t0, 2) },
     ];
 
     const stations = members.map((m) => ({ m, s: stationSamples(data.router, t0, m.id) })).filter((x) => x.s.length > 0);
@@ -225,18 +226,18 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
   if (data.router.length === 0 && built.latencyViews.length === 0) return null;
   const view = built.latencyViews.find((v) => v.k === latency) ?? built.latencyViews[0];
   const latencyNames: Record<LatencyView, string> = {
-    router: 'To the router',
-    internet: 'To the internet',
-    ping: 'Router’s pings',
-    peers: 'To peers',
+    router: tr('To the router'),
+    internet: tr('To the internet'),
+    ping: tr('Router’s pings'),
+    peers: tr('To peers'),
   };
   const softnetQuiet = !built.softnet.some(hasData);
 
   return (
     <section className="flex flex-col gap-5">
-      <h3 className="text-sm font-semibold">Over time</h3>
+      <h3 className="text-sm font-semibold">{tr('Over time')}</h3>
 
-      <div className="relative h-6" style={{ marginLeft: PLOT_LEFT }} aria-label="The run’s phases">
+      <div className="relative h-6" style={{ marginLeft: PLOT_LEFT }} aria-label={tr('The run’s phases')}>
         {phases.map((p, i) => {
           const left = (p.start / to) * 100;
           const width = (Math.min(p.dur, to - p.start) / to) * 100;
@@ -258,12 +259,12 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
 
       {view !== undefined && (
         <Chart
-          title="Latency"
-          hint="The worst probe in each second; a tick along the foot is one that got no answer"
+          title={tr('Latency')}
+          hint={tr('The worst probe in each second; a tick along the foot is one that got no answer')}
           action={
             built.latencyViews.length > 1 && (
               <Picker
-                label="Latency to"
+                label={tr('Latency to')}
                 value={view.k}
                 options={built.latencyViews.map((v) => ({ key: v.k, label: latencyNames[v.k] }))}
                 onChange={setLatency}
@@ -276,22 +277,25 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
             series={view.series}
             format={msText}
             minMax={10}
-            label={`Latency ${latencyNames[view.k].toLowerCase()}`}
+            label={tr('Latency {0}', latencyNames[view.k].toLowerCase())}
           />
         </Chart>
       )}
 
       {built.speed.length > 0 && (
-        <Chart title="Speed" hint="The internet line as the router’s WAN port counted it; each device’s own loads dashed">
-          <TimelineChart {...common} series={built.speed} format={mbit} minMax={1} label="Speed" />
+        <Chart
+          title={tr('Speed')}
+          hint={tr('The internet line as the router’s WAN port counted it; each device’s own loads dashed')}
+        >
+          <TimelineChart {...common} series={built.speed} format={mbit} minMax={1} label={tr('Speed')} />
         </Chart>
       )}
 
       {built.cake && (
         <>
           <Chart
-            title="Smart Queue delay"
-            hint="Each queue’s, weighted by what it sent that second; none where too few packets went to tell"
+            title={tr('Smart Queue delay')}
+            hint={tr('Each queue’s, weighted by what it sent that second; none where too few packets went to tell')}
           >
             <TimelineChart
               {...common}
@@ -299,27 +303,27 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
               format={msText}
               minMax={5}
               className="h-28"
-              label="Smart Queue delay"
+              label={tr('Smart Queue delay')}
             />
           </Chart>
-          <Chart title="Smart Queue drops and marks" hint="Each second, every tin">
+          <Chart title={tr('Smart Queue drops and marks')} hint={tr('Each second, every tin')}>
             <TimelineChart
               {...common}
               series={built.signals}
               format={perSecond}
               minMax={1}
               className="h-28"
-              label="Smart Queue drops and marks"
+              label={tr('Smart Queue drops and marks')}
             />
           </Chart>
-          <Chart title="Smart Queue backlog">
+          <Chart title={tr('Smart Queue backlog')}>
             <TimelineChart
               {...common}
               series={built.backlog}
               format={kb}
               minMax={1024}
               className="h-28"
-              label="Smart Queue backlog"
+              label={tr('Smart Queue backlog')}
             />
           </Chart>
         </>
@@ -327,8 +331,8 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
 
       {built.cpu.spans.length > 0 && (
         <Chart
-          title="Router CPU, per core"
-          hint="Busy share each second, the deeper the busier; the hover adds its softirq share"
+          title={tr('Router CPU, per core')}
+          hint={tr('Busy share each second, the deeper the busier; the hover adds its softirq share')}
         >
           <HeatStrip
             {...common}
@@ -342,13 +346,13 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
             }))}
             spans={built.cpu.spans}
             format={formatPercent}
-            label="Router CPU per core"
+            label={tr('Router CPU per core')}
           />
         </Chart>
       )}
 
       {built.conns.some(hasData) && (
-        <Chart title="Connections" hint="Offloaded: from the connection scans, every few seconds">
+        <Chart title={tr('Connections')} hint={tr('Offloaded: from the connection scans, every few seconds')}>
           <TimelineChart
             {...common}
             series={built.conns}
@@ -356,7 +360,7 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
             minMax={10}
             tolerance={6000}
             className="h-28"
-            label="Connections"
+            label={tr('Connections')}
           />
         </Chart>
       )}
@@ -364,26 +368,29 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
       {built.cpu.spans.length > 0 &&
         (softnetQuiet ? (
           <p className="text-xs text-muted-foreground">
-            softnet: no packets dropped from a CPU’s backlog and no squeezes in the run.
+            {tr('softnet: no packets dropped from a CPU’s backlog and no squeezes in the run.')}
           </p>
         ) : (
-          <Chart title="softnet" hint="Packets dropped from a CPU’s backlog, and the times NAPI ran out of budget, every CPU">
+          <Chart
+            title="softnet"
+            hint={tr('Packets dropped from a CPU’s backlog, and the times NAPI ran out of budget, every CPU')}
+          >
             <TimelineChart {...common} series={built.softnet} format={perSecond} minMax={1} className="h-28" label="softnet" />
           </Chart>
         ))}
 
       {built.stations > 0 && (
         <Chart
-          title="Wi-Fi"
-          hint="Each Wi-Fi device’s station, every 2 s"
+          title={tr('Wi-Fi')}
+          hint={tr('Each Wi-Fi device’s station, every 2 s')}
           action={
             <Picker
-              label="Wi-Fi figure"
+              label={tr('Wi-Fi figure')}
               value={wifiView}
               options={[
                 { key: 'rate', label: 'Rate' },
-                { key: 'retries', label: 'Retries' },
-                { key: 'aql', label: 'Queued' },
+                { key: 'retries', label: tr('Retries') },
+                { key: 'aql', label: tr('Queued') },
               ]}
               onChange={setWifiView}
             />
@@ -396,7 +403,7 @@ export function Timelines({ data }: { data: RunData }): ReactElement | null {
             max={wifiView === 'retries' ? 1 : undefined}
             minMax={wifiView === 'aql' ? 1 : 10}
             tolerance={2500}
-            label={`Wi-Fi ${wifiView}`}
+            label={tr('Wi-Fi {0}', wifiView)}
           />
         </Chart>
       )}

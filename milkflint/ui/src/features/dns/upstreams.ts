@@ -5,6 +5,7 @@
 // cache).
 // No imports from the app, so the tests (ui/tests) load it as it is.
 
+import { tr } from '@/lib/i18n';
 import {
   type Block,
   blockLabels,
@@ -93,7 +94,7 @@ export function proxyServers(main: ServerPick, proto: Proto, backup: ServerPick 
 
 /** A server's name for a sentence: "Cloudflare Family", or "the custom server". */
 export function serverLabel(pick: ServerPick): string {
-  if (pick.provider === 'custom') return 'the custom server';
+  if (pick.provider === 'custom') return tr('the custom server');
   const server = serverOf(pick);
   return server === undefined ? providers[pick.provider].label : `${providers[pick.provider].label} ${server.name}`;
 }
@@ -101,7 +102,7 @@ export function serverLabel(pick: ServerPick): string {
 function blockList(blocks: readonly Block[]): string {
   const names = blocks.map((b) => blockLabels[b]);
   const last = names.pop();
-  return last === undefined ? 'nothing' : names.length === 0 ? last : `${names.join(', ')} and ${last}`;
+  return last === undefined ? tr('nothing') : names.length === 0 ? last : tr('{0} and {1}', names.join(', '), last);
 }
 
 /**
@@ -115,16 +116,32 @@ export function filterWarning(main: ServerPick, backup: ServerPick, use: BackupU
   if (a === undefined || b === undefined) {
     if (use === 'fallback' && a?.length === 0) return undefined;
     return use === 'parallel'
-      ? 'Check that both servers block the same sites: with both asked at once, the first answer is used.'
-      : `Check that ${serverLabel(backup)} blocks what ${serverLabel(main)} blocks: its answers are used while the main server isn't answering.`;
+      ? tr('Check that both servers block the same sites: with both asked at once, the first answer is used.')
+      : tr(
+          "Check that {0} blocks what {1} blocks: its answers are used while the main server isn't answering.",
+          serverLabel(backup),
+          serverLabel(main),
+        );
   }
   if (use === 'parallel') {
     if (sameBlocks(a, b)) return undefined;
-    return `${serverLabel(main)} blocks ${blockList(a)}, ${serverLabel(backup)} blocks ${blockList(b)}. With both asked at once, whether those sites load depends on which answers first.`;
+    return tr(
+      '{0} blocks {1}, {2} blocks {3}. With both asked at once, whether those sites load depends on which answers first.',
+      serverLabel(main),
+      blockList(a),
+      serverLabel(backup),
+      blockList(b),
+    );
   }
   const missing = a.filter((x) => !b.includes(x));
   if (missing.length === 0) return undefined;
-  return `While ${serverLabel(main)} isn't answering, ${blockList(missing)} can get through ${serverLabel(backup)}, which doesn't block ${missing.length === 1 ? 'it' : 'them'}.`;
+  return tr(
+    "While {0} isn't answering, {1} can get through {2}, which doesn't block {3}.",
+    serverLabel(main),
+    blockList(missing),
+    serverLabel(backup),
+    missing.length === 1 ? tr('it') : tr('them'),
+  );
 }
 
 /** One server, or two: both asked at once ('parallel'), or the second only when the first fails ('fallback'). */
@@ -154,7 +171,7 @@ export function plainServers(main: ServerPick, backup: ServerPick | undefined): 
 
 /** A server's name in a sentence: its provider, with the server's name unless it's the provider's first ("Cloudflare", "Cloudflare Family"). */
 export function shortName(pick: ServerPick): string {
-  if (pick.provider === 'custom') return 'your custom server';
+  if (pick.provider === 'custom') return tr('your custom server');
   const s = serverOf(pick);
   const p = providers[pick.provider];
   return s === undefined || s.name === p.servers[0].name ? p.label : `${p.label} ${s.name}`;
@@ -183,14 +200,21 @@ export function describe(
   backup: ServerPick | undefined,
   pair: Pair,
 ): string {
-  if (mode === 'auto') return 'Lookups go to your internet provider’s DNS servers.';
+  if (mode === 'auto') return tr('Lookups go to your internet provider’s DNS servers.');
   const how = mode === 'encrypted' ? 'encrypted' : 'unencrypted';
   const a = shortName(main);
-  if (backup === undefined || pair === 'one') return `Lookups go ${how} to ${a}.`;
+  if (backup === undefined || pair === 'one') return tr('Lookups go {0} to {1}.', how, a);
   const b = shortName(backup);
   return pair === 'parallel'
-    ? `Each lookup goes ${how} to ${a} and ${b} at once; the first answer is used.`
-    : `Lookups go ${how} to ${a}, and to ${b} only when ${a} ${mode === 'encrypted' ? 'fails or is slow' : 'doesn’t answer'}.`;
+    ? tr('Each lookup goes {0} to {1} and {2} at once; the first answer is used.', how, a, b)
+    : tr(
+        'Lookups go {0} to {1}, and to {2} only when {3} {4}.',
+        how,
+        a,
+        b,
+        a,
+        mode === 'encrypted' ? tr('fails or is slow') : tr('doesn’t answer'),
+      );
 }
 
 /**
@@ -205,26 +229,35 @@ export function protoNote(main: ServerPick, backup: ServerPick | undefined, prot
   const server = serverOf(backup);
   if (server === undefined || urlFor(server, proto) !== undefined) return undefined;
   const name = (p: Proto): string => protoLabels[p].replace(/ \(.*\)$/, '');
-  return `${shortName(backup)} doesn’t offer ${name(proto)}, so it uses ${name('doh')}.`;
+  return tr('{0} doesn’t offer {1}, so it uses {2}.', shortName(backup), name(proto), name('doh'));
 }
 
 /** A server's description and whether it checks DNSSEC, for its field's hint. */
 export function serverHint(server: DnsServer): string {
-  return `${server.description} ${server.dnssec ? 'Checks DNSSEC.' : 'Doesn’t check DNSSEC.'}`;
+  return `${server.description} ${server.dnssec ? tr('Checks DNSSEC.') : tr('Doesn’t check DNSSEC.')}`;
 }
 
 /** When the main server doesn't check DNSSEC (the router doesn't either): what that means. */
 export function dnssecWarning(main: ServerPick): string | undefined {
   if (main.provider === 'custom' || serverOf(main)?.dnssec !== false) return undefined;
-  return `${serverLabel(main)} doesn’t check DNSSEC, the signatures that prove an answer came from the site’s owner, so a forged answer wouldn’t be caught. The router doesn’t check them itself; every other provider here does.`;
+  return tr(
+    '{0} doesn’t check DNSSEC, the signatures that prove an answer came from the site’s owner, so a forged answer wouldn’t be caught. The router doesn’t check them itself; every other provider here does.',
+    serverLabel(main),
+  );
 }
 
 /** When the backup doesn't check DNSSEC: when its answers are used unchecked. */
 export function backupDnssecWarning(backup: ServerPick, use: BackupUse): string | undefined {
   if (backup.provider === 'custom' || serverOf(backup)?.dnssec !== false) return undefined;
   return use === 'parallel'
-    ? `${serverLabel(backup)} doesn’t check DNSSEC: with both asked at once, a forged answer it passes on could be the one used.`
-    : `${serverLabel(backup)} doesn’t check DNSSEC: while the main server isn’t answering, a forged answer wouldn’t be caught.`;
+    ? tr(
+        '{0} doesn’t check DNSSEC: with both asked at once, a forged answer it passes on could be the one used.',
+        serverLabel(backup),
+      )
+    : tr(
+        '{0} doesn’t check DNSSEC: while the main server isn’t answering, a forged answer wouldn’t be caught.',
+        serverLabel(backup),
+      );
 }
 
 /** How long an answer may still be given out after it expires, in hours: the choices, and dnsproxy's default. */

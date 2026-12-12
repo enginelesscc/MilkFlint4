@@ -115,7 +115,13 @@ export const topLevel: readonly Feature[] = listed.filter((f) => f.group === und
 
 /** Groups that have pages, each with its pages in menu order. */
 export const menuGroups: readonly (Group & { features: readonly Feature[] })[] = groups
-  .map((g) => ({ ...g, features: listed.filter((f) => f.group === g.id).sort((a, b) => a.order - b.order) }))
+  .map((g) => ({
+    ...g,
+    get title() {
+      return g.title;
+    },
+    features: listed.filter((f) => f.group === g.id).sort((a, b) => a.order - b.order),
+  }))
   .filter((g) => g.features.length > 0)
   .sort((a, b) => a.order - b.order);
 
@@ -132,7 +138,20 @@ export const menu: readonly MenuEntry[] = [
 const accessPointMenu: readonly MenuEntry[] = menu.flatMap((entry): MenuEntry[] => {
   if (entry.kind === 'page') return entry.feature.routerOnly === true ? [] : [entry];
   const features = entry.group.features.filter((f) => f.routerOnly !== true);
-  return features.length === 0 ? [] : [{ kind: 'group', group: { ...entry.group, features } }];
+  return features.length === 0
+    ? []
+    : [
+        {
+          kind: 'group',
+          group: {
+            ...entry.group,
+            get title() {
+              return entry.group.title;
+            },
+            features,
+          },
+        },
+      ];
 });
 
 export function menuFor(routerMode: RouterMode | undefined): readonly MenuEntry[] {

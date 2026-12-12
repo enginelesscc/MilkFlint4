@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { applyUnchecked, bool, type Change, getConfig, type Section, stage, str } from '@/lib/api/uci';
 import { call, exec } from '@/lib/ubus';
@@ -250,11 +251,11 @@ export async function quickAllow(domain: string, personId?: string): Promise<voi
     },
     mutationSchema,
   );
-  if (!parsed.ok) throw new Error(parsed.error ?? 'Could not allow domain.');
+  if (!parsed.ok) throw new Error(parsed.error ?? tr('Could not allow domain.'));
 }
 
 export async function refreshLists(): Promise<{ updated: number }> {
   const parsed = await call('milkflint.contentfilter', 'refresh_lists', {}, refreshSchema);
-  if (!parsed.ok) throw new Error(parsed.error ?? 'List refresh failed.');
+  if (!parsed.ok) throw new Error(parsed.error ?? tr('List refresh failed.'));
   return { updated: parsed.updated ?? 0 };
 }

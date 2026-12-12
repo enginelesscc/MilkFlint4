@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import {
   GaugeIcon,
   GlobeLockIcon,
@@ -14,12 +15,60 @@ import type { Group } from './types';
 // once, then the router itself. Top-level pages (Home, Internet) share the
 // order scale with the groups.
 export const groups: readonly Group[] = [
-  { id: 'devices', title: 'Devices', icon: MonitorSmartphoneIcon, order: 10, band: 'everyday' },
-  { id: 'wifi', title: 'Wi-Fi', icon: WifiIcon, order: 20, band: 'everyday' },
-  { id: 'speed', title: 'Speed & latency', icon: GaugeIcon, order: 40, band: 'everyday' },
-  { id: 'network', title: 'Network', icon: NetworkIcon, order: 50, band: 'setup' },
-  { id: 'security', title: 'Security', icon: ShieldIcon, order: 60, band: 'setup' },
+  {
+    id: 'devices',
+    get title(): string {
+      return tr('Devices');
+    },
+    icon: MonitorSmartphoneIcon,
+    order: 10,
+    band: 'everyday',
+  },
+  {
+    id: 'wifi',
+    get title(): string {
+      return tr('Wi-Fi');
+    },
+    icon: WifiIcon,
+    order: 20,
+    band: 'everyday',
+  },
+  {
+    id: 'speed',
+    get title(): string {
+      return tr('Speed & latency');
+    },
+    icon: GaugeIcon,
+    order: 40,
+    band: 'everyday',
+  },
+  {
+    id: 'network',
+    get title(): string {
+      return tr('Network');
+    },
+    icon: NetworkIcon,
+    order: 50,
+    band: 'setup',
+  },
+  {
+    id: 'security',
+    get title(): string {
+      return tr('Security');
+    },
+    icon: ShieldIcon,
+    order: 60,
+    band: 'setup',
+  },
   { id: 'vpn', title: 'VPN', icon: GlobeLockIcon, order: 70, band: 'setup' },
   { id: 'system', title: 'System', icon: SettingsIcon, order: 80, band: 'router' },
-  { id: 'advanced', title: 'Advanced', icon: SlidersHorizontalIcon, order: 90, band: 'router' },
+  {
+    id: 'advanced',
+    get title(): string {
+      return tr('Advanced');
+    },
+    icon: SlidersHorizontalIcon,
+    order: 90,
+    band: 'router',
+  },
 ];

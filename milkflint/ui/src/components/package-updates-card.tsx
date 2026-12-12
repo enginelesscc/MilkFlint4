@@ -2,6 +2,7 @@
 // images (AdGuard Home, banIP) until this tree has its own apk feed. Shows
 // the installed version from ubus and points at GitHub releases — never a
 // Check/Install against a missing or foreign feed.
+import { tr, trNodes } from '@/lib/i18n';
 import { ArrowUpCircleIcon, ExternalLinkIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { CardHeading, InfoRow } from '@/components/card-heading';
@@ -34,48 +35,52 @@ export function PackageUpdatesCard({
   return (
     <Card>
       <CardHeading
-        title={title ?? 'Package updates'}
-        description={`Update ${packageLabel} by installing a MilkFlint4 firmware release that includes the newer package.`}
+        title={title ?? tr('Package updates')}
+        description={tr('Update {0} by installing a MilkFlint4 firmware release that includes the newer package.', packageLabel)}
       />
       <CardContent className="flex flex-col gap-3">
         <Field
           id={`pkg-updates-${apkName}`}
-          label="Installed"
+          label={tr('Installed')}
           {...explain(
-            `Installed version of ${apkName} from the router’s package database.`,
+            tr('Installed version of {0} from the router’s package database.', apkName),
             [],
             <>
               <p>
-                To update {packageLabel}, use a MilkFlint4 firmware image. Installing a generic package from OpenWrt may replace
-                changes made for this router.
+                {trNodes(
+                  'To update {0}, use a MilkFlint4 firmware image. Installing a generic package from OpenWrt may replace changes made for this router.',
+                  packageLabel,
+                )}
               </p>
             </>,
           )}
         >
-          <p className="text-sm font-medium tabular">{known ? label : 'unknown'}</p>
+          <p className="text-sm font-medium tabular">{known ? label : tr('unknown')}</p>
         </Field>
         <div className="divide-y border-t">
-          <InfoRow label="Package">
+          <InfoRow label={tr('Package')}>
             <span className="font-mono text-xs">{apkName}</span>
           </InfoRow>
-          <InfoRow label="How to update">MilkFlint4 release image</InfoRow>
+          <InfoRow label={tr('How to update')}>{tr('MilkFlint4 release image')}</InfoRow>
         </div>
         <p className="max-w-prose text-sm text-muted-foreground">
-          Before upgrading, back up your {packageLabel} settings. Open the{' '}
-          <a href={href('upgrade')} className={link}>
-            Upgrade
-          </a>{' '}
-          page to install the firmware image.
+          {trNodes(
+            'Before upgrading, back up your {0} settings. Open the {1} page to install the firmware image.',
+            packageLabel,
+            <a href={href('upgrade')} className={link}>
+              {tr('Upgrade')}
+            </a>,
+          )}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" asChild>
             <a href={FIRMWARE_RELEASES} target="_blank" rel="noreferrer">
-              GitHub releases <ExternalLinkIcon />
+              {tr('GitHub releases')} <ExternalLinkIcon />
             </a>
           </Button>
           <Button size="sm" variant="outline" asChild>
             <a href={href('upgrade')}>
-              <ArrowUpCircleIcon /> Upgrade firmware
+              <ArrowUpCircleIcon /> {tr('Upgrade firmware')}
             </a>
           </Button>
         </div>

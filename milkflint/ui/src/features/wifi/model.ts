@@ -3,6 +3,7 @@
 // what a save writes. Networks & radios (page.tsx) edits a band's network and
 // radio; the Wi-Fi driver page (features/wifi-driver) its driver settings.
 // Each page writes only its own part, so one never rewrites the other's.
+import { tr } from '@/lib/i18n';
 import { isValidUnicastMac, normalizeMac } from '@/lib/api/network';
 import type { Change, Section } from '@/lib/api/uci';
 import type { Country, Frequency, MuruStatus, RegRule, SpatialReuse } from '@/lib/api/wireless';
@@ -31,25 +32,37 @@ export const cipherOptions = [
     value: 'gcmp',
     label: 'GCMP',
     modes: ['sae-mixed', 'sae', 'psk2'],
-    warning: 'Devices without GCMP support cannot connect.',
+    get warning(): string {
+      return tr('Devices without GCMP support cannot connect.');
+    },
   },
   {
     value: 'ccmp256',
     label: 'CCMP-256',
     modes: ['sae-mixed', 'sae', 'psk2'],
-    warning: 'Devices without CCMP-256 support cannot connect.',
+    get warning(): string {
+      return tr('Devices without CCMP-256 support cannot connect.');
+    },
   },
   {
     value: 'gcmp256',
     label: 'GCMP-256',
     modes: ['sae-mixed', 'sae', 'psk2'],
-    warning: 'Devices without GCMP-256 support cannot connect.',
+    get warning(): string {
+      return tr('Devices without GCMP-256 support cannot connect.');
+    },
   },
   {
     value: 'tkip+ccmp',
-    label: 'TKIP and CCMP (AES)',
+    get label(): string {
+      return tr('TKIP and CCMP (AES)');
+    },
     modes: ['psk-mixed'],
-    warning: 'TKIP limits legacy connections to 54 Mbit/s and weakens broadcast encryption. Use it only if a device requires it.',
+    get warning(): string {
+      return tr(
+        'TKIP limits legacy connections to 54 Mbit/s and weakens broadcast encryption. Use it only if a device requires it.',
+      );
+    },
   },
 ] as const;
 
@@ -79,8 +92,12 @@ export const SECURITY_PLAIN: Record<string, string> = {
   'sae-mixed': 'WPA2/WPA3 (recommended)',
   sae: 'WPA3 only',
   psk2: 'WPA2 only',
-  'psk-mixed': 'WPA/WPA2 (very old devices)',
-  none: 'None: an open network',
+  get 'psk-mixed'(): string {
+    return tr('WPA/WPA2 (very old devices)');
+  },
+  get none(): string {
+    return tr('None: an open network');
+  },
 };
 
 // Wi-Fi mode is the first part of OpenWrt's htmode (HE80 = 802.11ax at
@@ -145,8 +162,8 @@ export function standardsFor(band: string, available: readonly { prefix: string 
           value: 'NOHT:',
           prefix: 'NOHT',
           requireMode: '',
-          label: `${legacy} only (legacy)`,
-          hint: 'Slow: only for devices from before 2009.',
+          label: tr('{0} only (legacy)', legacy),
+          hint: tr('Slow: only for devices from before 2009.'),
         },
       ];
     return list.slice(i).flatMap((oldest, k): Standards[] => {
@@ -155,19 +172,24 @@ export function standardsFor(band: string, available: readonly { prefix: string 
       // every 6 GHz device is Wi-Fi 6 or newer: nothing to keep out
       if (!everyone && (band === '6g' || oldest.require === undefined)) return [];
       const requireMode = everyone ? '' : (oldest.require ?? '');
-      const wifi = joins.filter((m) => m.prefix !== 'NOHT').map((m) => m.wifi.replace('Wi-Fi ', ''));
-      const older = joins.some((m) => m.prefix === 'NOHT') ? ' and older' : '';
+      const wifi = joins.filter((m) => m.prefix !== 'NOHT').map((m) => m.wifi.replace(tr('Wi-Fi') + ' ', ''));
+      const older = joins.some((m) => m.prefix === 'NOHT') ? ' ' + tr('and older') : '';
       return [
         {
           value: `${top.prefix}:${requireMode}`,
           prefix: top.prefix,
           requireMode,
-          label: `${joins.length === 1 ? `${name(top)} only` : joins.map(name).join(' / ')} (Wi-Fi ${wifi.join(', ')}${older})`,
+          label: tr(
+            '{0} (Wi-Fi {1}{2})',
+            joins.length === 1 ? tr('{0} only', name(top)) : joins.map(name).join(' / '),
+            wifi.join(', '),
+            older,
+          ),
           hint: everyone
-            ? 'Devices use the newest supported mode they have in common with the router.'
+            ? tr('Devices use the newest supported mode they have in common with the router.')
             : joins.length === 1
-              ? `Only ${top.wifi} (802.11${top.name.toLowerCase()}) devices can join.`
-              : `Devices older than ${oldest.wifi} (802.11${oldest.name.toLowerCase()}) can’t join.`,
+              ? tr('Only {0} (802.11{1}) devices can join.', top.wifi, top.name.toLowerCase())
+              : tr('Devices older than {0} (802.11{1}) can’t join.', oldest.wifi, oldest.name.toLowerCase()),
         },
       ];
     });
@@ -417,13 +439,16 @@ export function radarCheckSeconds(f: RadioForm, o: Pick<RadioOptions, 'dfs' | 'c
 
 /** "about a minute", "about 10 minutes": how long a radar check keeps 5 GHz off */
 export function radarWait(seconds: number): string {
-  return seconds <= 60 ? 'about a minute' : `about ${String(Math.ceil(seconds / 60))} minutes`;
+  return seconds <= 60 ? tr('about a minute') : tr('about {0} minutes', String(Math.ceil(seconds / 60)));
 }
 
 /** What the save's result says when a radar check follows (0: nothing). */
 export function radarNote(seconds: number): string | undefined {
   if (seconds <= 0) return undefined;
-  return `The 5 GHz network will pause for ${radarWait(seconds)} while the router checks for radar. Devices can reconnect after the check.`;
+  return tr(
+    'The 5 GHz network will pause for {0} while the router checks for radar. Devices can reconnect after the check.',
+    radarWait(seconds),
+  );
 }
 
 /** The Multi-Link network's place among the bands in the warnings beside Save (see mloImpacts). */
@@ -446,14 +471,14 @@ type DriverErrors = Partial<Record<AirtimeBandKey, string>>;
 export function validateNetwork(f: RadioForm): NetworkErrors {
   const errors: NetworkErrors = {};
   const bytes = new TextEncoder().encode(f.ssid).length;
-  if (f.enabled && f.iface !== undefined && (bytes < 1 || bytes > 32)) errors.ssid = 'Enter a network name of 1 to 32 bytes.';
+  if (f.enabled && f.iface !== undefined && (bytes < 1 || bytes > 32)) errors.ssid = tr('Enter a network name of 1 to 32 bytes.');
   if (f.enabled && f.iface !== undefined && f.band === '6g' && !sixGhzSecurity(f.encryption, f.cipher))
-    errors.security = SIX_GHZ_ERROR;
+    errors.security = tr(SIX_GHZ_ERROR);
   const keyBad = f.iface === undefined || !f.enabled ? undefined : keyError(f.encryption, f.key);
   if (keyBad !== undefined) errors.key = keyBad;
   const bssid = (f.customBssid ?? '').trim();
   if (f.iface !== undefined && !f.randomBssid && bssid !== '' && !isValidUnicastMac(bssid)) {
-    errors.customBssid = 'Enter a valid unicast MAC address like 02:11:22:33:44:55, or leave blank.';
+    errors.customBssid = tr('Enter a valid unicast MAC address like 02:11:22:33:44:55, or leave blank.');
   }
   return errors;
 }
@@ -715,7 +740,7 @@ export function driverImpacts(
 }
 
 function list(items: readonly string[]): string {
-  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${String(items.at(-1))}`;
+  return items.length <= 1 ? (items[0] ?? '') : tr('{0} and {1}', items.slice(0, -1).join(', '), String(items.at(-1)));
 }
 
 /**
@@ -736,32 +761,41 @@ export function impactLines(impacts: readonly Impact[], allOff = false): string[
     if (first === undefined) continue;
     const bands = list(group.map((g) => bandLabel(g.band)));
     const one = group.length === 1;
-    const disconnect = `Devices on ${bands} will disconnect, including this device if it uses ${one ? 'that network' : 'one of these networks'}.`;
+    const disconnect = tr(
+      'Devices on {0} will disconnect, including this device if it uses {1}.',
+      bands,
+      one ? tr('that network') : tr('one of these networks'),
+    );
     // only the bands on radar channels wait for a radar check
     const waiting = group.filter((g) => g.radarS > 0);
     const radar =
       waiting.length === 0
         ? ''
-        : ` The radar check on ${list(waiting.map((g) => bandLabel(g.band)))} takes ${radarWait(Math.max(...waiting.map((g) => g.radarS)))}.`;
+        : ' ' +
+          tr(
+            'The radar check on {0} takes {1}.',
+            list(waiting.map((g) => bandLabel(g.band))),
+            radarWait(Math.max(...waiting.map((g) => g.radarS))),
+          );
     switch (first.kind) {
       case 'off':
         lines.push(
           allOff
-            ? 'All Wi-Fi networks will turn off. Connect by Ethernet to keep access to the router.'
-            : `${bands} will turn off. ${disconnect}`,
+            ? tr('All Wi-Fi networks will turn off. Connect by Ethernet to keep access to the router.')
+            : tr('{0} will turn off. {1}', bands, disconnect),
         );
         break;
       case 'rejoin': {
         const what = first.changed.filter((c) => c !== 'security');
         lines.push(
           what.length > 0
-            ? `${disconnect} Reconnect with the new ${what.join(' and ')}.${radar}`
-            : `${disconnect} Some devices may need to rejoin after the security change.${radar}`,
+            ? tr('{0} Reconnect with the new {1}.{2}', disconnect, what.join(' ' + tr('and') + ' '), radar)
+            : tr('{0} Some devices may need to rejoin after the security change.{1}', disconnect, radar),
         );
         break;
       }
       case 'restart':
-        lines.push(`${disconnect} They should reconnect automatically after the radio restarts.${radar}`);
+        lines.push(tr('{0} They should reconnect automatically after the radio restarts.{1}', disconnect, radar));
         break;
     }
   }

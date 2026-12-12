@@ -1,6 +1,7 @@
 // The Wi-Fi devices, busiest first: what each is downloading and uploading
 // now, its signal, its link speeds and how long it's been connected. A table
 // on a wide card, a list of cards on a narrow one, with the same figures.
+import { tr, trNodes } from '@/lib/i18n';
 import { MonitorSmartphoneIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { SignalBars, SNR_HINT } from '@/components/charts/signal-bars';
@@ -23,15 +24,15 @@ const label = (c: Client): string => deviceLabel(c.name);
 function whereTheNameIsFrom(c: Client): string {
   switch (c.nameFrom) {
     case 'you':
-      return 'You named it on All devices.';
+      return tr('You named it on All devices.');
     case 'device':
-      return 'It sent this name when it asked for an address.';
+      return tr('It sent this name when it asked for an address.');
     case 'router':
-      return 'The router knows it by this name.';
+      return tr('The router knows it by this name.');
     case undefined:
       return c.privateMac
-        ? 'This device uses a private address and did not report a name. You can give it a name under All devices.'
-        : 'It sent no name. You can name it on All devices.';
+        ? tr('This device uses a private address and did not report a name. You can give it a name under All devices.')
+        : tr('It sent no name. You can name it on All devices.');
   }
 }
 
@@ -45,24 +46,24 @@ function Details({ c }: { c: Client }): ReactElement {
         <dt className="opacity-70">MAC</dt>
         <dd>
           <span className="font-mono">{c.mac}</span>
-          {c.privateMac && <span className="opacity-70"> · private</span>}
+          {c.privateMac && <span className="opacity-70"> {tr('· private')}</span>}
         </dd>
         {c.generation !== undefined && c.generation > 0 && (
           <>
-            <dt className="opacity-70">Wi-Fi</dt>
-            <dd>Wi-Fi {String(c.generation)}</dd>
+            <dt className="opacity-70">{tr('Wi-Fi')}</dt>
+            <dd>{trNodes('Wi-Fi {0}', String(c.generation))}</dd>
           </>
         )}
         {c.ssid !== undefined && (
           <>
-            <dt className="opacity-70">Network</dt>
+            <dt className="opacity-70">{tr('Network')}</dt>
             <dd>{c.ssid}</dd>
           </>
         )}
         {c.reservedIp !== undefined && (
           <>
-            <dt className="opacity-70">Address</dt>
-            <dd>Reserved: always gets {c.reservedIp}</dd>
+            <dt className="opacity-70">{tr('Address')}</dt>
+            <dd>{trNodes('Reserved: always gets {0}', c.reservedIp)}</dd>
           </>
         )}
         {c.ipv6.length > 0 && (
@@ -77,10 +78,8 @@ function Details({ c }: { c: Client }): ReactElement {
         )}
         {c.txBytes !== undefined && c.rxBytes !== undefined && (
           <>
-            <dt className="opacity-70">Since joining</dt>
-            <dd className="tabular">
-              {formatBytes(c.txBytes)} down · {formatBytes(c.rxBytes)} up
-            </dd>
+            <dt className="opacity-70">{tr('Since joining')}</dt>
+            <dd className="tabular">{trNodes('{0} down · {1} up', formatBytes(c.txBytes), formatBytes(c.rxBytes))}</dd>
           </>
         )}
       </dl>
@@ -94,7 +93,7 @@ function Name({ c }: { c: Client }): ReactElement {
     <div className="flex min-w-0 items-center gap-3">
       <Tooltip>
         <TooltipTrigger
-          aria-label={`About ${label(c)}`}
+          aria-label={tr('About {0}', label(c))}
           className="flex size-8 shrink-0 cursor-default items-center justify-center rounded-full bg-secondary"
         >
           {/* the kind of device isn't known: a neutral one, not a phone for everything */}
@@ -117,7 +116,7 @@ function Name({ c }: { c: Client }): ReactElement {
           <Details c={c} />
         </Tooltip>
         <div className="truncate text-xs text-muted-foreground tabular">
-          {c.band ?? 'Wi-Fi'} · {c.ip ?? c.mac}
+          {c.band ?? tr('Wi-Fi')} · {c.ip ?? c.mac}
         </div>
       </div>
     </div>
@@ -150,7 +149,7 @@ function Signal({ c }: { c: Client }): ReactElement {
       <span className="flex flex-col text-xs leading-tight whitespace-nowrap">
         <span>{c.signal === undefined ? '—' : `${String(c.signal)} dBm`}</span>
         {c.snr !== undefined && (
-          <span className="cursor-help text-muted-foreground" title={SNR_HINT}>
+          <span className="cursor-help text-muted-foreground" title={tr(SNR_HINT)}>
             SNR {String(c.snr)} dB
           </span>
         )}
@@ -178,8 +177,8 @@ function Link({ c, stacked = false }: { c: Client; stacked?: boolean }): ReactEl
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        <div>To device: {c.txDescription ?? 'unknown'}</div>
-        <div>From device: {c.rxDescription ?? 'unknown'}</div>
+        <div>{trNodes('To device: {0}', c.txDescription ?? tr('unknown'))}</div>
+        <div>{trNodes('From device: {0}', c.rxDescription ?? tr('unknown'))}</div>
       </TooltipContent>
     </Tooltip>
   );
@@ -189,13 +188,13 @@ const connected = (c: Client): string => (c.connectedSeconds === undefined ? '�
 
 /** "1 device on Wi-Fi now", "9 devices on Wi-Fi now". */
 function onWifi(count: number): string {
-  return `${formatNumber(count)} ${count === 1 ? 'device' : 'devices'} on Wi-Fi now`;
+  return tr('{0} {1} on Wi-Fi now', formatNumber(count), count === 1 ? tr('device') : tr('devices'));
 }
 
 /** Devices per band, in band order. */
 function perBand(clients: Dashboard['clients']): [string, number][] {
   const bands = new Map<string, number>();
-  for (const c of clients) bands.set(c.band ?? 'Other', (bands.get(c.band ?? 'Other') ?? 0) + 1);
+  for (const c of clients) bands.set(c.band ?? tr('Other'), (bands.get(c.band ?? tr('Other')) ?? 0) + 1);
   return [...bands].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
@@ -207,12 +206,12 @@ export function ClientsCard({ d, rows }: { d: Dashboard; rows: 1 | 2 }): ReactEl
   const list = useFit<HTMLDivElement>();
   return (
     <Widget
-      status={count === 0 ? undefined : 'Busiest first'}
-      aside={<WidgetLink href={href('clients')}>All devices</WidgetLink>}
+      status={count === 0 ? undefined : tr('Busiest first')}
+      aside={<WidgetLink href={href('clients')}>{tr('All devices')}</WidgetLink>}
     >
       {count === 0 ? (
-        <OffNote action={<WidgetLink href={href('wifi')}>Wi-Fi settings</WidgetLink>}>
-          No devices are connected to the Wi-Fi right now.
+        <OffNote action={<WidgetLink href={href('wifi')}>{tr('Wi-Fi settings')}</WidgetLink>}>
+          {tr('No devices are connected to the Wi-Fi right now.')}
         </OffNote>
       ) : (
         <>
@@ -224,21 +223,21 @@ export function ClientsCard({ d, rows }: { d: Dashboard; rows: 1 | 2 }): ReactEl
                 <thead>
                   <tr className="border-y bg-muted/50 text-left text-xs text-muted-foreground">
                     <th scope="col" className="h-9 w-full py-0 pr-3 pl-5 font-medium">
-                      Device
+                      {tr('Device')}
                     </th>
                     <th scope="col" className="px-3 font-medium whitespace-nowrap">
-                      Now
+                      {tr('Now')}
                     </th>
                     <th scope="col" className="px-3 font-medium whitespace-nowrap">
                       Signal
                     </th>
                     <th scope="col" className="px-3 font-medium whitespace-nowrap">
-                      <span title="The link speeds the radios negotiated, to the device and from it">
-                        Link <Way dir="down" /> / <Way dir="up" />
+                      <span title={tr('The link speeds the radios negotiated, to the device and from it')}>
+                        {tr('Link')} <Way dir="down" /> / <Way dir="up" />
                       </span>
                     </th>
                     <th scope="col" className="py-0 pr-5 pl-3 text-right font-medium whitespace-nowrap">
-                      Connected
+                      {tr('Connected')}
                     </th>
                   </tr>
                 </thead>
@@ -279,13 +278,13 @@ export function ClientsCard({ d, rows }: { d: Dashboard; rows: 1 | 2 }): ReactEl
                       </dd>
                     </div>
                     <div className="flex min-w-0 flex-col gap-0.5">
-                      <dt className="text-xs text-muted-foreground">Link</dt>
+                      <dt className="text-xs text-muted-foreground">{tr('Link')}</dt>
                       <dd className="leading-tight">
                         <Link c={c} stacked />
                       </dd>
                     </div>
                     <div className="flex min-w-0 flex-col gap-0.5">
-                      <dt className="text-xs text-muted-foreground">Connected</dt>
+                      <dt className="text-xs text-muted-foreground">{tr('Connected')}</dt>
                       <dd className="text-xs tabular">{connected(c)}</dd>
                     </div>
                   </dl>

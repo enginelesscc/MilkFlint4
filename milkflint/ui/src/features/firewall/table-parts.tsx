@@ -1,6 +1,7 @@
 // What the Firewall and Port forwards pages' tables share (rules, port
 // forwards, zones, NAT): the grouped table frame, its group headers, the
 // small cells, and the on/off switch each row has.
+import { tr } from '@/lib/i18n';
 import { ArrowRightIcon, type LucideIcon, RouterIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +14,7 @@ import type { FeatureId } from '../ids';
 export function RouterPill(): ReactElement {
   return (
     <span className="rounded inline-flex items-center gap-1 border border-primary/30 bg-primary-subtle px-1.5 py-px text-xs text-primary-subtle-foreground">
-      <RouterIcon className="size-3" /> router
+      <RouterIcon className="size-3" /> {tr('router')}
     </span>
   );
 }
@@ -59,7 +60,7 @@ export function VerdictBadge({ verdict, off = false }: { verdict: string; off?: 
 export function OffBadge(): ReactElement {
   return (
     <Badge variant="outline" className="h-5 px-2 font-normal">
-      Off
+      {tr('Off')}
     </Badge>
   );
 }
@@ -75,7 +76,7 @@ export function OriginMark({
 }): ReactElement {
   if (origin === 'openwrt') {
     return (
-      <Badge variant="secondary" className="h-5 px-2 font-normal" title="One of OpenWrt’s standard rules">
+      <Badge variant="secondary" className="h-5 px-2 font-normal" title={tr('One of OpenWrt’s standard rules')}>
         OpenWrt
       </Badge>
     );
@@ -84,7 +85,7 @@ export function OriginMark({
     <a
       href={to ?? href(origin.page)}
       className="inline-flex h-5 items-center rounded-full bg-primary-subtle px-2 text-xs whitespace-nowrap text-primary-subtle-foreground underline-offset-4 hover:underline"
-      title={`Made by the ${origin.title} page`}
+      title={tr('Made by the {0} page', origin.title)}
     >
       {origin.title}
     </a>
@@ -96,7 +97,7 @@ export function Path({ from, to }: { from: ReactNode; to: ReactNode }): ReactEle
   return (
     <>
       <span className="font-medium">{from}</span>
-      <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" aria-label="to" />
+      <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" aria-label={tr('to')} />
       <span className="font-medium">{to}</span>
     </>
   );
@@ -193,7 +194,7 @@ export function OnSwitch({
   disabled: boolean;
   onToggle: () => void;
 }): ReactElement {
-  return <Switch checked={on} aria-label={`${name} on`} disabled={disabled} onCheckedChange={onToggle} />;
+  return <Switch checked={on} aria-label={tr('{0} on', name)} disabled={disabled} onCheckedChange={onToggle} />;
 }
 
 /** A row's icon action (edit, delete). */

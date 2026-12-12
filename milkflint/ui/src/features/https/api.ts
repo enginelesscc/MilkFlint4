@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { getConfig } from '@/lib/api/uci';
 import { call } from '@/lib/ubus';
@@ -46,5 +47,5 @@ export async function renewCertificate(): Promise<void> {
     {},
     z.object({ renewing: z.boolean().optional(), error: z.string().optional() }),
   );
-  if (r.error !== undefined) throw new Error(`The router couldn’t: ${r.error}.`);
+  if (r.error !== undefined) throw new Error(tr('The router couldn’t: {0}.', r.error));
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { CardHeading } from '@/components/card-heading';
 import { Field } from '@/components/field';
@@ -12,20 +13,38 @@ const rows: { key: Diagnostic; option: string; label: string; text: string }[] =
   {
     key: 'counters',
     option: 'debug_counters',
-    label: 'Debug counters',
-    text: 'Record CPU load, queue statistics and packet counts at the selected interval. The debug log also includes memory use and service restarts once a minute.',
+    get label(): string {
+      return tr('Debug counters');
+    },
+    get text(): string {
+      return tr(
+        'Record CPU load, queue statistics and packet counts at the selected interval. The debug log also includes memory use and service restarts once a minute.',
+      );
+    },
   },
   {
     key: 'snapshot',
     option: 'debug_snapshot',
-    label: 'Snapshot on connection loss',
-    text: 'Capture queue statistics, CPU activity and recent kernel messages when the internet or DNS becomes unreachable, or when Wi-Fi stops transmitting to a device. Limited to one snapshot per minute.',
+    get label(): string {
+      return tr('Snapshot on connection loss');
+    },
+    get text(): string {
+      return tr(
+        'Capture queue statistics, CPU activity and recent kernel messages when the internet or DNS becomes unreachable, or when Wi-Fi stops transmitting to a device. Limited to one snapshot per minute.',
+      );
+    },
   },
   {
     key: 'kfence',
     option: 'kfence',
-    label: 'Memory error checker (KFENCE)',
-    text: 'Check a sample of kernel memory allocations for errors. Reports appear under Crashes. You can turn this off without restarting the router.',
+    get label(): string {
+      return tr('Memory error checker (KFENCE)');
+    },
+    get text(): string {
+      return tr(
+        'Check a sample of kernel memory allocations for errors. Reports appear under Crashes. You can turn this off without restarting the router.',
+      );
+    },
   },
 ];
 
@@ -42,8 +61,10 @@ export function DiagnosticsCard({
   return (
     <Card id="diagnostics" className="scroll-mt-6">
       <CardHeading
-        title="Diagnostics"
-        description="Use these tools to investigate connection drops and crashes. Turn them off when you finish to reduce CPU and storage use."
+        title={tr('Diagnostics')}
+        description={tr(
+          'Use these tools to investigate connection drops and crashes. Turn them off when you finish to reduce CPU and storage use.',
+        )}
       />
       <CardContent className="grid divide-y lg:grid-cols-3 lg:gap-x-8 lg:divide-y-0">
         {available.map((r) => (

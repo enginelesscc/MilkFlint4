@@ -2,6 +2,7 @@
 // header's actions, the state in words beside the switch, and what a save
 // will do while it differs from what's saved. (Smart Queue and Network
 // quality use it; a candidate for the shared kit.)
+import { tr } from '@/lib/i18n';
 import { type ReactElement, useId } from 'react';
 import { Switch } from '@/components/ui/switch';
 
@@ -21,7 +22,8 @@ export function PowerSwitch({
   onChange: (on: boolean) => void;
 }): ReactElement {
   const id = useId();
-  const state = saved === undefined || on === saved ? (on ? 'On' : 'Off') : on ? 'On when saved' : 'Off when saved';
+  const state =
+    saved === undefined || on === saved ? (on ? tr('On') : tr('Off')) : on ? tr('On when saved') : tr('Off when saved');
   return (
     <div className="flex h-9 items-center gap-2.5 rounded-md border bg-card px-3 shadow-xs">
       <span id={`${id}-state`} className="text-sm font-medium" aria-live="polite">
@@ -31,7 +33,7 @@ export function PowerSwitch({
         checked={on}
         disabled={disabled}
         onCheckedChange={onChange}
-        aria-label={`${name} on`}
+        aria-label={tr('{0} on', name)}
         aria-describedby={`${id}-state`}
       />
     </div>

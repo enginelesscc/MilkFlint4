@@ -2,6 +2,7 @@
 // radio. OpenWrt turns on every kind the radio supports (wifi-scripts'
 // defaults); each band's More settings on Networks & radios have switches for
 // beamforming and MU-MIMO, which some Wi-Fi cards handle badly.
+import { tr, trNodes } from '@/lib/i18n';
 import { CheckIcon, MinusIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -43,7 +44,7 @@ function Item({ on, children }: { on: boolean; children: string }): ReactElement
     <li className={cn('flex items-center gap-2 text-sm', !on && 'text-muted-foreground')}>
       {on ? <CheckIcon className="size-4 shrink-0 text-success" /> : <MinusIcon className="size-4 shrink-0" />}
       {children}
-      {!on && <span className="sr-only">(off)</span>}
+      {!on && <span className="sr-only">{tr('(off)')}</span>}
     </li>
   );
 }
@@ -65,11 +66,14 @@ function Generation({
     <div className="flex flex-col gap-1.5">
       <span className="text-xs font-medium text-muted-foreground">{title}</span>
       <ul className="flex flex-col gap-1">
-        <Item
-          on={su}
-        >{`Single-user beamforming${su && typeof antennas === 'number' ? `, with up to ${String(antennas)} antennas` : ''}`}</Item>
-        <Item on={mu}>Multi-user beamforming (MU-MIMO)</Item>
-        <Item on={receives}>Receives beamformed signals</Item>
+        <Item on={su}>
+          {tr(
+            'Single-user beamforming{0}',
+            su && typeof antennas === 'number' ? tr(', with up to {0} antennas', String(antennas)) : '',
+          )}
+        </Item>
+        <Item on={mu}>{tr('Multi-user beamforming (MU-MIMO)')}</Item>
+        <Item on={receives}>{tr('Receives beamformed signals')}</Item>
       </ul>
     </div>
   );
@@ -83,14 +87,17 @@ export function BeamformingCard({ className }: { className?: string }): ReactEle
     <Card className={className}>
       <CardHeading
         title="Beamforming"
-        description="Beamforming directs the Wi-Fi signal toward connected devices. Each band lists the features currently in use."
+        description={tr(
+          'Beamforming directs the Wi-Fi signal toward connected devices. Each band lists the features currently in use.',
+        )}
         status={
           <>
-            Change beamforming settings in{' '}
-            <a href={href('wifi')} className="font-medium link">
-              Networks &amp; radios
-            </a>
-            .
+            {trNodes(
+              'Change beamforming settings in {0}.',
+              <a href={href('wifi')} className="font-medium link">
+                {tr('Networks & radios')}
+              </a>,
+            )}
           </>
         }
       />
@@ -102,11 +109,11 @@ export function BeamformingCard({ className }: { className?: string }): ReactEle
               <div key={b.radio} className="flex min-w-0 flex-col gap-3">
                 <h3 className="border-b pb-2 text-sm font-semibold">{bandLabel(b.band)}</h3>
                 {bf === undefined ? (
-                  <p className="text-sm text-muted-foreground">Beamforming status is unavailable.</p>
+                  <p className="text-sm text-muted-foreground">{tr('Beamforming status is unavailable.')}</p>
                 ) : !bf.running ? (
-                  <p className="text-sm text-muted-foreground">This network is off.</p>
+                  <p className="text-sm text-muted-foreground">{tr('This network is off.')}</p>
                 ) : bf.he === null && bf.vht === null && bf.eht === null ? (
-                  <p className="text-sm text-muted-foreground">The current Wi-Fi mode does not support beamforming.</p>
+                  <p className="text-sm text-muted-foreground">{tr('The current Wi-Fi mode does not support beamforming.')}</p>
                 ) : (
                   <>
                     {bf.eht !== null && (

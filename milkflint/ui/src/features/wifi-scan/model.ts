@@ -2,6 +2,7 @@
 // a scan: whether anyone shares its channels, the loudest that does, and
 // whether a clearly quieter place exists at its width. Pure, so it's tested
 // (tests/wifi-scan-model.test.ts).
+import { tr } from '@/lib/i18n';
 import type { RegRule } from '@/lib/api/wireless';
 import type { ScannedNetwork, ScanState } from './api';
 import { bandChannels, type BandId, channelMhz, emptyNarrower, overlapMhz, quietest, spanOf } from './spectrum';
@@ -77,8 +78,8 @@ export function blockLabel(channels: readonly number[]): string {
 /** "Quietest 160 MHz block: 100–128": for this router's width (2.4 GHz and 20 MHz: a channel). */
 export function quietestLabel(band: BandId, width: number, channels: readonly number[]): string {
   return band === '2g' || width <= 20
-    ? `Quietest channel: ${blockLabel(channels)}`
-    : `Quietest ${String(width)} MHz block: ${blockLabel(channels)}`;
+    ? tr('Quietest channel: {0}', blockLabel(channels))
+    : tr('Quietest {0} MHz block: {1}', String(width), blockLabel(channels));
 }
 
 /** Results older than this are shown fainter, with a nudge to scan again: networks come and go. */
@@ -86,21 +87,21 @@ export const STALE_AFTER_S = 5 * 60;
 
 /** "5 minutes", "2 hours", "3 days". */
 export function howLong(seconds: number): string {
-  const [n, unit] =
+  const [n, unit]: [number, 'minute' | 'hour' | 'day'] =
     seconds < 3600
       ? [Math.floor(seconds / 60), 'minute']
       : seconds < 86400
         ? [Math.floor(seconds / 3600), 'hour']
         : [Math.floor(seconds / 86400), 'day'];
-  return `${String(n)} ${unit}${n === 1 ? '' : 's'}`;
+  return `${String(n)} ${tr(n === 1 ? unit : `${unit}s`)}`;
 }
 
 /** Whole minutes, hours or days, as the scan's age is said. */
 export function ago(seconds: number): string {
-  if (seconds < 60) return 'just now';
-  if (seconds < 3600) return `${String(Math.floor(seconds / 60))} min ago`;
-  if (seconds < 86400) return `${String(Math.floor(seconds / 3600))} h ago`;
-  return `${String(Math.floor(seconds / 86400))} d ago`;
+  if (seconds < 60) return tr('just now');
+  if (seconds < 3600) return tr('{0} min ago', String(Math.floor(seconds / 60)));
+  if (seconds < 86400) return tr('{0} h ago', String(Math.floor(seconds / 3600)));
+  return tr('{0} d ago', String(Math.floor(seconds / 86400)));
 }
 
 /**
@@ -159,8 +160,8 @@ export function bandAnswer(
     span === undefined || radio.channel === undefined
       ? undefined
       : radio.band === '2g' || mine.length <= 1
-        ? `channel ${radio.band === '2g' ? String(radio.channel) : blockLabel(mine)}`
-        : `channels ${blockLabel(mine)}`;
+        ? tr('channel {0}', radio.band === '2g' ? String(radio.channel) : blockLabel(mine))
+        : tr('channels {0}', blockLabel(mine));
   const empty = { where, sharing: 0, loudest: undefined, heard: 0, best: undefined, move: undefined, free: undefined };
   if (span === undefined) return { state: 'off', ...empty };
   if (!scanned) return { state: 'unscanned', ...empty };

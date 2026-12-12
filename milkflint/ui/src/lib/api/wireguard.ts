@@ -1,6 +1,7 @@
 // WireGuard for the VPN pages: keys and live state from the router
 // (milkflint.vpn, source/feed/milkflint-ui/files/features/vpn/), and the
 // .conf format (wg-quick's) that the phone apps and VPN providers use.
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { HANDSHAKE_STALE_SECONDS, isHandshakeFresh } from '@/features/vpn-client/handshake';
 import { call, exec, UbusError, UbusStatus } from '@/lib/ubus';
@@ -77,7 +78,7 @@ export async function newKeys(): Promise<Keys> {
     }),
   );
   if (res.private_key === undefined || res.public_key === undefined || res.preshared_key === undefined) {
-    throw new Error(`The router couldn’t make WireGuard keys (${res.error ?? 'no answer'}).`);
+    throw new Error(tr('The router couldn’t make WireGuard keys ({0}).', res.error ?? tr('no answer')));
   }
   return { privateKey: res.private_key, publicKey: res.public_key, presharedKey: res.preshared_key };
 }
@@ -204,12 +205,12 @@ export function parseConf(text: string): WgConf | { error: string } {
       else if (key === 'persistentkeepalive') conf.peer.keepalive = value;
     }
   }
-  if (!isKey(conf.privateKey)) return { error: 'It has no [Interface] with a PrivateKey.' };
-  if (peers === 0 || !isKey(conf.peer.publicKey)) return { error: 'It has no [Peer] with a PublicKey.' };
-  if (conf.peer.endpointHost === '') return { error: 'Its [Peer] has no Endpoint: the server this router connects to.' };
-  if (conf.addresses.length === 0) return { error: 'Its [Interface] has no Address.' };
+  if (!isKey(conf.privateKey)) return { error: tr('It has no [Interface] with a PrivateKey.') };
+  if (peers === 0 || !isKey(conf.peer.publicKey)) return { error: tr('It has no [Peer] with a PublicKey.') };
+  if (conf.peer.endpointHost === '') return { error: tr('Its [Peer] has no Endpoint: the server this router connects to.') };
+  if (conf.addresses.length === 0) return { error: tr('Its [Interface] has no Address.') };
   if (conf.peer.presharedKey !== '' && !isKey(conf.peer.presharedKey))
-    return { error: 'Its PresharedKey isn’t a WireGuard key.' };
+    return { error: tr('Its PresharedKey isn’t a WireGuard key.') };
   return conf;
 }
 

@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { CornerDownLeftIcon, SearchIcon } from 'lucide-react';
 import { type ReactElement, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { inputClass } from '@/components/ui/input';
@@ -75,11 +76,11 @@ export function PageSearch({
         ref={input}
         type="search"
         role="combobox"
-        aria-label="Find a page"
+        aria-label={tr('Find a page')}
         aria-expanded={open}
         aria-controls={list}
         aria-activedescendant={open && results[active] !== undefined ? `${list}-${String(active)}` : undefined}
-        placeholder="Find a page"
+        placeholder={tr('Find a page')}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -111,16 +112,18 @@ export function PageSearch({
         )}
       />
       <kbd className="rounded pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 border border-sidebar-border px-1.5 font-sans text-xs text-sidebar-muted-foreground">
-        {isMac ? '⌘K' : 'Ctrl K'}
+        {isMac ? '⌘K' : tr('Ctrl K')}
       </kbd>
       {open && (
         <div
           id={list}
           role="listbox"
-          aria-label="Pages"
+          aria-label={tr('Pages')}
           className="absolute inset-x-0 top-full z-50 mt-1 max-h-80 animate-[mf-pop-in_var(--mf-duration-base)_var(--mf-ease-enter)] overflow-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg"
         >
-          {results.length === 0 && <p className="px-2.5 py-2 text-sm text-muted-foreground">No page matches “{query.trim()}”</p>}
+          {results.length === 0 && (
+            <p className="px-2.5 py-2 text-sm text-muted-foreground">{trNodes('No page matches “{0}”', query.trim())}</p>
+          )}
           {results.map((r, i) => (
             <div
               key={r.href}

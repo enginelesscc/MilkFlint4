@@ -3,6 +3,7 @@
 // AdGuard Home does the filtering, set in its own web interface; MilkFlint
 // turns it on and off and keeps the DNS chain around it (the router's
 // adguardhome feature).
+import { tr } from '@/lib/i18n';
 import { intToIp, ipToInt } from '@/lib/api/network';
 import { compareVersions } from '@/lib/apk-version';
 import type { AdGuardStatus, Network, Setting, State, UpdateInfo } from './api';
@@ -21,14 +22,14 @@ export interface Credentials {
 
 export function validateCredentials(c: Credentials): Partial<Record<keyof Credentials, string>> {
   const e: Partial<Record<keyof Credentials, string>> = {};
-  if (!USER.test(c.user)) e.user = 'Letters, digits and . _ @ -, up to 64.';
-  else if (c.user === API_USER) e.user = 'That one is MilkFlint’s own: choose another.';
+  if (!USER.test(c.user)) e.user = tr('Letters, digits and . _ @ -, up to 64.');
+  else if (c.user === API_USER) e.user = tr('That one is MilkFlint’s own: choose another.');
   // bcrypt uses 72 bytes of a password; golang's refuses longer ones
   const bytes = new TextEncoder().encode(c.password).length;
-  if (c.password.length < 8) e.password = 'At least 8 characters.';
-  else if (bytes > 72) e.password = 'At most 72 bytes (fewer characters with accents or emoji).';
-  else if (/[\r\n]/.test(c.password)) e.password = 'On one line.';
-  if (c.again !== c.password) e.again = 'The two don’t match.';
+  if (c.password.length < 8) e.password = tr('At least 8 characters.');
+  else if (bytes > 72) e.password = tr('At most 72 bytes (fewer characters with accents or emoji).');
+  else if (/[\r\n]/.test(c.password)) e.password = tr('On one line.');
+  if (c.again !== c.password) e.again = tr('The two don’t match.');
   return e;
 }
 
@@ -38,40 +39,56 @@ export type Tone = 'success' | 'warning' | 'muted' | 'info';
 export function describeState(s: AdGuardStatus): { tone: Tone; label: string; text: string } {
   const state: State = s.enabled === true ? (s.state ?? 'starting') : 'off';
   if (s.mode === 'ap')
-    return { tone: 'muted', label: 'Not used', text: 'In access point mode the main router answers your devices’ DNS lookups.' };
+    return {
+      tone: 'muted',
+      label: tr('Not used'),
+      text: tr('In access point mode the main router answers your devices’ DNS lookups.'),
+    };
   switch (state) {
     case 'active':
       return {
         tone: 'success',
-        label: 'Filtering',
-        text: 'Your devices’ lookups go through AdGuard Home, then to the DNS page’s servers.',
+        label: tr('Filtering'),
+        text: tr('Your devices’ lookups go through AdGuard Home, then to the DNS page’s servers.'),
       };
     case 'starting':
       return {
         tone: 'info',
-        label: 'Starting',
-        text: 'It’s loading its lists. Until it answers, the router answers your devices’ lookups itself, unfiltered.',
+        label: tr('Starting'),
+        text: tr('It’s loading its lists. Until it answers, the router answers your devices’ lookups itself, unfiltered.'),
       };
     case 'fallback':
       return {
         tone: 'warning',
-        label: s.reason === 'stopped' ? 'Stopped' : 'Not answering',
+        label: s.reason === 'stopped' ? tr('Stopped') : tr('Not answering'),
         text:
           s.reason === 'stopped'
-            ? 'AdGuard Home stopped. Your devices still get answers, unfiltered, from the router itself; it’s started again every few minutes.'
-            : 'AdGuard Home isn’t answering. Your devices still get answers, unfiltered, from the router itself, until it does again.',
+            ? tr(
+                'AdGuard Home stopped. Your devices still get answers, unfiltered, from the router itself; it’s started again every few minutes.',
+              )
+            : tr(
+                'AdGuard Home isn’t answering. Your devices still get answers, unfiltered, from the router itself, until it does again.',
+              ),
       };
     case 'blocking':
       return {
         tone: 'warning',
-        label: s.reason === 'stopped' ? 'Stopped' : 'Not answering',
+        label: s.reason === 'stopped' ? tr('Stopped') : tr('Not answering'),
         text:
           s.reason === 'stopped'
-            ? 'AdGuard Home stopped. Your devices’ lookups fail until it’s back, so nothing gets through unfiltered; it’s started again every 30 seconds.'
-            : 'AdGuard Home isn’t answering. Your devices’ lookups fail until it does again, so nothing gets through unfiltered.',
+            ? tr(
+                'AdGuard Home stopped. Your devices’ lookups fail until it’s back, so nothing gets through unfiltered; it’s started again every 30 seconds.',
+              )
+            : tr(
+                'AdGuard Home isn’t answering. Your devices’ lookups fail until it does again, so nothing gets through unfiltered.',
+              ),
       };
     case 'off':
-      return { tone: 'muted', label: 'Off', text: 'Your devices’ lookups go straight to the DNS page’s servers, unfiltered.' };
+      return {
+        tone: 'muted',
+        label: tr('Off'),
+        text: tr('Your devices’ lookups go straight to the DNS page’s servers, unfiltered.'),
+      };
   }
 }
 
@@ -142,7 +159,8 @@ export function networkRows(
   return [...(networks ?? [])]
     .sort((a, b) => (order(a) !== order(b) ? order(a) - order(b) : a.interface.localeCompare(b.interface)))
     .map((n) => ({
-      label: n.zone === 'lan' ? 'Home network' : n.zone === 'wg_in' ? 'Remote access' : (guestLabel(n.zone) ?? n.interface),
+      label:
+        n.zone === 'lan' ? tr('Home network') : n.zone === 'wg_in' ? tr('Remote access') : (guestLabel(n.zone) ?? n.interface),
       subnets: [...n.ipv4.map(networkOf), ...n.ipv6],
     }))
     .filter((r) => r.subnets.length > 0);
@@ -193,8 +211,8 @@ export function slotSeconds(unit: 'hours' | 'days' | undefined): number {
 
 /** Its window in words: "24 hours", "7 days". */
 export function windowText(slots: number, unit: 'hours' | 'days' | undefined): string {
-  const word = unit === 'days' ? 'day' : 'hour';
-  return `${String(slots)} ${word}${slots === 1 ? '' : 's'}`;
+  const word = unit === 'days' ? tr(slots === 1 ? 'day' : 'days') : tr(slots === 1 ? 'hour' : 'hours');
+  return `${String(slots)} ${word}`;
 }
 
 /**

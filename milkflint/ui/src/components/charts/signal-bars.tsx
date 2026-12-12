@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -40,7 +41,7 @@ export function SignalReading({
       <span className="text-xs whitespace-nowrap text-muted-foreground">
         {dbm === undefined ? empty : `${String(dbm)} dBm`}
         {dbm !== undefined && snr !== undefined && (
-          <span title={SNR_HINT} className="cursor-help">
+          <span title={tr(SNR_HINT)} className="cursor-help">
             {' · '}SNR {String(snr)} dB
           </span>
         )}

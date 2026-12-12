@@ -1,6 +1,7 @@
 // A band's card on Networks & radios, the whole band in one place: whether
 // it's on air and how it's doing now, its network (name, password, security,
 // the QR code to join it), then its radio (radio-card.tsx).
+import { tr, trNodes } from '@/lib/i18n';
 import { ArrowDownIcon, ArrowUpIcon, EyeIcon, EyeOffIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { SNR_HINT } from '@/components/charts/signal-bars';
@@ -32,12 +33,12 @@ function StatusBadge({ live }: { live: LiveBand | undefined }): ReactElement | n
     case 'online':
       return <Badge variant="success">Online</Badge>;
     case 'off':
-      return <Badge variant="outline">Off</Badge>;
+      return <Badge variant="outline">{tr('Off')}</Badge>;
     case 'failed':
-      return <Badge variant="destructive">Didn’t start</Badge>;
+      return <Badge variant="destructive">{tr('Didn’t start')}</Badge>;
     case 'checking':
     case 'starting':
-      return <Badge variant="warning">Starting…</Badge>;
+      return <Badge variant="warning">{tr('Starting…')}</Badge>;
   }
 }
 
@@ -54,7 +55,7 @@ function StatusLine({
   if (live === undefined)
     return (
       <span className="inline-block h-4 w-48 rounded-md bg-muted align-middle motion-safe:animate-pulse">
-        <span className="sr-only">Reading its state…</span>
+        <span className="sr-only">{tr('Reading its state…')}</span>
       </span>
     );
   switch (live.state) {
@@ -62,34 +63,37 @@ function StatusLine({
       return [channelLabel(live), modeLabel(live.htmode)].filter((x) => x !== undefined).join(' · ');
     case 'off':
       // its radio is on for the Multi-Link network's link: the band isn't off
-      if (!form.enabled && live.mlo !== undefined) return 'Its own network is off; the radio carries Multi-Link.';
-      return form.enabled ? 'This network will start when you save.' : 'This network is off.';
+      if (!form.enabled && live.mlo !== undefined) return tr('Its own network is off; the radio carries Multi-Link.');
+      return form.enabled ? tr('This network will start when you save.') : tr('This network is off.');
     case 'failed':
       return (
         <>
-          The network couldn’t start.{' '}
-          <a href={href('logs')} className="font-medium text-foreground underline underline-offset-2">
-            The system log
-          </a>{' '}
-          has more details. Filter for hostapd.
+          {trNodes(
+            'The network couldn’t start. {0} has more details. Filter for hostapd.',
+            <a href={href('logs')} className="font-medium text-foreground underline underline-offset-2">
+              {tr('The system log')}
+            </a>,
+          )}
         </>
       );
     case 'checking':
       return (
         <>
-          Choosing a channel or checking for radar. This may take a minute or longer.
-          {onShowRadar !== undefined && (
-            <>
-              {' '}
-              <button type="button" onClick={onShowRadar} className="cursor-pointer font-medium link">
-                Radar detection
-              </button>
-            </>
+          {trNodes(
+            'Choosing a channel or checking for radar. This may take a minute or longer.{0}',
+            onShowRadar !== undefined && (
+              <>
+                {' '}
+                <button type="button" onClick={onShowRadar} className="cursor-pointer font-medium link">
+                  {tr('Radar detection')}
+                </button>
+              </>
+            ),
           )}
         </>
       );
     case 'starting':
-      return 'Waiting for the radio.';
+      return tr('Waiting for the radio.');
   }
 }
 
@@ -136,7 +140,7 @@ function Way({ way, children, className }: { way: 'down' | 'up'; children: React
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
       <Icon className={cn('size-[1em] shrink-0', way === 'down' ? 'text-chart-2' : 'text-chart-1')} aria-hidden />
-      <span className="sr-only">{way === 'down' ? 'Down' : 'Up'}</span>
+      <span className="sr-only">{way === 'down' ? tr('Down') : tr('Up')}</span>
       {children}
     </span>
   );
@@ -167,15 +171,19 @@ function LiveStats({ b }: { b: LiveBand }): ReactElement {
             />
           </div>
           <figcaption className="flex justify-between text-xs text-muted-foreground">
-            <span>Download and upload over the last two minutes</span>
-            <span>Now</span>
+            <span>{tr('Download and upload over the last two minutes')}</span>
+            <span>{tr('Now')}</span>
           </figcaption>
         </figure>
       </div>
       <dl className="grid grid-cols-3 gap-x-4 gap-y-2.5">
-        <Stat label="Devices" value={b.clients} sub={b.guests === undefined ? undefined : `${String(b.guests)} on guest`} />
         <Stat
-          label="Weakest signal"
+          label={tr('Devices')}
+          value={b.clients}
+          sub={b.guests === undefined ? undefined : tr('{0} on guest', String(b.guests))}
+        />
+        <Stat
+          label={tr('Weakest signal')}
           value={weakest === undefined ? '—' : `${String(weakest.signal)} dBm`}
           sub={
             weakest === undefined
@@ -184,13 +192,13 @@ function LiveStats({ b }: { b: LiveBand }): ReactElement {
                   .filter((x) => x !== undefined)
                   .join(' · ')
           }
-          {...(weakest?.snr === undefined ? {} : { subTitle: SNR_HINT })}
+          {...(weakest?.snr === undefined ? {} : { subTitle: tr(SNR_HINT) })}
         />
-        <Stat label="Airtime used" value={b.airtime === undefined ? '—' : formatPercent(b.airtime)} />
-        <Stat label="Noise" value={b.noise === undefined ? '—' : `${String(b.noise)} dBm`} />
-        <Stat label="Transmit power" value={b.txpower === undefined ? '—' : `${String(b.txpower)} dBm`} />
+        <Stat label={tr('Airtime used')} value={b.airtime === undefined ? '—' : formatPercent(b.airtime)} />
+        <Stat label={tr('Noise')} value={b.noise === undefined ? '—' : `${String(b.noise)} dBm`} />
+        <Stat label={tr('Transmit power')} value={b.txpower === undefined ? '—' : `${String(b.txpower)} dBm`} />
         <Stat
-          label="Since Wi-Fi started"
+          label={tr('Since Wi-Fi started')}
           value={b.sent === undefined ? '—' : <Way way="down">{formatBytes(b.sent)}</Way>}
           sub={b.received === undefined ? undefined : <Way way="up">{formatBytes(b.received)}</Way>}
           subStrong
@@ -212,7 +220,7 @@ function JoinCode({ saved, edited }: { saved: RadioForm; edited: boolean }): Rea
   if (encryption !== 'none' && !/^(psk|sae)/.test(encryption))
     return (
       <p className="border-t py-3.5 text-xs text-muted-foreground @min-[28rem]:max-w-32 @min-[28rem]:border-t-0">
-        QR codes are unavailable for networks that require a username.
+        {tr('QR codes are unavailable for networks that require a username.')}
       </p>
     );
   const text = wifiQrText(saved.ssid, encryption, saved.key, saved.hidden);
@@ -223,25 +231,29 @@ function JoinCode({ saved, edited }: { saved: RadioForm; edited: boolean }): Rea
         onClick={() => {
           setLarge(true);
         }}
-        aria-label={`Show a larger QR code to join ${saved.ssid}`}
+        aria-label={tr('Show a larger QR code to join {0}', saved.ssid)}
         className="shrink-0 cursor-pointer rounded-lg border bg-white p-1 transition-colors duration-fast hover:border-primary"
       >
-        <QrCode text={text} label={`QR code to join ${saved.ssid}`} className="block size-24 @min-[28rem]:size-28" />
+        <QrCode text={text} label={tr('QR code to join {0}', saved.ssid)} className="block size-24 @min-[28rem]:size-28" />
       </button>
       <div className="flex min-w-0 flex-col gap-0.5 @min-[28rem]:max-w-32 @min-[28rem]:items-center @min-[28rem]:text-center">
-        <span className="text-sm font-medium">Scan to join</span>
+        <span className="text-sm font-medium">{tr('Scan to join')}</span>
         <span className="text-xs text-muted-foreground">
-          {edited ? 'This code uses the saved settings.' : 'Select the code to enlarge it.'}
+          {edited ? tr('This code uses the saved settings.') : tr('Select the code to enlarge it.')}
         </span>
       </div>
       <Dialog open={large} onOpenChange={setLarge}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Join {bandLabel(saved.band)} with a camera</DialogTitle>
-            <DialogDescription>Scan the code with your phone to join {saved.ssid}.</DialogDescription>
+            <DialogTitle>{trNodes('Join {0} with a camera', bandLabel(saved.band))}</DialogTitle>
+            <DialogDescription>{trNodes('Scan the code with your phone to join {0}.', saved.ssid)}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center gap-1.5">
-            <QrCode text={text} label={`QR code to join ${saved.ssid}`} className="size-60 rounded-lg border bg-white p-1" />
+            <QrCode
+              text={text}
+              label={tr('QR code to join {0}', saved.ssid)}
+              className="size-60 rounded-lg border bg-white p-1"
+            />
             <span className="text-xs text-muted-foreground">{saved.ssid}</span>
           </div>
         </DialogContent>
@@ -282,7 +294,7 @@ function PasswordInput({
           setShow((v) => !v);
         }}
         className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground"
-        aria-label={show ? 'Hide password' : 'Show password'}
+        aria-label={show ? tr('Hide password') : tr('Show password')}
         aria-pressed={show}
       >
         {show ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
@@ -335,7 +347,9 @@ export function BandCard({
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
           {form.enabled !== saved.enabled && (
-            <span className="text-xs font-medium text-muted-foreground">{form.enabled ? 'On when saved' : 'Off when saved'}</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              {form.enabled ? tr('On when saved') : tr('Off when saved')}
+            </span>
           )}
           <Switch
             checked={form.enabled}
@@ -346,7 +360,7 @@ export function BandCard({
               }
               set('enabled', v);
             }}
-            aria-label={`${band} Wi-Fi on`}
+            aria-label={tr('{0} Wi-Fi on', band)}
           />
         </div>
       </CardHeader>
@@ -358,19 +372,20 @@ export function BandCard({
           <div className="grid flex-1 grid-rows-[auto_auto_auto_1fr] @min-[28rem]:grid-cols-[minmax(0,1fr)_auto] @min-[28rem]:grid-rows-[auto_auto_1fr] @min-[28rem]:gap-x-6">
             {iface === undefined ? (
               <p className="py-4 text-sm text-muted-foreground">
-                This band has no separate Wi-Fi network.{' '}
-                <a href={href('wifi')} className="font-medium link">
-                  Set it up in Networks &amp; radios
-                </a>
-                .
+                {trNodes(
+                  'This band has no separate Wi-Fi network. {0}.',
+                  <a href={href('wifi')} className="font-medium link">
+                    {tr('Set it up in Networks & radios')}
+                  </a>,
+                )}
               </p>
             ) : (
               <div className="divide-y">
                 <Field
                   id={id('ssid')}
-                  label="Network name"
+                  label={tr('Network name')}
                   error={errors.ssid}
-                  {...explain('Enter a network name of 1 to 32 bytes. Some characters use more than one byte.', [
+                  {...explain(tr('Enter a network name of 1 to 32 bytes. Some characters use more than one byte.'), [
                     `wireless.${iface}.ssid`,
                   ])}
                 >
@@ -388,9 +403,9 @@ export function BandCard({
                 {personalKey(form.encryption) && (
                   <Field
                     id={id('key')}
-                    label="Password"
+                    label={tr('Password')}
                     error={errors.key}
-                    {...explain('Use 8 to 63 bytes. Reconnect devices with the new password after saving.', [
+                    {...explain(tr('Use 8 to 63 bytes. Reconnect devices with the new password after saving.'), [
                       `wireless.${iface}.key`,
                     ])}
                   >
@@ -406,10 +421,14 @@ export function BandCard({
                 )}
                 <Field
                   id={id('security')}
-                  label="Security"
+                  label={tr('Security')}
                   error={errors.security}
                   {...explain(
-                    `${security?.hint ?? 'Set outside this page.'} ${security === undefined ? '' : `In OpenWrt’s terms: ${security.label} (${security.value}).`} The cipher is further down this card.`,
+                    tr(
+                      '{0} {1} The cipher is further down this card.',
+                      security?.hint ?? tr('Set outside this page.'),
+                      security === undefined ? '' : tr('In OpenWrt’s terms: {0} ({1}).', security.label, security.value),
+                    ),
                     [`wireless.${iface}.encryption`],
                   )}
                 >
@@ -432,8 +451,7 @@ export function BandCard({
                       ))}
                       {security === undefined && (
                         <SelectItem disabled={form.band === '6g'} value={form.encryption}>
-                          {form.encryption}
-                          {form.cipher === '' ? '' : `+${form.cipher}`} (set elsewhere)
+                          {trNodes('{0}{1} (set elsewhere)', form.encryption, form.cipher === '' ? '' : `+${form.cipher}`)}
                         </SelectItem>
                       )}
                     </SelectContent>

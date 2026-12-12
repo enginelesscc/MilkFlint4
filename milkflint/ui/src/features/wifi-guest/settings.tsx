@@ -2,6 +2,7 @@
 // bands first; what the page calls it, one name per band, isolation, the
 // speed limit, its address and lease time under More settings. Each "Why?"
 // names the UCI options the control writes.
+import { tr, trNodes } from '@/lib/i18n';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, EyeIcon, EyeOffIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { Field } from '@/components/field';
@@ -74,7 +75,7 @@ function PasswordInput({
             setShow((v) => !v);
           }}
           className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-lg text-muted-foreground hover:text-foreground"
-          aria-label={show ? 'Hide password' : 'Show password'}
+          aria-label={show ? tr('Hide password') : tr('Show password')}
           aria-pressed={show}
         >
           {show ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
@@ -83,8 +84,8 @@ function PasswordInput({
       <Button
         variant="outline"
         size="icon"
-        aria-label="Make up a new password"
-        title="Make up a new password"
+        aria-label={tr('Make up a new password')}
+        title={tr('Make up a new password')}
         onClick={() => {
           onGenerate();
           setShow(true);
@@ -128,9 +129,9 @@ function CredsFields({
     <>
       <Field
         id={`${at}-ssid`}
-        label="Wi-Fi name"
+        label={tr('Wi-Fi name')}
         error={ssidError}
-        {...explain('The name devices see in their list of Wi-Fi networks. 1 to 32 characters.', options(aps, 'ssid'))}
+        {...explain(tr('The name devices see in their list of Wi-Fi networks. 1 to 32 characters.'), options(aps, 'ssid'))}
       >
         <Input
           id={`${at}-ssid`}
@@ -146,10 +147,10 @@ function CredsFields({
       {personalKey(creds.encryption) && (
         <Field
           id={`${at}-key`}
-          label="Password"
+          label={tr('Password')}
           error={keyError}
           {...explain(
-            '8 to 63 characters. A new one locks out every device that has the old, until it joins again with the new.',
+            tr('8 to 63 characters. A new one locks out every device that has the old, until it joins again with the new.'),
             options(aps, 'key'),
           )}
         >
@@ -168,10 +169,10 @@ function CredsFields({
       )}
       <Field
         id={`${at}-security`}
-        label="Security"
+        label={tr('Security')}
         error={errors[`${at}-security`]}
         {...explain(
-          `${security?.hint ?? 'Set outside this page.'}${security === undefined ? '' : ` In OpenWrt’s terms: ${security.label} (${security.value}).`}`,
+          `${security?.hint ?? tr('Set outside this page.')}${security === undefined ? '' : ' ' + tr('In OpenWrt’s terms: {0} ({1}).', security.label, security.value)}`,
           options(aps, 'encryption'),
         )}
       >
@@ -193,7 +194,7 @@ function CredsFields({
             ))}
             {security === undefined && (
               <SelectItem disabled={sixGhz} value={creds.encryption}>
-                {creds.encryption} (set elsewhere)
+                {trNodes('{0} (set elsewhere)', creds.encryption)}
               </SelectItem>
             )}
           </SelectContent>
@@ -229,7 +230,7 @@ function SpeedInput({
         <Input
           id={id}
           inputMode="decimal"
-          placeholder="No limit"
+          placeholder={tr('No limit')}
           value={value}
           className="pr-16 tabular"
           aria-invalid={invalid}
@@ -287,25 +288,33 @@ export function NetworkSettings({
   const enabledChanged = form.enabled !== net.form.enabled && setUp;
 
   // why it can't be changed here: shown in every theme
-  const addressFixed = net.addressFixed ? `Set up differently outside MilkFlint (${id}), so it’s left as it is here.` : undefined;
+  const addressFixed = net.addressFixed
+    ? tr('Set up differently outside MilkFlint ({0}), so it’s left as it is here.', id)
+    : undefined;
   let addressHint: string | undefined;
   if (range !== undefined && !net.addressFixed)
-    addressHint = `Guest addresses range from ${intToIp(Math.floor(range / 256) * 256 + 100)} to ${intToIp(Math.floor(range / 256) * 256 + 249)}.`;
+    addressHint = tr(
+      'Guest addresses range from {0} to {1}.',
+      intToIp(Math.floor(range / 256) * 256 + 100),
+      intToIp(Math.floor(range / 256) * 256 + 249),
+    );
 
   const bandsField: ReactNode = (
     <Field
       id={`${id}-bands`}
-      label="Bands"
+      label={tr('Bands')}
       error={bandsError}
       {...explain(
-        'Which bands it’s on. Saving restarts its Wi-Fi where it changes: its devices reconnect within a few seconds. Your main network keeps running.',
+        tr(
+          'Which bands it’s on. Saving restarts its Wi-Fi where it changes: its devices reconnect within a few seconds. Your main network keeps running.',
+        ),
         options(
           data.radios.map((r) => apOf(r.name)),
           'disabled',
         ),
       )}
     >
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Bands">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tr('Bands')}>
         {data.radios.map((r) => {
           const on = form.bands[r.name] === true;
           return (
@@ -331,11 +340,16 @@ export function NetworkSettings({
       </div>
       {offBands.length > 0 && (
         <p className="text-xs text-warning">
-          {offBands.map((r) => bandLabel(r.band)).join(' and ')} {offBands.length === 1 ? 'is' : 'are'} off in{' '}
-          <a href={href('wifi')} className="font-medium underline underline-offset-2">
-            Networks &amp; radios
-          </a>
-          : this network starts there once {offBands.length === 1 ? 'it’s' : 'they’re'} on.
+          {trNodes(
+            offBands.length === 1
+              ? '{0} {1} off in {2}: this network starts there once it’s on.'
+              : '{0} {1} off in {2}: this network starts there once they’re on.',
+            offBands.map((r) => bandLabel(r.band)).join(' ' + tr('and') + ' '),
+            offBands.length === 1 ? tr('is') : tr('are'),
+            <a href={href('wifi')} className="font-medium underline underline-offset-2">
+              {tr('Networks & radios')}
+            </a>,
+          )}
         </p>
       )}
     </Field>
@@ -345,27 +359,29 @@ export function NetworkSettings({
     <Card aria-labelledby={`${id}-settings-title`} className="gap-0">
       <CardHeader className="flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <CardTitle id={`${id}-settings-title`}>{label}: settings</CardTitle>
+          <CardTitle id={`${id}-settings-title`}>{trNodes('{0}: settings', label)}</CardTitle>
           <CardDescription className="truncate">{networkSummary(form, data.radios)}</CardDescription>
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
           {enabledChanged && (
-            <span className="text-xs font-medium text-muted-foreground">{form.enabled ? 'On when saved' : 'Off when saved'}</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              {form.enabled ? tr('On when saved') : tr('Off when saved')}
+            </span>
           )}
           <Switch
             checked={form.enabled}
             onCheckedChange={(v) => {
               set('enabled', v);
             }}
-            aria-label={`${label} on`}
+            aria-label={tr('{0} on', label)}
           />
         </div>
       </CardHeader>
       {kind !== undefined && (
         <div className="flex flex-col gap-2 px-5 pt-4">
-          <p className="text-sm font-medium">What it’s for</p>
-          <KindChoice label="What it’s for" value={kind} onPick={onKind} />
-          <p className="text-xs text-muted-foreground">Switching starts the settings below again for that kind.</p>
+          <p className="text-sm font-medium">{tr('What it’s for')}</p>
+          <KindChoice label={tr('What it’s for')} value={kind} onPick={onKind} />
+          <p className="text-xs text-muted-foreground">{tr('Switching starts the settings below again for that kind.')}</p>
         </div>
       )}
       <CardContent className="mt-4">
@@ -407,9 +423,9 @@ export function NetworkSettings({
         <MoreSettings summary={moreSummary(form, data.radios)}>
           <Field
             id={`${id}-label`}
-            label="What it’s for"
+            label={tr('What it’s for')}
             error={errors[`${id}-label`]}
-            {...explain('What this page calls it, e.g. Guests or Smart home. Devices see the Wi-Fi name, not this.', [
+            {...explain(tr('What this page calls it, e.g. Guests or Smart home. Devices see the Wi-Fi name, not this.'), [
               `milkflint.${id}.label`,
             ])}
           >
@@ -426,9 +442,11 @@ export function NetworkSettings({
           {several && (
             <Field
               id={`${id}-same`}
-              label={data.radios.length === 2 ? 'Same on both bands' : 'Same on every band'}
+              label={data.radios.length === 2 ? tr('Same on both bands') : tr('Same on every band')}
               {...explain(
-                'One Wi-Fi name, security and password everywhere. Turn it off to give each band its own, e.g. a 2.4 GHz name for devices that can’t use 5 GHz.',
+                tr(
+                  'One Wi-Fi name, security and password everywhere. Turn it off to give each band its own, e.g. a 2.4 GHz name for devices that can’t use 5 GHz.',
+                ),
                 [],
               )}
             >
@@ -457,9 +475,11 @@ export function NetworkSettings({
           )}
           <Field
             id={`${id}-isolate`}
-            label="Keep devices apart"
+            label={tr('Keep devices apart')}
             {...explain(
-              'Devices on it can’t reach each other, on any band. They never reach yours. Recommended: On for guest and IoT networks; Off only when printers or cast devices on this SSID must talk to each other.',
+              tr(
+                'Devices on it can’t reach each other, on any band. They never reach yours. Recommended: On for guest and IoT networks; Off only when printers or cast devices on this SSID must talk to each other.',
+              ),
               [...options(aps, 'isolate'), ...options(aps, 'bridge_isolate')],
             )}
           >
@@ -474,10 +494,12 @@ export function NetworkSettings({
           {net.shaper !== undefined && (
             <Field
               id={`${id}-down`}
-              label="Speed limit"
+              label={tr('Speed limit')}
               error={errors[`${id}-speed`]}
               {...explain(
-                'All devices on this network share the limit. Leave a field blank for unlimited speed in that direction. On the guest bridge, SQM upload corresponds to guest downloads.',
+                tr(
+                  'All devices on this network share the limit. Leave a field blank for unlimited speed in that direction. On the guest bridge, SQM upload corresponds to guest downloads.',
+                ),
                 [`sqm.${queue}.upload`, `sqm.${queue}.download`],
               )}
             >
@@ -507,10 +529,10 @@ export function NetworkSettings({
           )}
           <Field
             id={`${id}-ip`}
-            label="Router address"
+            label={tr('Router address')}
             error={errors[`${id}-ip`]}
             status={addressFixed}
-            {...explain(addressHint ?? 'The router’s address on this network.', [`network.${id}.ipaddr`])}
+            {...explain(addressHint ?? tr('The router’s address on this network.'), [`network.${id}.ipaddr`])}
           >
             <Input
               id={`${id}-ip`}
@@ -525,9 +547,11 @@ export function NetworkSettings({
           </Field>
           <Field
             id={`${id}-lease`}
-            label="Address lease"
+            label={tr('Address lease')}
             {...explain(
-              'How long a device keeps its address before it asks again. Visitors come and go: a short time hands their addresses on sooner.',
+              tr(
+                'How long a device keeps its address before it asks again. Visitors come and go: a short time hands their addresses on sooner.',
+              ),
               [`dhcp.${pool}.leasetime`],
             )}
           >
@@ -547,7 +571,7 @@ export function NetworkSettings({
                   </SelectItem>
                 ))}
                 {!LEASE_TIMES.some((l) => l.value === form.leasetime) && (
-                  <SelectItem value={form.leasetime}>{leaseLabel(form.leasetime)} (set elsewhere)</SelectItem>
+                  <SelectItem value={form.leasetime}>{trNodes('{0} (set elsewhere)', leaseLabel(form.leasetime))}</SelectItem>
                 )}
               </SelectContent>
             </Select>
@@ -562,9 +586,11 @@ export function NetworkSettings({
           onClick={onRemove}
         >
           <Trash2Icon />
-          {setUp ? 'Remove this network' : 'Don’t add it'}
+          {setUp ? tr('Remove this network') : tr('Don’t add it')}
         </Button>
-        {setUp && <p className="text-xs text-muted-foreground">To only pause it, turn it off with the switch at the top.</p>}
+        {setUp && (
+          <p className="text-xs text-muted-foreground">{tr('To only pause it, turn it off with the switch at the top.')}</p>
+        )}
       </div>
     </Card>
   );

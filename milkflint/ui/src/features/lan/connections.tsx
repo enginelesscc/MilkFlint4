@@ -1,5 +1,6 @@
 // The Connections tab: live conntrack summary — protocol counts, top flows,
 // searchable table. Polled every 5 s.
+import { tr, trNodes } from '@/lib/i18n';
 import { InfoIcon, SearchIcon, XIcon } from 'lucide-react';
 import { type ReactElement, useMemo, useState } from 'react';
 import { Note } from '@/components/note';
@@ -16,10 +17,27 @@ import { loadLanConnections, type LanConnection } from './api';
 import { connectionMatches, type ConnSort, sortConnections } from './model';
 
 const columns = [
-  { label: 'Protocol', className: 'pl-5' },
-  { label: 'Source' },
-  { label: 'Destination' },
-  { label: 'State' },
+  {
+    get label(): string {
+      return tr('Protocol');
+    },
+    className: 'pl-5',
+  },
+  {
+    get label(): string {
+      return tr('Source');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Destination');
+    },
+  },
+  {
+    get label(): string {
+      return tr('State');
+    },
+  },
   { label: 'Bytes', className: 'pr-5 text-right' },
 ] as const;
 
@@ -62,29 +80,32 @@ export function LanConnections(): ReactElement {
 
   return (
     <div className="flex flex-col gap-4">
-      <Answer columns={3} label="Connections now">
-        <AnswerCell title="Tracked now" value={<Figure>{formatNumber(data.count)}</Figure>}>
-          {data.max === null ? 'Open flows the firewall is tracking.' : `Of ${formatNumber(data.max)} the kernel will hold.`}
+      <Answer columns={3} label={tr('Connections now')}>
+        <AnswerCell title={tr('Tracked now')} value={<Figure>{formatNumber(data.count)}</Figure>}>
+          {data.max === null
+            ? tr('Open flows the firewall is tracking.')
+            : tr('Of {0} the kernel will hold.', formatNumber(data.max))}
         </AnswerCell>
-        <AnswerCell title="In this table" value={<Figure>{shown.length}</Figure>}>
-          Top flows by bytes{query.trim() === '' ? '' : ', matching the search'}.
+        <AnswerCell title={tr('In this table')} value={<Figure>{shown.length}</Figure>}>
+          {trNodes('Top flows by bytes{0}.', query.trim() === '' ? '' : tr(', matching the search'))}
         </AnswerCell>
-        <AnswerCell title="Busiest host" value={<Figure>{data.hosts[0] === undefined ? '—' : data.hosts[0].ip}</Figure>}>
+        <AnswerCell title={tr('Busiest host')} value={<Figure>{data.hosts[0] === undefined ? '—' : data.hosts[0].ip}</Figure>}>
           {data.hosts[0] === undefined
-            ? 'No LAN host stood out yet.'
-            : `${formatNumber(data.hosts[0].connections)} flows · ${formatBytes(data.hosts[0].bytes)}`}
+            ? tr('No LAN host stood out yet.')
+            : tr('{0} flows · {1}', formatNumber(data.hosts[0].connections), formatBytes(data.hosts[0].bytes))}
         </AnswerCell>
       </Answer>
 
-      <Note tone="info" icon={<InfoIcon />} title="From conntrack">
-        Live connections come from the kernel’s conntrack table (the same place Smart Queue and banIP look). The table is a sample
-        of the largest flows — not every packet path — so it’s for spotting who is talking where, not for accounting.
+      <Note tone="info" icon={<InfoIcon />} title={tr('From conntrack')}>
+        {tr(
+          'Live connections come from the kernel’s conntrack table (the same place Smart Queue and banIP look). The table is a sample of the largest flows — not every packet path — so it’s for spotting who is talking where, not for accounting.',
+        )}
       </Note>
 
       {data.byProto.length > 0 && (
         <Card>
           <CardContent className="flex flex-col gap-3 pt-5">
-            <h2 className="text-base font-semibold">By protocol</h2>
+            <h2 className="text-base font-semibold">{tr('By protocol')}</h2>
             <ProtoBars rows={data.byProto} />
           </CardContent>
         </Card>
@@ -92,7 +113,8 @@ export function LanConnections(): ReactElement {
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h2 className="text-base font-semibold">
-          Top connections <span className="text-sm font-normal text-muted-foreground tabular">· {String(shown.length)}</span>
+          {tr('Top connections')}{' '}
+          <span className="text-sm font-normal text-muted-foreground tabular">· {String(shown.length)}</span>
         </h2>
         <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           <Select
@@ -101,14 +123,14 @@ export function LanConnections(): ReactElement {
               setSort(v as ConnSort);
             }}
           >
-            <SelectTrigger className="w-40" aria-label="Sort connections">
+            <SelectTrigger className="w-40" aria-label={tr('Sort connections')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="bytes">Sort by bytes</SelectItem>
-              <SelectItem value="packets">Sort by packets</SelectItem>
-              <SelectItem value="proto">Sort by protocol</SelectItem>
-              <SelectItem value="src">Sort by source</SelectItem>
+              <SelectItem value="bytes">{tr('Sort by bytes')}</SelectItem>
+              <SelectItem value="packets">{tr('Sort by packets')}</SelectItem>
+              <SelectItem value="proto">{tr('Sort by protocol')}</SelectItem>
+              <SelectItem value="src">{tr('Sort by source')}</SelectItem>
             </SelectContent>
           </Select>
           <div className="relative w-full sm:w-64">
@@ -118,8 +140,8 @@ export function LanConnections(): ReactElement {
             />
             <Input
               type="search"
-              aria-label="Search connections"
-              placeholder="Search IP, port or protocol"
+              aria-label={tr('Search connections')}
+              placeholder={tr('Search IP, port or protocol')}
               value={query}
               className="pl-9"
               onChange={(e) => {
@@ -133,10 +155,10 @@ export function LanConnections(): ReactElement {
       {shown.length === 0 ? (
         <Card className="items-start gap-3 px-5 py-6 text-sm">
           {query.trim() === '' ? (
-            <p className="text-muted-foreground">No connections tracked right now.</p>
+            <p className="text-muted-foreground">{tr('No connections tracked right now.')}</p>
           ) : (
             <>
-              <p className="text-muted-foreground">No connection matches “{query.trim()}”.</p>
+              <p className="text-muted-foreground">{trNodes('No connection matches “{0}”.', query.trim())}</p>
               <Button
                 variant="outline"
                 size="sm"
@@ -144,7 +166,7 @@ export function LanConnections(): ReactElement {
                   setQuery('');
                 }}
               >
-                <XIcon /> Clear the search
+                <XIcon /> {tr('Clear the search')}
               </Button>
             </>
           )}

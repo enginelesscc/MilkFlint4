@@ -3,6 +3,7 @@
 // ports devices opened themselves with UPnP, which are miniupnpd's to manage
 // and only shown here. A row opens its side sheet (which also deletes it);
 // on a phone each row is a card.
+import { tr } from '@/lib/i18n';
 import { ChevronRightIcon, MonitorIcon, PlusIcon, SquarePenIcon, Trash2Icon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -37,7 +38,7 @@ interface Group {
 }
 
 function zoneName(name: string | undefined, data: FirewallData): string {
-  return name === undefined || name === '*' ? 'Any zone' : zoneTitle(name, data.cfg);
+  return name === undefined || name === '*' ? tr('Any zone') : zoneTitle(name, data.cfg);
 }
 
 /** Forwards from the internet first, each kind of redirect grouped by where it comes from and goes. */
@@ -85,7 +86,7 @@ function Notes({ r, data }: { r: Redirect; data: FirewallData }): ReactElement |
   if (isDmz(r))
     notes.push(
       <Badge key="dmz" variant="warning" className="h-5 px-2">
-        every port (DMZ)
+        {tr('every port (DMZ)')}
       </Badge>,
     );
   if (r.destIp !== undefined && unreservedDevice(data, r.destIp) !== undefined) {
@@ -94,9 +95,11 @@ function Notes({ r, data }: { r: Redirect; data: FirewallData }): ReactElement |
         key="res"
         variant="warning"
         className="h-5 px-2 font-normal"
-        title="The device can get another address, and then the forward stops working: reserve it (edit, or the Clients page)."
+        title={tr(
+          'The device can get another address, and then the forward stops working: reserve it (edit, or the Clients page).',
+        )}
       >
-        address not reserved
+        {tr('address not reserved')}
       </Badge>,
     );
   }
@@ -106,16 +109,16 @@ function Notes({ r, data }: { r: Redirect; data: FirewallData }): ReactElement |
         key="loop"
         variant="outline"
         className="h-5 px-2 font-normal"
-        title="NAT loopback is off: it works from outside only"
+        title={tr('NAT loopback is off: it works from outside only')}
       >
-        no loopback
+        {tr('no loopback')}
       </Badge>,
     );
   }
   if (r.target !== 'DNAT')
     notes.push(
       <span key="snat" className="text-xs text-muted-foreground">
-        Source NAT rule (not editable on this page)
+        {tr('Source NAT rule (not editable on this page)')}
       </span>,
     );
   return notes.length === 0 ? null : <span className="flex flex-wrap items-center gap-1.5">{notes}</span>;
@@ -160,7 +163,7 @@ function RowAction({ r, actions }: { r: Redirect; actions: Actions }): ReactElem
   if (editable(r)) {
     return (
       <RowButton
-        label={`Edit ${title}`}
+        label={tr('Edit {0}', title)}
         icon={SquarePenIcon}
         onClick={() => {
           actions.editForward(r);
@@ -170,17 +173,17 @@ function RowAction({ r, actions }: { r: Redirect; actions: Actions }): ReactElem
   }
   return (
     <RowButton
-      label={`Delete ${title}`}
+      label={tr('Delete {0}', title)}
       icon={Trash2Icon}
       disabled={actions.applying}
       onClick={() => {
         actions.confirm({
-          title: `Delete ${title}?`,
+          title: tr('Delete {0}?', title),
           body:
             managed === undefined
-              ? 'It’s gone for good; turning it off keeps it for later.'
-              : `The ${managed.title} page made it, and adds it back when you next save there.`,
-          action: 'Delete',
+              ? tr('It’s gone for good; turning it off keeps it for later.')
+              : tr('The {0} page made it, and adds it back when you next save there.', managed.title),
+          action: tr('Delete'),
           changes: [{ op: 'delete', config: 'firewall', section: r.section }],
         });
       }}
@@ -190,12 +193,40 @@ function RowAction({ r, actions }: { r: Redirect; actions: Actions }): ReactElem
 
 const columns = [
   { label: 'Name' },
-  { label: 'Internet port' },
-  { label: 'Goes to' },
-  { label: 'Only from' },
-  { label: 'Hits', className: 'text-right' },
-  { label: 'On', className: 'w-14' },
-  { label: 'Edit', className: 'w-12', hidden: true },
+  {
+    get label(): string {
+      return tr('Internet port');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Goes to');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Only from');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Hits');
+    },
+    className: 'text-right',
+  },
+  {
+    get label(): string {
+      return tr('On');
+    },
+    className: 'w-14',
+  },
+  {
+    get label(): string {
+      return tr('Edit');
+    },
+    className: 'w-12',
+    hidden: true,
+  },
 ] as const;
 
 /** One line spanning the table, for an empty group. */
@@ -212,14 +243,14 @@ function EmptyRow({ children }: { children: ReactNode }): ReactElement {
 function UpnpHeader({ data, count, colSpan }: { data: FirewallData; count: number; colSpan?: number }): ReactElement {
   return (
     <GroupHeader
-      title={<span className="font-medium">Opened by devices (UPnP)</span>}
+      title={<span className="font-medium">{tr('Opened by devices (UPnP)')}</span>}
       count={count}
       noun={['port', 'ports']}
       {...(colSpan === undefined ? {} : { colSpan })}
       action={
         <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground" asChild>
           <a href={href('upnp')}>
-            {data.upnp === true ? 'UPnP settings' : 'Turn UPnP on'} <ChevronRightIcon />
+            {data.upnp === true ? 'UPnP settings' : tr('Turn UPnP on')} <ChevronRightIcon />
           </a>
         </Button>
       }
@@ -229,13 +260,13 @@ function UpnpHeader({ data, count, colSpan }: { data: FirewallData; count: numbe
 
 function upnpEmpty(data: FirewallData, mappings: readonly UpnpMapping[] | undefined): string | undefined {
   if (data.upnp !== true)
-    return 'UPnP is off: games and consoles can’t open the ports they need themselves, and may report a strict NAT type.';
-  if (mappings === undefined) return 'Loading…';
-  return mappings.length === 0 ? 'No device has opened a port right now.' : undefined;
+    return tr('UPnP is off: games and consoles can’t open the ports they need themselves, and may report a strict NAT type.');
+  if (mappings === undefined) return tr('Loading…');
+  return mappings.length === 0 ? tr('No device has opened a port right now.') : undefined;
 }
 
 const upnpLeft = (m: UpnpMapping): string =>
-  m.remaining === null ? 'open until UPnP restarts' : `closes in ${formatDuration(m.remaining)}`;
+  m.remaining === null ? tr('open until UPnP restarts') : tr('closes in {0}', formatDuration(m.remaining));
 
 export function ForwardsTable({
   data,
@@ -257,7 +288,7 @@ export function ForwardsTable({
         actions.editForward(undefined);
       }}
     >
-      <PlusIcon /> Open a port
+      <PlusIcon /> {tr('Open a port')}
     </HeaderButton>
   );
   const toggle = (r: Redirect): ReactElement => (
@@ -291,7 +322,9 @@ export function ForwardsTable({
                   {...(g.internet ? { action: openPort } : {})}
                 />
                 {g.rows.length === 0 && (
-                  <EmptyRow>No ports are forwarded. Games and consoles that use UPnP open what they need themselves.</EmptyRow>
+                  <EmptyRow>
+                    {tr('No ports are forwarded. Games and consoles that use UPnP open what they need themselves.')}
+                  </EmptyRow>
                 )}
                 {g.rows.map((r) => (
                   <tr
@@ -320,9 +353,16 @@ export function ForwardsTable({
                       <ToCell r={r} data={data} />
                     </td>
                     <td className="px-3 py-2 font-mono text-xs">
-                      {r.srcIp.length === 0 ? <span className="font-sans text-muted-foreground">anyone</span> : r.srcIp.join(' ')}
+                      {r.srcIp.length === 0 ? (
+                        <span className="font-sans text-muted-foreground">{tr('anyone')}</span>
+                      ) : (
+                        r.srcIp.join(' ')
+                      )}
                     </td>
-                    <td className="px-3 py-2 text-right text-xs tabular" title="Connections since the firewall last started">
+                    <td
+                      className="px-3 py-2 text-right text-xs tabular"
+                      title={tr('Connections since the firewall last started')}
+                    >
                       {hitsText(counters?.nat.get(r.label))}
                     </td>
                     <td className="px-3 py-2">{toggle(r)}</td>
@@ -345,7 +385,7 @@ export function ForwardsTable({
                     <td className="max-w-72 px-3 py-2">
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className="truncate font-medium" title={m.description}>
-                          {m.description === '' ? 'No description' : m.description}
+                          {m.description === '' ? tr('No description') : m.description}
                         </span>
                         <span className="text-xs text-muted-foreground">{upnpLeft(m)}</span>
                       </span>
@@ -369,7 +409,7 @@ export function ForwardsTable({
                         </span>
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground">anyone</td>
+                    <td className="px-3 py-2 text-muted-foreground">{tr('anyone')}</td>
                     <td className="px-3 py-2 text-right text-xs text-muted-foreground">–</td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">UPnP</td>
                     <td />
@@ -381,14 +421,14 @@ export function ForwardsTable({
         </div>
         <div className="lg:hidden">
           {groups.map((g) => (
-            <section key={g.key} aria-label={`${g.from} to ${g.to}`}>
+            <section key={g.key} aria-label={tr('{0} to {1}', g.from, g.to)}>
               <GroupHeader
                 title={<Path from={g.from} to={g.to} />}
                 count={g.rows.length}
                 noun={g.internet ? ['forward', 'forwards'] : ['redirect', 'redirects']}
                 {...(g.internet ? { action: openPort } : {})}
               />
-              {g.rows.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">No ports are forwarded.</p>}
+              {g.rows.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{tr('No ports are forwarded.')}</p>}
               <ul className="divide-y">
                 {g.rows.map((r) => (
                   <li key={r.section} className="flex flex-col gap-2 px-4 py-3">
@@ -396,7 +436,7 @@ export function ForwardsTable({
                       <Name r={r} />
                       {counters?.nat.get(r.label) !== undefined && (
                         <span className="shrink-0 text-xs text-muted-foreground tabular">
-                          {hitsText(counters.nat.get(r.label))} {counters.nat.get(r.label) === 1 ? 'hit' : 'hits'}
+                          {hitsText(counters.nat.get(r.label))} {counters.nat.get(r.label) === 1 ? tr('hit') : tr('hits')}
                         </span>
                       )}
                     </span>
@@ -406,14 +446,14 @@ export function ForwardsTable({
                     </span>
                     {r.srcIp.length > 0 && (
                       <span className="text-xs break-all text-muted-foreground">
-                        only from <span className="font-mono">{r.srcIp.join(' ')}</span>
+                        {tr('only from')} <span className="font-mono">{r.srcIp.join(' ')}</span>
                       </span>
                     )}
                     <Notes r={r} data={data} />
                     <span className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2 text-xs text-muted-foreground">
                         {toggle(r)}
-                        <span aria-hidden="true">{r.enabled ? 'On' : 'Off'}</span>
+                        <span aria-hidden="true">{r.enabled ? tr('On') : tr('Off')}</span>
                       </span>
                       <RowAction r={r} actions={actions} />
                     </span>
@@ -423,7 +463,7 @@ export function ForwardsTable({
             </section>
           ))}
           {upnp !== undefined && (
-            <section aria-label="Opened by devices (UPnP)">
+            <section aria-label={tr('Opened by devices (UPnP)')}>
               <UpnpHeader data={data} count={upnp.length} />
               {upnpEmpty(data, mappings) !== undefined && (
                 <p className="px-4 py-3 text-sm text-muted-foreground">{upnpEmpty(data, mappings)}</p>
@@ -434,7 +474,7 @@ export function ForwardsTable({
                     key={`${m.family}-${m.proto}-${String(m.ext_port)}-${m.int_addr}-${String(m.int_port)}-${String(m.uid ?? i)}`}
                     className="flex flex-col gap-1 px-4 py-3"
                   >
-                    <span className="text-sm font-medium">{m.description === '' ? 'No description' : m.description}</span>
+                    <span className="text-sm font-medium">{m.description === '' ? tr('No description') : m.description}</span>
                     <span className="text-xs break-all tabular">
                       {m.family === 'ipv6' && <span className="mr-1 text-muted-foreground">IPv6</span>}
                       {m.proto.toLowerCase()} {m.ext_port} →{' '}
@@ -455,8 +495,9 @@ export function ForwardsTable({
         </div>
       </Card>
       <p className="max-w-prose text-xs text-muted-foreground">
-        To test a forward, connect from outside, e.g. a phone on mobile data: from home it only works with NAT loopback. Hits
-        count connections since the firewall last started.
+        {tr(
+          'To test a forward, connect from outside, e.g. a phone on mobile data: from home it only works with NAT loopback. Hits count connections since the firewall last started.',
+        )}
       </p>
     </div>
   );

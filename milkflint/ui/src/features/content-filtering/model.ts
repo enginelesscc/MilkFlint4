@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { type Day, DAYS } from '../device-control/model';
 
@@ -15,7 +16,12 @@ export interface SafeSearchEngine {
 
 export const SAFESEARCH_ENGINES: readonly SafeSearchEngine[] = [
   { id: 'google', label: 'Google' },
-  { id: 'youtube', label: 'YouTube Restricted Mode' },
+  {
+    id: 'youtube',
+    get label(): string {
+      return tr('YouTube Restricted Mode');
+    },
+  },
   { id: 'bing', label: 'Bing' },
   { id: 'duckduckgo', label: 'DuckDuckGo' },
   { id: 'pixabay', label: 'Pixabay' },
@@ -32,8 +38,12 @@ export interface FilterCategory {
 export const FILTER_CATEGORIES: readonly FilterCategory[] = [
   {
     id: 'social',
-    label: 'Social media',
-    hint: 'TikTok, Instagram, Facebook, Snapchat, X, Reddit and Pinterest.',
+    get label(): string {
+      return tr('Social media');
+    },
+    get hint(): string {
+      return tr('TikTok, Instagram, Facebook, Snapchat, X, Reddit and Pinterest.');
+    },
     services: [
       'facebook',
       'instagram',
@@ -53,8 +63,12 @@ export const FILTER_CATEGORIES: readonly FilterCategory[] = [
   },
   {
     id: 'games',
-    label: 'Games',
-    hint: 'Roblox, Steam, Epic Games, Minecraft, PlayStation, Xbox Live and Nintendo.',
+    get label(): string {
+      return tr('Games');
+    },
+    get hint(): string {
+      return tr('Roblox, Steam, Epic Games, Minecraft, PlayStation, Xbox Live and Nintendo.');
+    },
     services: [
       'roblox',
       'steam',
@@ -75,8 +89,12 @@ export const FILTER_CATEGORIES: readonly FilterCategory[] = [
   },
   {
     id: 'entertainment',
-    label: 'Streaming & video',
-    hint: 'YouTube, Netflix, Twitch, Disney+, Hulu, Prime Video and Spotify.',
+    get label(): string {
+      return tr('Streaming & video');
+    },
+    get hint(): string {
+      return tr('YouTube, Netflix, Twitch, Disney+, Hulu, Prime Video and Spotify.');
+    },
     services: [
       'youtube',
       'netflix',
@@ -96,26 +114,40 @@ export const FILTER_CATEGORIES: readonly FilterCategory[] = [
   },
   {
     id: 'shopping',
-    label: 'Shopping',
-    hint: 'Amazon, eBay, Temu, AliExpress, Shein and major retail stores.',
+    get label(): string {
+      return tr('Shopping');
+    },
+    get hint(): string {
+      return tr('Amazon, eBay, Temu, AliExpress, Shein and major retail stores.');
+    },
     services: ['amazon', 'ebay', 'aliexpress', 'temu', 'shein', 'walmart', 'target', 'bestbuy', 'etsy'],
   },
   {
     id: 'gambling',
-    label: 'Gambling apps',
-    hint: 'Online sportsbooks, poker and betting platforms.',
+    get label(): string {
+      return tr('Gambling apps');
+    },
+    get hint(): string {
+      return tr('Online sportsbooks, poker and betting platforms.');
+    },
     services: ['bet365', 'betfair', 'betway', 'draftkings', 'fanduel', 'pokerstars', '888'],
   },
   {
     id: 'messaging',
-    label: 'Chat & messaging',
-    hint: 'Discord, WhatsApp, Telegram, Signal and Viber.',
+    get label(): string {
+      return tr('Chat & messaging');
+    },
+    get hint(): string {
+      return tr('Discord, WhatsApp, Telegram, Signal and Viber.');
+    },
     services: ['discord', 'whatsapp', 'telegram', 'signal', 'skype', 'viber', 'wechat', 'line', 'kakaotalk'],
   },
   {
     id: 'dating',
     label: 'Dating',
-    hint: 'Tinder, Bumble, Hinge and dating platforms.',
+    get hint(): string {
+      return tr('Tinder, Bumble, Hinge and dating platforms.');
+    },
     services: ['tinder', 'bumble', 'hinge', 'okcupid', 'match', 'badoo', 'grindr'],
   },
 ] as const;
@@ -129,28 +161,48 @@ export interface CuratedListSpec {
 export const CURATED_BLOCKLISTS: readonly CuratedListSpec[] = [
   {
     id: 'adult',
-    label: 'Adult & NSFW domains',
-    hint: 'HaGeZi NSFW blocklist — deep domain coverage beyond standard parental DNS.',
+    get label(): string {
+      return tr('Adult & NSFW domains');
+    },
+    get hint(): string {
+      return tr('HaGeZi NSFW blocklist — deep domain coverage beyond standard parental DNS.');
+    },
   },
   {
     id: 'gambling',
-    label: 'Gambling domains',
-    hint: 'HaGeZi Gambling Mini — blocks casinos, betting sites and sportsbooks.',
+    get label(): string {
+      return tr('Gambling domains');
+    },
+    get hint(): string {
+      return tr('HaGeZi Gambling Mini — blocks casinos, betting sites and sportsbooks.');
+    },
   },
   {
     id: 'malware',
-    label: 'Malware & phishing',
-    hint: 'HaGeZi Threat Intelligence Mini — blocks active malware and phishing hosts.',
+    get label(): string {
+      return tr('Malware & phishing');
+    },
+    get hint(): string {
+      return tr('HaGeZi Threat Intelligence Mini — blocks active malware and phishing hosts.');
+    },
   },
   {
     id: 'ads',
-    label: 'Ads, trackers & telemetry',
-    hint: 'HaGeZi Pro Mini — blocks advertising, trackers and device telemetry.',
+    get label(): string {
+      return tr('Ads, trackers & telemetry');
+    },
+    get hint(): string {
+      return tr('HaGeZi Pro Mini — blocks advertising, trackers and device telemetry.');
+    },
   },
   {
     id: 'doh_bypass',
-    label: 'Public DoH & proxy bypass',
-    hint: 'HaGeZi DoH/VPN/Proxy Bypass — closes encrypted DNS endpoints by domain name.',
+    get label(): string {
+      return tr('Public DoH & proxy bypass');
+    },
+    get hint(): string {
+      return tr('HaGeZi DoH/VPN/Proxy Bypass — closes encrypted DNS endpoints by domain name.');
+    },
   },
 ] as const;
 
@@ -241,15 +293,39 @@ export const PRESET_DESCRIPTIONS: Record<
   Exclude<ProtectionPreset, 'custom'>,
   { readonly label: string; readonly hint: string }
 > = {
-  off: { label: 'Off', hint: 'Do not apply MilkFlint content filtering rules.' },
-  safe: { label: 'Safe', hint: 'Blocks malware, phishing, ads and known gambling apps.' },
+  off: {
+    get label(): string {
+      return tr('Off');
+    },
+    get hint(): string {
+      return tr('Do not apply MilkFlint content filtering rules.');
+    },
+  },
+  safe: {
+    get label(): string {
+      return tr('Safe');
+    },
+    get hint(): string {
+      return tr('Blocks malware, phishing, ads and known gambling apps.');
+    },
+  },
   family: {
-    label: 'Family',
-    hint: 'Adds adult-content filtering, SafeSearch, YouTube Restricted Mode and gambling + dating blocks.',
+    get label(): string {
+      return tr('Family');
+    },
+    get hint(): string {
+      return tr('Adds adult-content filtering, SafeSearch, YouTube Restricted Mode and gambling + dating blocks.');
+    },
   },
   strict: {
-    label: 'Strict',
-    hint: 'Family protection plus Social media, curated Adult/Malware/Bypass blocklists, and DoT + Private Relay anti-bypass.',
+    get label(): string {
+      return tr('Strict');
+    },
+    get hint(): string {
+      return tr(
+        'Family protection plus Social media, curated Adult/Malware/Bypass blocklists, and DoT + Private Relay anti-bypass.',
+      );
+    },
   },
 };
 
@@ -363,8 +439,8 @@ export function normalizeDomain(raw: string): string {
 
 export function validateDomain(raw: string): string | undefined {
   const d = normalizeDomain(raw);
-  if (d.length === 0) return 'Enter a domain name such as example.com.';
-  if (d.length > 253 || !DOMAIN_RE.test(d)) return 'Enter a valid domain name (for example tiktok.com or play.example.org).';
+  if (d.length === 0) return tr('Enter a domain name such as example.com.');
+  if (d.length > 253 || !DOMAIN_RE.test(d)) return tr('Enter a valid domain name (for example tiktok.com or play.example.org).');
   return undefined;
 }
 
@@ -376,18 +452,18 @@ function toMinutes(hhmm: string): number {
 
 export function validateAllowSchedule(s: AllowSchedule): string | undefined {
   if (!s.enabled) return undefined;
-  if (s.days.length === 0) return 'Pick at least one day for the allowed window.';
+  if (s.days.length === 0) return tr('Pick at least one day for the allowed window.');
   const start = toMinutes(s.start);
   const stop = toMinutes(s.stop);
-  if (Number.isNaN(start) || Number.isNaN(stop)) return 'Use 24-hour hh:mm times, such as 16:00 and 19:00.';
-  if (stop <= start) return 'End time must be later than start time on the same day.';
+  if (Number.isNaN(start) || Number.isNaN(stop)) return tr('Use 24-hour hh:mm times, such as 16:00 and 19:00.');
+  if (stop <= start) return tr('End time must be later than start time on the same day.');
   return undefined;
 }
 
 export function formatAllowSchedule(s: AllowSchedule): string {
-  if (!s.enabled) return 'Blocked apps stay blocked all day';
-  const dayText = s.days.length === DAYS.length ? 'every day' : s.days.join(', ');
-  return `Allowed ${s.start}–${s.stop} (${dayText}), blocked outside this window`;
+  if (!s.enabled) return tr('Blocked apps stay blocked all day');
+  const dayText = s.days.length === DAYS.length ? tr('every day') : s.days.join(', ');
+  return tr('Allowed {0}–{1} ({2}), blocked outside this window', s.start, s.stop, dayText);
 }
 
 export function expandCategoryServices(categories: readonly string[], services: readonly string[]): string[] {
@@ -575,23 +651,23 @@ export interface ReasonDescription {
 export function describeFilterReason(reason: string): ReasonDescription {
   switch (reason) {
     case 'FilteredBlockedService':
-      return { label: 'Blocked app', tone: 'info' };
+      return { label: tr('Blocked app'), tone: 'info' };
     case 'FilteredParental':
-      return { label: 'Adult content', tone: 'destructive' };
+      return { label: tr('Adult content'), tone: 'destructive' };
     case 'FilteredSafeBrowsing':
-      return { label: 'Malware / phishing', tone: 'destructive' };
+      return { label: tr('Malware / phishing'), tone: 'destructive' };
     case 'FilteredSafeSearch':
       return { label: 'SafeSearch', tone: 'info' };
     case 'FilteredBlackList':
-      return { label: 'Blocklist', tone: 'warning' };
+      return { label: tr('Blocklist'), tone: 'warning' };
     case 'FilteredInvalid':
-      return { label: 'Custom rule', tone: 'warning' };
+      return { label: tr('Custom rule'), tone: 'warning' };
     case 'NotFilteredAllowList':
     case 'NotFilteredWhiteList':
-      return { label: 'Allowed by override', tone: 'secondary' };
+      return { label: tr('Allowed by override'), tone: 'secondary' };
     default:
-      if (reason.startsWith('Filtered')) return { label: 'Filtered', tone: 'warning' };
-      return { label: 'Allowed', tone: 'secondary' };
+      if (reason.startsWith('Filtered')) return { label: tr('Filtered'), tone: 'warning' };
+      return { label: tr('Allowed'), tone: 'secondary' };
   }
 }
 

@@ -1,6 +1,7 @@
 // What fw4's own check says it leaves out of the firewall (so it does
 // nothing): shown on the Firewall and Port forwards pages, both of which
 // edit what it checks.
+import { tr } from '@/lib/i18n';
 import { TriangleAlertIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -14,11 +15,11 @@ export function CheckWarnings({ warnings }: { warnings: readonly string[] | unde
       <TriangleAlertIcon />
       <AlertTitle>
         {sections === 1
-          ? 'The firewall skips a setting it can’t use'
-          : `The firewall skips ${String(sections)} settings it can’t use`}
+          ? tr('The firewall skips a setting it can’t use')
+          : tr('The firewall skips {0} settings it can’t use', String(sections))}
       </AlertTitle>
       <AlertDescription>
-        OpenWrt’s firewall leaves these out, so they do nothing. Review or delete the affected entries here. What it says:
+        {tr('OpenWrt’s firewall leaves these out, so they do nothing. Review or delete the affected entries here. What it says:')}
         <ul className="mt-1 flex flex-col gap-0.5 font-mono text-xs break-words">
           {warnings.map((w) => (
             <li key={w}>{w}</li>

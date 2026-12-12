@@ -2,6 +2,7 @@
 // milk). Ink, one rust accent, as the first MilkFlint pages had them, with
 // every pair now meeting WCAG 2.2 AA (form borders at 3:1, which the
 // originals missed). Type, shape, layout and Home's widgets are Plain milk's.
+import { tr } from '../../lib/i18n.ts';
 import type { Theme } from '../contract.ts';
 import { amber, green, honeySeries as series, logo, paper, red, rust, sky } from '../primitives.ts';
 import { plainMilk } from './plain-milk.ts';
@@ -13,7 +14,9 @@ export const honeyMilk = {
   ...plainMilk,
   id: 'honey-milk',
   name: 'Honey milk',
-  description: 'Warm paper and ink with a rust accent: MilkFlint’s own colours.',
+  get description(): string {
+    return tr('Warm paper and ink with a rust accent: MilkFlint’s own colours.');
+  },
   schemes: {
     light: {
       color: {

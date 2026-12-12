@@ -2,6 +2,7 @@
 // receive rings and RSS table, its send side, the Wi-Fi driver, RPS and
 // Smart Queue's queues, and which CPU each one runs on. Shared by the
 // Performance Tuning and Smart Queue pages.
+import { tr } from '@/lib/i18n';
 import { useRef } from 'react';
 import { usePoll } from '@/hooks/use-poll';
 import { getPipeline, type NetThread, type Pipeline } from '@/lib/api/pipeline';
@@ -94,12 +95,12 @@ const single = (cpus: readonly number[]): number | undefined => (cpus.length ===
 /** Words for each network thread, by its kernel name. */
 function threadRoles(p: Pipeline): Map<string, string> {
   const roles = new Map<string, string>();
-  for (const r of p.rings) if (r.thread !== null) roles.set(r.thread.name, `Ethernet ring ${String(r.ring)}`);
-  if (p.tx.thread !== null) roles.set(p.tx.thread.name, 'Ethernet send-done');
+  for (const r of p.rings) if (r.thread !== null) roles.set(r.thread.name, tr('Ethernet ring {0}', String(r.ring)));
+  if (p.tx.thread !== null) roles.set(p.tx.thread.name, tr('Ethernet send-done'));
   for (const t of p.eth_threads) roles.set(t.name, 'Ethernet');
   for (const t of p.wifi.threads) {
-    if (/^napi\/phy\d+-\d+$/.test(t.name)) roles.set(t.name, 'Wi-Fi receive ring');
-    else if (t.name.startsWith('mt76-tx')) roles.set(t.name, 'Wi-Fi transmit');
+    if (/^napi\/phy\d+-\d+$/.test(t.name)) roles.set(t.name, tr('Wi-Fi receive ring'));
+    else if (t.name.startsWith('mt76-tx')) roles.set(t.name, tr('Wi-Fi transmit'));
   }
   return roles;
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { TriangleAlertIcon } from 'lucide-react';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -29,7 +30,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: st
     return (
       <Alert variant="destructive">
         <TriangleAlertIcon />
-        <AlertTitle>This page could not be displayed</AlertTitle>
+        <AlertTitle>{tr('This page could not be displayed')}</AlertTitle>
         <AlertDescription>
           {errorMessage(this.state.error)}
           <Button
@@ -40,7 +41,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: st
               window.location.reload();
             }}
           >
-            Reload
+            {tr('Reload')}
           </Button>
         </AlertDescription>
       </Alert>

@@ -4,6 +4,7 @@
 // tiers, with what its devices may reach and who's on it beside them. A new
 // network starts from what it's for (visitors or smart home); every setting
 // can change before it's saved.
+import { tr, trNodes } from '@/lib/i18n';
 import { PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -125,8 +126,8 @@ export function GuestWifiPage(): ReactElement {
   return (
     <>
       <PageHeader
-        title="Guest Wi-Fi"
-        description="Create isolated Wi-Fi networks for visitors or smart home devices."
+        title={tr('Guest Wi-Fi')}
+        description={tr('Create isolated Wi-Fi networks for visitors or smart home devices.')}
         actions={
           data !== undefined &&
           forms.length > 0 &&
@@ -138,17 +139,21 @@ export function GuestWifiPage(): ReactElement {
               }}
             >
               <PlusIcon />
-              Add a guest network
+              {tr('Add a guest network')}
             </Button>
           )
         }
       />
       <div className="flex flex-col gap-4">
         {wed.on && (
-          <WedNotice title="Speed limits are off: hardware offloading (WED) is on" turningOff={limitAsked}>
+          <WedNotice title={tr('Speed limits are off: hardware offloading (WED) is on')} turningOff={limitAsked}>
             {limitAsked
-              ? 'A speed limit and WED can’t both run: the connections WED forwards in hardware never reach the limit’s queue.'
-              : 'The router’s chip forwards established connections by itself, past a guest network’s speed limit, so the limits were turned off for it. They come back as they were when WED is turned off; setting one here turns WED off instead. Guests are still kept apart from your devices.'}
+              ? tr(
+                  'A speed limit and WED can’t both run: the connections WED forwards in hardware never reach the limit’s queue.',
+                )
+              : tr(
+                  'The router’s chip forwards established connections by itself, past a guest network’s speed limit, so the limits were turned off for it. They come back as they were when WED is turned off; setting one here turns WED off instead. Guests are still kept apart from your devices.',
+                )}
           </WedNotice>
         )}
         <ApplyStatus state={state} />
@@ -159,11 +164,11 @@ export function GuestWifiPage(): ReactElement {
         ) : current === undefined || currentNet === undefined ? (
           <Card>
             <CardHeading
-              title="No guest network yet"
-              description="Choose a starting configuration. You can edit it before saving and add more networks later."
+              title={tr('No guest network yet')}
+              description={tr('Choose a starting configuration. You can edit it before saving and add more networks later.')}
             />
             <CardContent>
-              <KindChoice label="What it’s for" onPick={add} />
+              <KindChoice label={tr('What it’s for')} onPick={add} />
             </CardContent>
           </Card>
         ) : (
@@ -206,7 +211,7 @@ export function GuestWifiPage(): ReactElement {
         invalid={invalid}
         warnings={(() => {
           const lines = data === undefined || edit === undefined ? [] : saveWarnings(forms, saved, data.radios);
-          return lines.length === 0 ? [] : [...lines, 'Your main network keeps running.'];
+          return lines.length === 0 ? [] : [...lines, tr('Your main network keeps running.')];
         })()}
         confirm={undefined}
         onSave={() => {
@@ -226,13 +231,15 @@ export function GuestWifiPage(): ReactElement {
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add a guest network</DialogTitle>
+            <DialogTitle>{tr('Add a guest network')}</DialogTitle>
             <DialogDescription>
-              Guest devices can access the internet but cannot reach your main network or other guest networks. Each guest network
-              shares airtime with the others on the same band. You can create up to {String(GUEST_IDS.length)} guest networks.
+              {trNodes(
+                'Guest devices can access the internet but cannot reach your main network or other guest networks. Each guest network shares airtime with the others on the same band. You can create up to {0} guest networks.',
+                String(GUEST_IDS.length),
+              )}
             </DialogDescription>
           </DialogHeader>
-          <KindChoice label="What it’s for" onPick={add} />
+          <KindChoice label={tr('What it’s for')} onPick={add} />
         </DialogContent>
       </Dialog>
       <Dialog
@@ -243,16 +250,20 @@ export function GuestWifiPage(): ReactElement {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove {confirmRemove === undefined ? 'this network' : labelOf(confirmRemove.form)}?</DialogTitle>
+            <DialogTitle>
+              {trNodes('Remove {0}?', confirmRemove === undefined ? tr('this network') : labelOf(confirmRemove.form))}
+            </DialogTitle>
             <DialogDescription>
-              This removes the Wi-Fi network, interface, DHCP pool, firewall zone, rules and speed limit. To pause access and keep
-              these settings, turn the network off.{dirty ? ' Changes you haven’t saved are dropped too.' : ''}
+              {trNodes(
+                'This removes the Wi-Fi network, interface, DHCP pool, firewall zone, rules and speed limit. To pause access and keep these settings, turn the network off.{0}',
+                dirty ? ' ' + tr('Changes you haven’t saved are dropped too.') : '',
+              )}
             </DialogDescription>
           </DialogHeader>
           {confirmRemove !== undefined && Object.keys(confirmRemove.aps).length > 0 && (
             <Alert variant="warning">
               <TriangleAlertIcon />
-              <AlertDescription>Its devices are disconnected; your main network keeps running.</AlertDescription>
+              <AlertDescription>{tr('Its devices are disconnected; your main network keeps running.')}</AlertDescription>
             </Alert>
           )}
           <DialogFooter>
@@ -262,7 +273,7 @@ export function GuestWifiPage(): ReactElement {
                 setConfirmRemove(undefined);
               }}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -272,7 +283,7 @@ export function GuestWifiPage(): ReactElement {
                 if (net !== undefined) void apply(removal(net));
               }}
             >
-              Remove
+              {tr('Remove')}
             </Button>
           </DialogFooter>
         </DialogContent>

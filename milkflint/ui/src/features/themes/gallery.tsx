@@ -1,6 +1,7 @@
 // The Themes page's list: every theme as a card with a picture of it in
 // light and dark, the one in use marked; built-in themes first, then your
 // own. More themes only add cards: the grid takes as many as come.
+import { tr, trNodes } from '@/lib/i18n';
 import { CopyIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -40,22 +41,22 @@ function ThemeCard({
     >
       {/* light and dark side by side: each device picks its own */}
       <div className="grid grid-cols-2 gap-px border-b bg-border">
-        <ThemeThumbnail themeId={theme.id} dark={false} label={`${theme.name}, light`} />
-        <ThemeThumbnail themeId={theme.id} dark label={`${theme.name}, dark`} />
+        <ThemeThumbnail themeId={theme.id} dark={false} label={tr('{0}, light', theme.name)} />
+        <ThemeThumbnail themeId={theme.id} dark label={tr('{0}, dark', theme.name)} />
       </div>
       <div className="flex flex-1 flex-col gap-1 px-4 pt-3.5 pb-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h3 id={titleId} className="font-semibold">
             {theme.name}
           </h3>
-          {inUse && <Badge variant="success">In use</Badge>}
+          {inUse && <Badge variant="success">{tr('In use')}</Badge>}
         </div>
         {theme.description !== undefined && <p className="text-sm text-muted-foreground">{theme.description}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
         {!inUse && (
           <Button size="sm" onClick={actions.onUse} disabled={busy}>
-            Use this theme
+            {tr('Use this theme')}
           </Button>
         )}
         {custom && actions.edit !== undefined ? (
@@ -63,11 +64,11 @@ function ThemeCard({
             <Button size="sm" variant="outline" asChild>
               <a href={actions.edit}>
                 <PencilIcon />
-                Edit
+                {tr('Edit')}
               </a>
             </Button>
             <Button size="sm" variant="ghost" asChild>
-              <a href={actions.customise} aria-label={`Copy ${theme.name}`} title="Copy">
+              <a href={actions.customise} aria-label={tr('Copy {0}', theme.name)} title={tr('Copy')}>
                 <CopyIcon />
               </a>
             </Button>
@@ -75,8 +76,8 @@ function ThemeCard({
               size="sm"
               variant="ghost"
               className="text-destructive"
-              aria-label={`Delete ${theme.name}`}
-              title="Delete"
+              aria-label={tr('Delete {0}', theme.name)}
+              title={tr('Delete')}
               disabled={busy}
               onClick={() => {
                 setAsking(true);
@@ -87,7 +88,7 @@ function ThemeCard({
           </>
         ) : (
           <Button size="sm" variant="outline" asChild>
-            <a href={actions.customise}>Customise</a>
+            <a href={actions.customise}>{tr('Customise')}</a>
           </Button>
         )}
       </div>
@@ -95,9 +96,9 @@ function ThemeCard({
         <Dialog open={asking} onOpenChange={setAsking}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Delete {theme.name}?</DialogTitle>
+              <DialogTitle>{trNodes('Delete {0}?', theme.name)}</DialogTitle>
               <DialogDescription>
-                {inUse ? 'It’s in use, so the default theme takes over. This can’t be undone.' : 'This can’t be undone.'}
+                {inUse ? tr('It’s in use, so the default theme takes over. This can’t be undone.') : tr('This can’t be undone.')}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -107,7 +108,7 @@ function ThemeCard({
                   setAsking(false);
                 }}
               >
-                Keep it
+                {tr('Keep it')}
               </Button>
               <Button
                 variant="destructive"
@@ -116,7 +117,7 @@ function ThemeCard({
                   actions.onDelete?.();
                 }}
               >
-                Delete
+                {tr('Delete')}
               </Button>
             </DialogFooter>
           </DialogContent>

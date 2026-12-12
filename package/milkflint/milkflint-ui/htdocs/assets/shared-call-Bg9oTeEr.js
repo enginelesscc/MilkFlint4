@@ -1,1 +1,0 @@
-function e(e){let t;return()=>(t??=e().finally(()=>{t=void 0}),t)}export{e as t};

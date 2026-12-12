@@ -1,6 +1,7 @@
 // Turning probe samples into a summary and a 0-100 score. Pure functions, so
 // the scoring is easy to check and tune. Rounds with an impossible time
 // (plausible.ts) are left out of every figure.
+import { tr } from '@/lib/i18n';
 import type { Sample } from './api';
 import { possibleSamples } from './plausible';
 
@@ -119,8 +120,8 @@ export function summarize(all: readonly Sample[], gatewayAnswers?: boolean | nul
 }
 
 export function rating(score: number): { label: string; tone: 'success' | 'warning' | 'destructive' } {
-  if (score >= 85) return { label: 'Excellent', tone: 'success' };
-  if (score >= 70) return { label: 'Good', tone: 'success' };
-  if (score >= 50) return { label: 'Fair', tone: 'warning' };
-  return { label: 'Poor', tone: 'destructive' };
+  if (score >= 85) return { label: tr('Excellent'), tone: 'success' };
+  if (score >= 70) return { label: tr('Good'), tone: 'success' };
+  if (score >= 50) return { label: tr('Fair'), tone: 'warning' };
+  return { label: tr('Poor'), tone: 'destructive' };
 }

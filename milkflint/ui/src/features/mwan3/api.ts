@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { getConfig, type Section } from '@/lib/api/uci';
 import { call, UbusError, UbusStatus } from '@/lib/ubus';
@@ -126,6 +127,6 @@ export async function loadMwan3Data(): Promise<Mwan3Data> {
 export async function controlMwan3(action: Mwan3ControlAction): Promise<void> {
   const r = await call('milkflint.mwan3', 'control', { action }, controlReplySchema);
   if (!r.ok) {
-    throw new Error(r.error ?? `Failed to ${action} Multi-WAN.`);
+    throw new Error(r.error ?? tr('Failed to {0} Multi-WAN.', action));
   }
 }

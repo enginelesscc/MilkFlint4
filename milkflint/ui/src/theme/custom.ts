@@ -5,6 +5,7 @@
 // alone) from its base.
 //
 // Plain data like the rest of src/theme: no browser APIs, so the tests run it.
+import { tr } from '../lib/i18n.ts';
 import { mix, shiftLightness, toHex } from './color.ts';
 import type { ColorToken, Theme } from './contract.ts';
 import { schemesOf } from './css.ts';
@@ -98,19 +99,52 @@ const status =
   (v, s, c) => ({ [token]: v, [`${token}-subtle`]: mix(v, c.card, light(s) ? 0.9 : 0.8) });
 
 export const MAIN_COLORS: readonly MainColor[] = [
-  { token: 'primary', label: 'Accent', hint: 'Buttons, links, the page you’re on, focus rings.', derive: accent },
-  { token: 'background', label: 'Page', hint: 'Behind the panels.', derive: (v) => ({ background: v }) },
-  { token: 'card', label: 'Panels', hint: 'Cards, menus and sheets.', derive: (v) => ({ card: v, popover: v }) },
+  {
+    token: 'primary',
+    get label(): string {
+      return tr('Accent');
+    },
+    get hint(): string {
+      return tr('Buttons, links, the page you’re on, focus rings.');
+    },
+    derive: accent,
+  },
+  {
+    token: 'background',
+    get label(): string {
+      return tr('Page');
+    },
+    get hint(): string {
+      return tr('Behind the panels.');
+    },
+    derive: (v) => ({ background: v }),
+  },
+  {
+    token: 'card',
+    get label(): string {
+      return tr('Panels');
+    },
+    get hint(): string {
+      return tr('Cards, menus and sheets.');
+    },
+    derive: (v) => ({ card: v, popover: v }),
+  },
   {
     token: 'muted',
-    label: 'Quiet surfaces',
-    hint: 'Table headings, hovered rows, wells.',
+    get label(): string {
+      return tr('Quiet surfaces');
+    },
+    get hint(): string {
+      return tr('Table headings, hovered rows, wells.');
+    },
     derive: (v) => ({ muted: v, secondary: v, accent: v }),
   },
   {
     token: 'foreground',
     label: 'Text',
-    hint: 'Headings and the main text.',
+    get hint(): string {
+      return tr('Headings and the main text.');
+    },
     derive: (v) => ({
       foreground: v,
       'card-foreground': v,
@@ -122,100 +156,276 @@ export const MAIN_COLORS: readonly MainColor[] = [
   },
   {
     token: 'muted-foreground',
-    label: 'Secondary text',
-    hint: 'Hints, labels and chart axes.',
+    get label(): string {
+      return tr('Secondary text');
+    },
+    get hint(): string {
+      return tr('Hints, labels and chart axes.');
+    },
     derive: (v) => ({ 'muted-foreground': v, 'chart-axis': v, 'sidebar-muted-foreground': v }),
   },
-  { token: 'sidebar', label: 'Menu', hint: 'The menu’s own surface.', derive: (v) => ({ sidebar: v }) },
+  {
+    token: 'sidebar',
+    get label(): string {
+      return tr('Menu');
+    },
+    get hint(): string {
+      return tr('The menu’s own surface.');
+    },
+    derive: (v) => ({ sidebar: v }),
+  },
   {
     token: 'sidebar-foreground',
-    label: 'Menu text',
-    hint: 'The menu’s items.',
+    get label(): string {
+      return tr('Menu text');
+    },
+    get hint(): string {
+      return tr('The menu’s items.');
+    },
     derive: (v) => ({ 'sidebar-foreground': v }),
   },
   {
     token: 'border',
-    label: 'Lines',
-    hint: 'Card edges, dividers, chart grids.',
+    get label(): string {
+      return tr('Lines');
+    },
+    get hint(): string {
+      return tr('Card edges, dividers, chart grids.');
+    },
     derive: (v) => ({ border: v, 'sidebar-border': v, 'chart-grid': v }),
   },
-  { token: 'input', label: 'Form borders', hint: 'Around fields and switches.', derive: (v) => ({ input: v }) },
+  {
+    token: 'input',
+    get label(): string {
+      return tr('Form borders');
+    },
+    get hint(): string {
+      return tr('Around fields and switches.');
+    },
+    derive: (v) => ({ input: v }),
+  },
 ];
 
 export const STATUS_COLORS: readonly MainColor[] = [
-  { token: 'success', label: 'Good', hint: 'Online, on, passed.', derive: status('success') },
-  { token: 'warning', label: 'Warning', hint: 'Needs a look.', derive: status('warning') },
-  { token: 'destructive', label: 'Problem', hint: 'Down, failed, delete.', derive: status('destructive') },
-  { token: 'info', label: 'Information', hint: 'Notes and tips.', derive: status('info') },
+  {
+    token: 'success',
+    get label(): string {
+      return tr('Good');
+    },
+    get hint(): string {
+      return tr('Online, on, passed.');
+    },
+    derive: status('success'),
+  },
+  {
+    token: 'warning',
+    get label(): string {
+      return tr('Warning');
+    },
+    get hint(): string {
+      return tr('Needs a look.');
+    },
+    derive: status('warning'),
+  },
+  {
+    token: 'destructive',
+    label: 'Problem',
+    get hint(): string {
+      return tr('Down, failed, delete.');
+    },
+    derive: status('destructive'),
+  },
+  {
+    token: 'info',
+    label: 'Information',
+    get hint(): string {
+      return tr('Notes and tips.');
+    },
+    derive: status('info'),
+  },
 ];
 
 /** What each colour role is, for the editor's full list and its contrast report. */
 export const TOKEN_LABELS: Readonly<Record<ColorToken, string>> = {
-  background: 'Page',
+  get background(): string {
+    return tr('Page');
+  },
   foreground: 'Text',
-  card: 'Panels',
-  'card-foreground': 'Text on panels',
-  popover: 'Menus and sheets',
-  'popover-foreground': 'Text on menus',
-  muted: 'Quiet surfaces',
-  'muted-foreground': 'Secondary text',
-  secondary: 'Quiet buttons',
-  'secondary-foreground': 'Text on quiet buttons',
-  accent: 'Hovered rows',
-  'accent-foreground': 'Text on hovered rows',
-  primary: 'Accent',
-  'primary-hover': 'Accent, hovered',
-  'primary-foreground': 'Text on the accent',
-  'primary-subtle': 'Accent tint',
-  'primary-subtle-foreground': 'Text on the accent tint',
-  success: 'Good',
-  'success-foreground': 'Text on good',
-  'success-subtle': 'Good tint',
-  warning: 'Warning',
-  'warning-foreground': 'Text on warning',
-  'warning-subtle': 'Warning tint',
+  get card(): string {
+    return tr('Panels');
+  },
+  get 'card-foreground'(): string {
+    return tr('Text on panels');
+  },
+  get popover(): string {
+    return tr('Menus and sheets');
+  },
+  get 'popover-foreground'(): string {
+    return tr('Text on menus');
+  },
+  get muted(): string {
+    return tr('Quiet surfaces');
+  },
+  get 'muted-foreground'(): string {
+    return tr('Secondary text');
+  },
+  get secondary(): string {
+    return tr('Quiet buttons');
+  },
+  get 'secondary-foreground'(): string {
+    return tr('Text on quiet buttons');
+  },
+  get accent(): string {
+    return tr('Hovered rows');
+  },
+  get 'accent-foreground'(): string {
+    return tr('Text on hovered rows');
+  },
+  get primary(): string {
+    return tr('Accent');
+  },
+  get 'primary-hover'(): string {
+    return tr('Accent, hovered');
+  },
+  get 'primary-foreground'(): string {
+    return tr('Text on the accent');
+  },
+  get 'primary-subtle'(): string {
+    return tr('Accent tint');
+  },
+  get 'primary-subtle-foreground'(): string {
+    return tr('Text on the accent tint');
+  },
+  get success(): string {
+    return tr('Good');
+  },
+  get 'success-foreground'(): string {
+    return tr('Text on good');
+  },
+  get 'success-subtle'(): string {
+    return tr('Good tint');
+  },
+  get warning(): string {
+    return tr('Warning');
+  },
+  get 'warning-foreground'(): string {
+    return tr('Text on warning');
+  },
+  get 'warning-subtle'(): string {
+    return tr('Warning tint');
+  },
   destructive: 'Problem',
-  'destructive-foreground': 'Text on problem',
-  'destructive-subtle': 'Problem tint',
+  get 'destructive-foreground'(): string {
+    return tr('Text on problem');
+  },
+  get 'destructive-subtle'(): string {
+    return tr('Problem tint');
+  },
   info: 'Information',
-  'info-foreground': 'Text on information',
-  'info-subtle': 'Information tint',
-  border: 'Lines',
-  rule: 'Strong lines',
-  input: 'Form borders',
-  ring: 'Focus ring',
-  selection: 'Selected text',
-  scrim: 'Dimming behind dialogs',
-  sidebar: 'Menu',
-  'sidebar-foreground': 'Menu text',
-  'sidebar-muted-foreground': 'Menu secondary text',
-  'sidebar-accent': 'Menu, hovered',
-  'sidebar-accent-foreground': 'Menu text, hovered',
-  'sidebar-primary': 'Menu, current page',
-  'sidebar-primary-foreground': 'Menu text, current page',
-  'sidebar-border': 'Menu lines',
-  'sidebar-ring': 'Menu focus ring',
-  'chart-1': 'Chart 1 (upload)',
-  'chart-2': 'Chart 2 (download)',
-  'chart-3': 'Chart 3',
-  'chart-4': 'Chart 4',
-  'chart-5': 'Chart 5',
-  'chart-6': 'Chart 6',
-  'chart-grid': 'Chart grid',
-  'chart-axis': 'Chart axis text',
-  'ramp-1': 'Amount, least',
-  'ramp-2': 'Amount, low',
-  'ramp-3': 'Amount, middle',
-  'ramp-4': 'Amount, high',
-  'ramp-5': 'Amount, most',
-  'brand-stone': 'Logo stone',
-  'brand-milk': 'Logo milk',
+  get 'info-foreground'(): string {
+    return tr('Text on information');
+  },
+  get 'info-subtle'(): string {
+    return tr('Information tint');
+  },
+  get border(): string {
+    return tr('Lines');
+  },
+  get rule(): string {
+    return tr('Strong lines');
+  },
+  get input(): string {
+    return tr('Form borders');
+  },
+  get ring(): string {
+    return tr('Focus ring');
+  },
+  get selection(): string {
+    return tr('Selected text');
+  },
+  get scrim(): string {
+    return tr('Dimming behind dialogs');
+  },
+  get sidebar(): string {
+    return tr('Menu');
+  },
+  get 'sidebar-foreground'(): string {
+    return tr('Menu text');
+  },
+  get 'sidebar-muted-foreground'(): string {
+    return tr('Menu secondary text');
+  },
+  get 'sidebar-accent'(): string {
+    return tr('Menu, hovered');
+  },
+  get 'sidebar-accent-foreground'(): string {
+    return tr('Menu text, hovered');
+  },
+  get 'sidebar-primary'(): string {
+    return tr('Menu, current page');
+  },
+  get 'sidebar-primary-foreground'(): string {
+    return tr('Menu text, current page');
+  },
+  get 'sidebar-border'(): string {
+    return tr('Menu lines');
+  },
+  get 'sidebar-ring'(): string {
+    return tr('Menu focus ring');
+  },
+  get 'chart-1'(): string {
+    return tr('Chart 1 (upload)');
+  },
+  get 'chart-2'(): string {
+    return tr('Chart 2 (download)');
+  },
+  get 'chart-3'(): string {
+    return tr('Chart 3');
+  },
+  get 'chart-4'(): string {
+    return tr('Chart 4');
+  },
+  get 'chart-5'(): string {
+    return tr('Chart 5');
+  },
+  get 'chart-6'(): string {
+    return tr('Chart 6');
+  },
+  get 'chart-grid'(): string {
+    return tr('Chart grid');
+  },
+  get 'chart-axis'(): string {
+    return tr('Chart axis text');
+  },
+  get 'ramp-1'(): string {
+    return tr('Amount, least');
+  },
+  get 'ramp-2'(): string {
+    return tr('Amount, low');
+  },
+  get 'ramp-3'(): string {
+    return tr('Amount, middle');
+  },
+  get 'ramp-4'(): string {
+    return tr('Amount, high');
+  },
+  get 'ramp-5'(): string {
+    return tr('Amount, most');
+  },
+  get 'brand-stone'(): string {
+    return tr('Logo stone');
+  },
+  get 'brand-milk'(): string {
+    return tr('Logo milk');
+  },
 };
 
 /** The full list in groups, in the order a person thinks of them. */
 export const TOKEN_GROUPS: readonly { title: string; tokens: readonly ColorToken[] }[] = [
   {
-    title: 'Surfaces and text',
+    get title(): string {
+      return tr('Surfaces and text');
+    },
     tokens: [
       'background',
       'foreground',
@@ -233,11 +443,15 @@ export const TOKEN_GROUPS: readonly { title: string; tokens: readonly ColorToken
     ],
   },
   {
-    title: 'Accent',
+    get title(): string {
+      return tr('Accent');
+    },
     tokens: ['primary', 'primary-hover', 'primary-foreground', 'primary-subtle', 'primary-subtle-foreground', 'ring'],
   },
   {
-    title: 'States',
+    get title(): string {
+      return tr('States');
+    },
     tokens: [
       'success',
       'success-foreground',
@@ -253,9 +467,16 @@ export const TOKEN_GROUPS: readonly { title: string; tokens: readonly ColorToken
       'info-subtle',
     ],
   },
-  { title: 'Lines', tokens: ['border', 'rule', 'input'] },
   {
-    title: 'Menu',
+    get title(): string {
+      return tr('Lines');
+    },
+    tokens: ['border', 'rule', 'input'],
+  },
+  {
+    get title(): string {
+      return tr('Menu');
+    },
     tokens: [
       'sidebar',
       'sidebar-foreground',
@@ -269,7 +490,9 @@ export const TOKEN_GROUPS: readonly { title: string; tokens: readonly ColorToken
     ],
   },
   {
-    title: 'Charts',
+    get title(): string {
+      return tr('Charts');
+    },
     tokens: [
       'chart-1',
       'chart-2',

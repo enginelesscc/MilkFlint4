@@ -9,6 +9,7 @@
 // The router's own traffic isn't marked, so it goes out as before. The
 // zone masquerades, as the internet's does. Everything is read back from
 // those sections, so a change made in LuCI shows here.
+import { tr } from '@/lib/i18n';
 import { type HostHint, hintName, intToIp, ipToInt, type Lease } from '@/lib/api/network';
 import { type Owned, reconcile, type Wanted } from '@/lib/api/owned';
 import { list, type Section } from '@/lib/api/uci';
@@ -244,47 +245,49 @@ export function validate(f: ClientForm, d: ClientData): Errors {
   // a tunnel that was never filled in can stay empty while it's off
   const blank = f.privateKey === '' && f.publicKey === '' && f.endpointHost === '' && addressesOf(f).length === 0;
   if (f.enabled || !blank) {
-    if (!isKey(f.privateKey)) e['private'] = 'The private key from the provider’s config ([Interface] PrivateKey).';
-    if (!isKey(f.publicKey)) e['public'] = 'The server’s public key ([Peer] PublicKey).';
-    if (f.presharedKey !== '' && !isKey(f.presharedKey)) e['psk'] = 'A WireGuard key, or empty.';
+    if (!isKey(f.privateKey)) e['private'] = tr('The private key from the provider’s config ([Interface] PrivateKey).');
+    if (!isKey(f.publicKey)) e['public'] = tr('The server’s public key ([Peer] PublicKey).');
+    if (f.presharedKey !== '' && !isKey(f.presharedKey)) e['psk'] = tr('A WireGuard key, or empty.');
     const host = f.endpointHost.trim();
-    if (host === '') e['host'] = 'The server’s address ([Peer] Endpoint).';
-    else if (ipToInt(host) === undefined && !host.includes(':') && !HOSTNAME.test(host)) e['host'] = 'A hostname or an address.';
-    if (!portOk(f.endpointPort, 1)) e['port'] = 'A port from 1 to 65535.';
+    if (host === '') e['host'] = tr('The server’s address ([Peer] Endpoint).');
+    else if (ipToInt(host) === undefined && !host.includes(':') && !HOSTNAME.test(host))
+      e['host'] = tr('A hostname or an address.');
+    if (!portOk(f.endpointPort, 1)) e['port'] = tr('A port from 1 to 65535.');
     const v4 = addressesOf(f)
       .map(v4Of)
       .filter((a) => a !== undefined);
-    if (v4.length === 0) e['addresses'] = 'At least one IPv4 address ([Interface] Address), like 10.64.12.7/32.';
+    if (v4.length === 0) e['addresses'] = tr('At least one IPv4 address ([Interface] Address), like 10.64.12.7/32.');
     else {
       const clash = v4.find(
         (a) =>
           (d.lan !== undefined && overlaps(a.ip, a.prefix, d.lan.ip, d.lan.prefix)) ||
           d.taken.some((t) => overlaps(a.ip, a.prefix, t.ip, t.prefix)),
       );
-      if (clash !== undefined) e['addresses'] = `${intToIp(clash.ip)} is inside one of this router’s own networks.`;
+      if (clash !== undefined) e['addresses'] = tr('{0} is inside one of this router’s own networks.', intToIp(clash.ip));
     }
     if (f.mtu !== '' && (!/^\d+$/.test(f.mtu) || Number(f.mtu) < 1280 || Number(f.mtu) > 1500))
-      e['mtu'] = 'From 1280 to 1500, or empty for 1420.';
-    if (f.keepalive !== '' && !portOk(f.keepalive, 0)) e['keepalive'] = 'Seconds, or empty.';
+      e['mtu'] = tr('From 1280 to 1500, or empty for 1420.');
+    if (f.keepalive !== '' && !portOk(f.keepalive, 0)) e['keepalive'] = tr('Seconds, or empty.');
   }
   const dns = dnsOf(f);
   if (dns.some((a) => !isDnsAddress(a))) {
-    e['dns'] = 'One or more IP addresses, separated by commas (like 10.64.0.1).';
+    e['dns'] = tr('One or more IP addresses, separated by commas (like 10.64.0.1).');
   } else if (f.useVpnDns && (f.enabled || !blank)) {
-    if (dns.length === 0) e['dns'] = 'Enter the VPN’s DNS server ([Interface] DNS), or turn off “Use VPN’s DNS”.';
+    if (dns.length === 0) e['dns'] = tr('Enter the VPN’s DNS server ([Interface] DNS), or turn off “Use VPN’s DNS”.');
     else if (!hasIpv6(f) && !dns.some((a) => ipToInt(a) !== undefined))
-      e['dns'] = 'Add an IPv4 DNS server: this tunnel has no IPv6 address.';
+      e['dns'] = tr('Add an IPv4 DNS server: this tunnel has no IPv6 address.');
   }
-  if ((f.who === 'only' || f.who === 'except') && f.macs.length === 0) e['macs'] = 'Add at least one device.';
-  if (f.macs.some((m) => !isMac(m))) e['macs'] = 'One of these isn’t a MAC address.';
-  if (f.who === 'none' && f.guests.length === 0) e['who'] = 'Pick who uses it: home-network devices, a guest network, or both.';
+  if ((f.who === 'only' || f.who === 'except') && f.macs.length === 0) e['macs'] = tr('Add at least one device.');
+  if (f.macs.some((m) => !isMac(m))) e['macs'] = tr('One of these isn’t a MAC address.');
+  if (f.who === 'none' && f.guests.length === 0)
+    e['who'] = tr('Pick who uses it: home-network devices, a guest network, or both.');
   if (f.shaper) {
     const rate = (v: string): boolean => /^\d+(\.\d+)?$/.test(v) && Number(v) > 0;
-    if (!rate(f.downMbit) || !rate(f.upMbit)) e['shaper'] = 'Both rates, in Mbit/s.';
+    if (!rate(f.downMbit) || !rate(f.upMbit)) e['shaper'] = tr('Both rates, in Mbit/s.');
   }
   const bypass = parseBypassDomains(f.bypassDomains);
-  if (bypass.invalid.length > 0) e['bypass'] = `Not a domain: ${bypass.invalid[0] ?? ''}.`;
-  else if (bypass.domains.length > BYPASS_DOMAIN_LIMIT) e['bypass'] = `At most ${String(BYPASS_DOMAIN_LIMIT)} domains.`;
+  if (bypass.invalid.length > 0) e['bypass'] = tr('Not a domain: {0}.', bypass.invalid[0] ?? '');
+  else if (bypass.domains.length > BYPASS_DOMAIN_LIMIT) e['bypass'] = tr('At most {0} domains.', String(BYPASS_DOMAIN_LIMIT));
   return e;
 }
 
@@ -321,7 +324,7 @@ export function wanted(f: ClientForm, d: ClientData): Wanted[] {
   const v6 = hasIpv6(f);
   const zoneOf = (z: SourceZone): string => (z === 'lan' ? d.lanZone : z);
   const label = (z: SourceZone): string =>
-    z === 'lan' ? 'Home' : (d.guestZones.find((g) => g.id === z)?.label ?? z).replace(/[^A-Za-z0-9]+/g, '-');
+    z === 'lan' ? tr('Home') : (d.guestZones.find((g) => g.id === z)?.label ?? z).replace(/[^A-Za-z0-9]+/g, '-');
   const rule = (name: string, type: 'rule' | 'rule6', values: Record<string, string>): Wanted => ({
     config: 'network',
     type,
@@ -521,7 +524,7 @@ export function wanted(f: ClientForm, d: ClientData): Wanted[] {
         dest: '*',
         proto: 'all',
         family: 'ipv4',
-        ipset: `${CLIENT_BYPASS4} dest`,
+        ipset: tr('{0} dest', CLIENT_BYPASS4),
         mark: CLIENT_MARK,
         target: 'MARK',
         set_xmark: `0x0/${mask}`,
@@ -538,7 +541,7 @@ export function wanted(f: ClientForm, d: ClientData): Wanted[] {
         dest: '*',
         proto: 'all',
         family: 'ipv6',
-        ipset: `${CLIENT_BYPASS6} dest`,
+        ipset: tr('{0} dest', CLIENT_BYPASS6),
         mark: CLIENT_MARK,
         target: 'MARK',
         set_xmark: `0x0/${mask}`,
@@ -599,87 +602,112 @@ export interface Line {
 
 function whoText(f: ClientForm, d: ClientData): string {
   const n = f.macs.length;
-  const devices = `${String(n)} device${n === 1 ? '' : 's'}`;
+  const devices = tr(n === 1 ? '{0} device' : '{0} devices', String(n));
   const home = {
-    all: 'every device on your home network',
-    only: `${devices} on your home network`,
-    except: `every home-network device but ${devices}`,
+    all: tr('every device on your home network'),
+    only: tr('{0} on your home network', devices),
+    except: tr('every home-network device but {0}', devices),
     none: '',
   }[f.who];
-  const guests = f.guests.map((g) => `everything on ${d.guestZones.find((z) => z.id === g)?.label ?? g}`);
+  const guests = f.guests.map((g) => tr('everything on {0}', d.guestZones.find((z) => z.id === g)?.label ?? g));
   const parts = [home, ...guests].filter((x) => x !== '');
-  return parts.length <= 1 ? (parts[0] ?? 'nothing') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) ?? ''}`;
+  return parts.length <= 1 ? (parts[0] ?? tr('nothing')) : tr('{0} and {1}', parts.slice(0, -1).join(', '), parts.at(-1) ?? '');
 }
 
 /** Who uses it, in a few words for the page's answer: "Every home device", "Only 2 devices and Guest Wi-Fi". */
 export function whoSummary(f: ClientForm, d: Pick<ClientData, 'guestZones'>): string {
   const n = f.macs.length;
-  const devices = `${String(n)} device${n === 1 ? '' : 's'}`;
-  const home = { all: 'Every home device', only: `Only ${devices}`, except: `Every home device but ${devices}`, none: '' }[f.who];
+  const devices = tr(n === 1 ? '{0} device' : '{0} devices', String(n));
+  const home = {
+    all: tr('Every home device'),
+    only: tr('Only {0}', devices),
+    except: tr('Every home device but {0}', devices),
+    none: '',
+  }[f.who];
   const guests = f.guests.map((g) => d.guestZones.find((z) => z.id === g)?.label ?? g);
   const parts = [home, ...guests].filter((x) => x !== '');
-  if (parts.length === 0) return 'No one';
-  const text = parts.length === 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) ?? ''}`;
+  if (parts.length === 0) return tr('No one');
+  const text = parts.length === 1 ? (parts[0] ?? '') : tr('{0} and {1}', parts.slice(0, -1).join(', '), parts.at(-1) ?? '');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function serverText(f: ClientForm): string {
-  return f.endpointHost.trim() === '' ? 'the VPN server' : joinEndpoint(f.endpointHost.trim(), f.endpointPort);
+  return f.endpointHost.trim() === '' ? tr('the VPN server') : joinEndpoint(f.endpointHost.trim(), f.endpointPort);
 }
 
 function dnsLine(f: ClientForm, d: ClientData): Line {
   if (f.useVpnDns) {
     const servers = activeDnsOf(f);
     if (servers.length === 0)
-      return { ok: false, text: 'Their DNS lookups: “Use VPN’s DNS” is on, but no usable VPN DNS server is entered yet.' };
+      return { ok: false, text: tr('Their DNS lookups: “Use VPN’s DNS” is on, but no usable VPN DNS server is entered yet.') };
     const list = servers.join(', ');
     if (d.adguard !== undefined) {
       return {
         ok: true,
-        text: `Their DNS lookups go through AdGuard Home, then through the tunnel to the VPN’s DNS (${list})${f.killSwitch ? ', and nowhere else' : ' (directly while the tunnel is down, as the rest of their traffic)'}. Other devices keep this router’s DNS.`,
+        text: tr(
+          'Their DNS lookups go through AdGuard Home, then through the tunnel to the VPN’s DNS ({0}){1}. Other devices keep this router’s DNS.',
+          list,
+          f.killSwitch ? tr(', and nowhere else') : ' ' + tr('(directly while the tunnel is down, as the rest of their traffic)'),
+        ),
       };
     }
     return {
       ok: true,
-      text: `Their DNS lookups go through the tunnel to the VPN’s DNS (${list})${f.killSwitch ? ', and nowhere else' : ''}. Names on your network still work, and other devices keep this router’s DNS.`,
+      text: tr(
+        'Their DNS lookups go through the tunnel to the VPN’s DNS ({0}){1}. Names on your network still work, and other devices keep this router’s DNS.',
+        list,
+        f.killSwitch ? tr(', and nowhere else') : '',
+      ),
     };
   }
   if (d.adguard === 'tunnel') {
     return {
       ok: true,
-      text: `Their DNS lookups go through AdGuard Home, then through the tunnel to the DNS page’s servers${f.killSwitch ? ', and nowhere else' : ' (directly while the tunnel is down, as the rest of their traffic)'}.`,
+      text: tr(
+        'Their DNS lookups go through AdGuard Home, then through the tunnel to the DNS page’s servers{0}.',
+        f.killSwitch ? tr(', and nowhere else') : ' ' + tr('(directly while the tunnel is down, as the rest of their traffic)'),
+      ),
     };
   }
   if (d.adguard === 'automatic') {
     return {
       ok: false,
-      text: 'Their DNS lookups don’t go through the VPN: the DNS page uses your internet provider’s servers, which don’t answer through a VPN. Turn on “Use VPN’s DNS”, or choose servers on the DNS page.',
+      text: tr(
+        'Their DNS lookups don’t go through the VPN: the DNS page uses your internet provider’s servers, which don’t answer through a VPN. Turn on “Use VPN’s DNS”, or choose servers on the DNS page.',
+      ),
     };
   }
   return {
     ok: false,
-    text: 'Their DNS lookups don’t go through the VPN: the router answers them with the DNS page’s servers, which see your home address (your provider doesn’t, with encrypted DNS).',
+    text: tr(
+      'Their DNS lookups don’t go through the VPN: the router answers them with the DNS page’s servers, which see your home address (your provider doesn’t, with encrypted DNS).',
+    ),
   };
 }
 
 /** What the settings set up, one line per part, for "What this sets up". */
 export function describe(f: ClientForm, d: ClientData): Line[] {
-  if (!f.enabled) return [{ ok: false, text: 'Off: every device goes out to the internet directly.' }];
+  if (!f.enabled) return [{ ok: false, text: tr('Off: every device goes out to the internet directly.') }];
   const lines: Line[] = [
-    { ok: true, text: `Connects to ${serverText(f)} and sends ${whoText(f, d)} through it.` },
+    { ok: true, text: tr('Connects to {0} and sends {1} through it.', serverText(f), whoText(f, d)) },
     {
       ok: true,
-      text: 'Other devices, and the router’s own traffic (updates, the time, remote access), go out directly as before.',
+      text: tr('Other devices, and the router’s own traffic (updates, the time, remote access), go out directly as before.'),
     },
     f.killSwitch
       ? {
           ok: true,
-          text: 'Kill switch: if the tunnel drops, those devices get no internet rather than going out unprotected. Nothing of theirs leaves by the internet port, so they don’t reach its own network directly either (an upstream router’s page, say).',
+          text: tr(
+            'Kill switch: if the tunnel drops, those devices get no internet rather than going out unprotected. Nothing of theirs leaves by the internet port, so they don’t reach its own network directly either (an upstream router’s page, say).',
+          ),
         }
-      : { ok: false, text: 'No kill switch: if the tunnel drops, those devices go out directly until it’s back.' },
+      : { ok: false, text: tr('No kill switch: if the tunnel drops, those devices go out directly until it’s back.') },
     hasIpv6(f)
-      ? { ok: true, text: 'Their IPv6 goes through the tunnel too.' }
-      : { ok: true, text: 'The VPN has no IPv6, so their IPv6 is blocked rather than going out directly: their apps use IPv4.' },
+      ? { ok: true, text: tr('Their IPv6 goes through the tunnel too.') }
+      : {
+          ok: true,
+          text: tr('The VPN has no IPv6, so their IPv6 is blocked rather than going out directly: their apps use IPv4.'),
+        },
     dnsLine(f, d),
   ];
   if (d.sqm) {
@@ -687,11 +715,17 @@ export function describe(f: ClientForm, d: ClientData): Line[] {
       f.shaper
         ? {
             ok: true,
-            text: `A Smart Queue inside the tunnel (${f.downMbit} down, ${f.upMbit} up, Mbit/s) keeps latency low when one of them downloads.`,
+            text: tr(
+              'A Smart Queue inside the tunnel ({0} down, {1} up, Mbit/s) keeps latency low when one of them downloads.',
+              f.downMbit,
+              f.upMbit,
+            ),
           }
         : {
             ok: false,
-            text: 'No Smart Queue inside the tunnel: the internet port’s queue sees it as one connection, so one big download slows everything in it.',
+            text: tr(
+              'No Smart Queue inside the tunnel: the internet port’s queue sees it as one connection, so one big download slows everything in it.',
+            ),
           },
     );
   }
@@ -699,7 +733,10 @@ export function describe(f: ClientForm, d: ClientData): Line[] {
   if (bypass.length > 0) {
     lines.push({
       ok: true,
-      text: `Sites that go direct (${bypass.join(', ')}): their addresses skip the tunnel for its devices. CDN and DoH limits apply — see the tip on that list.`,
+      text: tr(
+        'Sites that go direct ({0}): their addresses skip the tunnel for its devices. CDN and DoH limits apply — see the tip on that list.',
+        bypass.join(', '),
+      ),
     });
   }
   return lines;
@@ -709,28 +746,28 @@ export function describe(f: ClientForm, d: ClientData): Line[] {
 export function summary(before: ClientForm | undefined, after: ClientForm, d: ClientData): string[] {
   const out: string[] = [];
   if (after.enabled && before?.enabled !== true)
-    out.push(`Turned the VPN on: ${serverText(after)} now carries ${whoText(after, d)}.`);
-  else if (!after.enabled && before?.enabled === true) out.push('Turned the VPN off: every device goes out directly again.');
+    out.push(tr('Turned the VPN on: {0} now carries {1}.', serverText(after), whoText(after, d)));
+  else if (!after.enabled && before?.enabled === true) out.push(tr('Turned the VPN off: every device goes out directly again.'));
   else if (after.enabled && before !== undefined) {
     if (whoText(before, d) !== whoText(after, d) || JSON.stringify(before.macs) !== JSON.stringify(after.macs))
-      out.push(`It now carries ${whoText(after, d)}.`);
+      out.push(tr('It now carries {0}.', whoText(after, d)));
     if (
       serverText(before) !== serverText(after) ||
       before.publicKey !== after.publicKey ||
       before.privateKey !== after.privateKey
     )
-      out.push(`Connected to ${serverText(after)} with the new settings.`);
+      out.push(tr('Connected to {0} with the new settings.', serverText(after)));
   }
   if (before !== undefined && before.killSwitch !== after.killSwitch)
-    out.push(after.killSwitch ? 'Turned the kill switch on.' : 'Turned the kill switch off.');
+    out.push(after.killSwitch ? tr('Turned the kill switch on.') : tr('Turned the kill switch off.'));
   if (
     before !== undefined &&
     (before.useVpnDns !== after.useVpnDns || (after.useVpnDns && JSON.stringify(dnsOf(before)) !== JSON.stringify(dnsOf(after))))
   ) {
     out.push(
       after.useVpnDns
-        ? `Its devices now use the VPN’s DNS${dnsOf(after).length > 0 ? ` (${dnsOf(after).join(', ')})` : ''}.`
-        : 'Its devices now use this router’s DNS.',
+        ? tr('Its devices now use the VPN’s DNS{0}.', dnsOf(after).length > 0 ? ` (${dnsOf(after).join(', ')})` : '')
+        : tr('Its devices now use this router’s DNS.'),
     );
   }
   if (
@@ -739,14 +776,14 @@ export function summary(before: ClientForm | undefined, after: ClientForm, d: Cl
   ) {
     out.push(
       after.shaper
-        ? `Set the Smart Queue inside the tunnel to ${after.downMbit} down, ${after.upMbit} up (Mbit/s).`
-        : 'Took the Smart Queue out of the tunnel.',
+        ? tr('Set the Smart Queue inside the tunnel to {0} down, {1} up (Mbit/s).', after.downMbit, after.upMbit)
+        : tr('Took the Smart Queue out of the tunnel.'),
     );
   }
   if (before !== undefined && JSON.stringify(bypassOf(before)) !== JSON.stringify(bypassOf(after))) {
     const next = bypassOf(after);
-    out.push(next.length === 0 ? 'Cleared the sites that go direct.' : `Sites that go direct: ${next.join(', ')}.`);
+    out.push(next.length === 0 ? tr('Cleared the sites that go direct.') : tr('Sites that go direct: {0}.', next.join(', ')));
   }
-  if (out.length === 0) out.push('Saved.');
+  if (out.length === 0) out.push(tr('Saved.'));
   return out;
 }

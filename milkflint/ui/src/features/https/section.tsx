@@ -3,6 +3,7 @@
 // keeps the settings (/etc/config/uhttpd, section main); the router side
 // (milkflint.https) says what the running web server does and makes a new
 // certificate. #/https lands here.
+import { locale, tr, trNodes } from '@/lib/i18n';
 import { InfoIcon, LoaderCircleIcon, LockIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useEffect, useState } from 'react';
 import { CardHeading, InfoRow } from '@/components/card-heading';
@@ -17,7 +18,7 @@ import { Switch } from '@/components/ui/switch';
 import { canServe, cantServeText, type Https } from './use-https';
 import { href } from '@/lib/router';
 
-const date = (d: Date): string => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const date = (d: Date): string => d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** The HTTPS settings; `id` is where #/https scrolls to. */
 export function HttpsCard({ h, id }: { h: Https; id: string }): ReactElement | null {
@@ -30,7 +31,7 @@ export function HttpsCard({ h, id }: { h: Https; id: string }): ReactElement | n
     <Card id={id} className="scroll-mt-6">
       <CardHeading
         title="HTTPS"
-        description="HTTPS is enabled by default and uses the router’s certificate."
+        description={tr('HTTPS is enabled by default and uses the router’s certificate.')}
         action={
           <Switch
             checked={form.https}
@@ -39,7 +40,7 @@ export function HttpsCard({ h, id }: { h: Https; id: string }): ReactElement | n
             onCheckedChange={(v) => {
               h.set('https', v);
             }}
-            aria-label="HTTPS on"
+            aria-label={tr('HTTPS on')}
           />
         }
       />
@@ -47,13 +48,14 @@ export function HttpsCard({ h, id }: { h: Https; id: string }): ReactElement | n
         <div className="divide-y border-t">
           <Field
             id="https-redirect"
-            label="Always use HTTPS"
-            hint="Opening the router’s HTTP address sends you on to HTTPS."
+            label={tr('Always use HTTPS')}
+            hint={tr('Opening the router’s HTTP address sends you on to HTTPS.')}
             why={
               <>
-                Off, HTTP keeps working beside HTTPS. On, every request to the HTTP address is answered with a redirect to HTTPS,
-                so nothing you type here crosses the network unencrypted. It uses uhttpd’s{' '}
-                <span className="font-mono">redirect_https</span> option.
+                {tr(
+                  'Off, HTTP keeps working beside HTTPS. On, every request to the HTTP address is answered with a redirect to HTTPS, so nothing you type here crosses the network unencrypted. It uses uhttpd’s',
+                )}{' '}
+                <span className="font-mono">redirect_https</span> {tr('option.')}
               </>
             }
           >
@@ -71,20 +73,23 @@ export function HttpsCard({ h, id }: { h: Https; id: string }): ReactElement | n
           <Note
             tone="warning"
             icon={<TriangleAlertIcon />}
-            title={form.https ? 'Set to on, but not served' : 'Can’t be turned on here'}
+            title={form.https ? tr('Set to on, but not served') : tr('Can’t be turned on here')}
             className="border-t pt-3"
           >
-            {cantServeText(status)}{' '}
-            <a href={href('upgrade')} className="font-medium link underline-offset-4">
-              Upgrade
-            </a>{' '}
-            to a MilkFlint release, which includes it.
+            {trNodes(
+              '{0} {1} to a MilkFlint release, which includes it.',
+              cantServeText(status),
+              <a href={href('upgrade')} className="font-medium link underline-offset-4">
+                {tr('Upgrade')}
+              </a>,
+            )}
           </Note>
         )}
         {serve && form.https && (
           <Note tone="info" icon={<InfoIcon />} className="border-t pt-3">
-            Your browser may warn you about the router’s self-signed certificate. Before you continue, compare the certificate
-            fingerprint in your browser with the one under Certificate. Each browser may ask again if you use a different address.
+            {tr(
+              'Your browser may warn you about the router’s self-signed certificate. Before you continue, compare the certificate fingerprint in your browser with the one under Certificate. Each browser may ask again if you use a different address.',
+            )}
           </Note>
         )}
       </CardContent>
@@ -112,8 +117,8 @@ export function CertificateCard({ h }: { h: Https }): ReactElement | null {
   return (
     <Card>
       <CardHeading
-        title="Certificate"
-        description="View the certificate presented to your browser."
+        title={tr('Certificate')}
+        description={tr('View the certificate presented to your browser.')}
         action={
           canRenew ? (
             <Button
@@ -125,17 +130,17 @@ export function CertificateCard({ h }: { h: Https }): ReactElement | null {
               }}
             >
               {renew.phase === 'busy' ? <LoaderCircleIcon className="animate-spin" /> : <RefreshCwIcon />}
-              Make a new one
+              {tr('Make a new one')}
             </Button>
           ) : undefined
         }
       />
       <CardContent className="flex flex-col gap-3">
         {renew.phase === 'done' && (
-          <Note tone="success" icon={<RefreshCwIcon />} title="New certificate on its way">
+          <Note tone="success" icon={<RefreshCwIcon />} title={tr('New certificate on its way')}>
             {renew.https ? (
               <>
-                This page loses its connection while the web server restarts.{' '}
+                {tr('This page loses its connection while the web server restarts.')}{' '}
                 <button
                   type="button"
                   className="cursor-pointer font-medium text-primary underline"
@@ -143,42 +148,42 @@ export function CertificateCard({ h }: { h: Https }): ReactElement | null {
                     window.location.reload();
                   }}
                 >
-                  Reload it
+                  {tr('Reload it')}
                 </button>{' '}
-                in a few seconds: your browser asks about the new certificate, and you sign in again.
+                {tr('in a few seconds: your browser asks about the new certificate, and you sign in again.')}
               </>
             ) : (
-              'The web server restarts with it in a few seconds; its fingerprint shows here then.'
+              tr('The web server restarts with it in a few seconds; its fingerprint shows here then.')
             )}
           </Note>
         )}
         {renew.phase === 'failed' && (
-          <Note tone="destructive" icon={<TriangleAlertIcon />} title="Couldn’t make a new certificate">
+          <Note tone="destructive" icon={<TriangleAlertIcon />} title={tr('Couldn’t make a new certificate')}>
             {renew.message}
           </Note>
         )}
         {!present ? (
-          <p className="text-sm text-muted-foreground">None yet. The web server makes one as it starts with HTTPS on.</p>
+          <p className="text-sm text-muted-foreground">{tr('None yet. The web server makes one as it starts with HTTPS on.')}</p>
         ) : (
           <div className="flex flex-col">
             {fingerprint !== undefined && (
               <div className="flex flex-col gap-1 border-b py-2.5 text-sm">
-                <span className="text-muted-foreground">Fingerprint (SHA-256)</span>
+                <span className="text-muted-foreground">{tr('Fingerprint (SHA-256)')}</span>
                 <span className="font-mono text-xs break-all">{fingerprint}</span>
               </div>
             )}
             {parsed === undefined ? (
-              <InfoRow label="Details">Not a certificate this page can read</InfoRow>
+              <InfoRow label="Details">{tr('Not a certificate this page can read')}</InfoRow>
             ) : (
               <div className="grid gap-x-8 sm:grid-cols-2 [&>*:last-child]:border-b-0 sm:[&>*:nth-last-child(2)]:border-b-0">
                 {parsed.commonName !== undefined && <InfoRow label="Name">{parsed.commonName}</InfoRow>}
-                {parsed.altNames.length > 0 && <InfoRow label="For">{parsed.altNames.join(', ')}</InfoRow>}
-                <InfoRow label="Issued by">{parsed.selfSigned ? 'Itself (the router)' : 'An authority'}</InfoRow>
-                <InfoRow label="Valid from">{date(parsed.notBefore)}</InfoRow>
-                <InfoRow label="Valid until">
+                {parsed.altNames.length > 0 && <InfoRow label={tr('For')}>{parsed.altNames.join(', ')}</InfoRow>}
+                <InfoRow label={tr('Issued by')}>{parsed.selfSigned ? tr('Itself (the router)') : tr('An authority')}</InfoRow>
+                <InfoRow label={tr('Valid from')}>{date(parsed.notBefore)}</InfoRow>
+                <InfoRow label={tr('Valid until')}>
                   {expired && (
                     <Badge variant="destructive" className="mr-2">
-                      Expired
+                      {tr('Expired')}
                     </Badge>
                   )}
                   {date(parsed.notAfter)}
@@ -188,7 +193,7 @@ export function CertificateCard({ h }: { h: Https }): ReactElement | null {
           </div>
         )}
         {expired && canRenew && (
-          <p className="text-sm text-muted-foreground">Browsers warn about an expired certificate: make a new one.</p>
+          <p className="text-sm text-muted-foreground">{tr('Browsers warn about an expired certificate: make a new one.')}</p>
         )}
       </CardContent>
       <Dialog
@@ -199,10 +204,11 @@ export function CertificateCard({ h }: { h: Https }): ReactElement | null {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Make a new certificate?</DialogTitle>
+            <DialogTitle>{tr('Make a new certificate?')}</DialogTitle>
             <DialogDescription>
-              The router replaces its certificate and restarts its web server, which takes a few seconds. Browsers that accepted
-              the old one ask again, with the new fingerprint.
+              {tr(
+                'The router replaces its certificate and restarts its web server, which takes a few seconds. Browsers that accepted the old one ask again, with the new fingerprint.',
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -212,9 +218,9 @@ export function CertificateCard({ h }: { h: Https }): ReactElement | null {
                 h.setRenew({ phase: 'idle' });
               }}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
-            <Button onClick={h.startRenew}>Make a new one</Button>
+            <Button onClick={h.startRenew}>{tr('Make a new one')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -228,25 +234,29 @@ export function Moved({ url, fingerprint }: { url: string; fingerprint: string |
   return (
     <Alert variant="info">
       <LockIcon />
-      <AlertTitle>Saved: carry on over {https ? 'HTTPS' : 'HTTP'}</AlertTitle>
+      <AlertTitle>{trNodes('Saved: carry on over {0}', https ? 'HTTPS' : 'HTTP')}</AlertTitle>
       <AlertDescription>
         <p>
-          Open{' '}
-          <a href={url} className="font-mono font-medium text-primary underline">
-            {url}
-          </a>{' '}
-          and sign in again there.
+          {trNodes(
+            'Open {0} and sign in again there.',
+            <a href={url} className="font-mono font-medium text-primary underline">
+              {url}
+            </a>,
+          )}
         </p>
         {https && (
           <p className="mt-1">
-            Your browser warns about the router’s certificate the first time.{' '}
-            {fingerprint === undefined ? (
-              'Its fingerprint is on this page, under Certificate, once you’re in.'
-            ) : (
-              <>
-                Check that the fingerprint it shows is <span className="font-mono text-xs break-all">{fingerprint}</span>, then
-                continue.
-              </>
+            {trNodes(
+              'Your browser warns about the router’s certificate the first time. {0}',
+              fingerprint === undefined ? (
+                tr('Its fingerprint is on this page, under Certificate, once you’re in.')
+              ) : (
+                <>
+                  {tr('Check that the fingerprint it shows is')}{' '}
+                  <span className="font-mono text-xs break-all">{fingerprint}</span>
+                  {tr(', then continue.')}
+                </>
+              ),
             )}
           </p>
         )}

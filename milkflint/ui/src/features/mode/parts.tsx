@@ -1,6 +1,7 @@
 // The Operating mode page's pieces: the two modes with their diagram (the
 // internet, the routers and your devices, MilkFlint marked where it sits),
 // the lists of what a switch changes, and the bridge fast path's switch.
+import { tr } from '@/lib/i18n';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRightIcon, GlobeIcon, LaptopIcon, RadioTowerIcon, RouterIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
@@ -46,23 +47,46 @@ const modes: readonly { mode: RouterMode; icon: LucideIcon; title: string; text:
     mode: 'router',
     icon: RouterIcon,
     title: 'Router',
-    text: 'MilkFlint connects to the internet and runs your network: addresses, firewall, Smart Queue, DNS and guest Wi-Fi.',
+    get text(): string {
+      return tr(
+        'MilkFlint connects to the internet and runs your network: addresses, firewall, Smart Queue, DNS and guest Wi-Fi.',
+      );
+    },
     path: [
       { icon: GlobeIcon, label: 'Internet' },
       { label: 'MilkFlint', self: true },
-      { icon: LaptopIcon, label: 'Your devices' },
+      {
+        icon: LaptopIcon,
+        get label(): string {
+          return tr('Your devices');
+        },
+      },
     ],
   },
   {
     mode: 'ap',
     icon: RadioTowerIcon,
-    title: 'Access point',
-    text: 'Another router runs your network. MilkFlint joins it: its Wi-Fi and every port become part of that network.',
+    get title(): string {
+      return tr('Access point');
+    },
+    get text(): string {
+      return tr('Another router runs your network. MilkFlint joins it: its Wi-Fi and every port become part of that network.');
+    },
     path: [
       { icon: GlobeIcon, label: 'Internet' },
-      { icon: RouterIcon, label: 'Main router' },
+      {
+        icon: RouterIcon,
+        get label(): string {
+          return tr('Main router');
+        },
+      },
       { label: 'MilkFlint', self: true },
-      { icon: LaptopIcon, label: 'Your devices' },
+      {
+        icon: LaptopIcon,
+        get label(): string {
+          return tr('Your devices');
+        },
+      },
     ],
   },
 ];
@@ -87,14 +111,14 @@ export function ModeChoice({
     badge:
       m.mode === current ? (
         <Badge variant="secondary" className="h-5 px-2 font-normal">
-          Now
+          {tr('Now')}
         </Badge>
       ) : undefined,
     extra: <Path steps={m.path} />,
   }));
   return (
     <ChoiceCards
-      label="Operating mode"
+      label={tr('Operating mode')}
       columns={2}
       size="lg"
       value={value}
@@ -130,18 +154,20 @@ export function BridgeField({
   return (
     <Field
       id="bridge-offload"
-      label="Faster bridging"
+      label={tr('Faster bridging')}
       {...(available
         ? explain(
-            'Connections between devices on this network take a shorter way through MilkFlint. Wi-Fi to wired, or to your main router: meant to save processor time. It doesn’t change what’s allowed through: only connections the bridge passes anyway take it, and every frame is checked. Router mode turns it off.',
+            tr(
+              'Connections between devices on this network take a shorter way through MilkFlint. Wi-Fi to wired, or to your main router: meant to save processor time. It doesn’t change what’s allowed through: only connections the bridge passes anyway take it, and every frame is checked. Router mode turns it off.',
+            ),
             ['firewall.@defaults[0].flow_offloading_bridge'],
           )
-        : { status: 'This image has no bridge fast path.' })}
+        : { status: tr('This image has no bridge fast path.') })}
     >
       <span className="flex items-center gap-3">
         <Switch id="bridge-offload" checked={checked && available} disabled={disabled || !available} onCheckedChange={onChange} />
         <Badge variant="outline" className="font-normal">
-          Preview
+          {tr('Preview')}
         </Badge>
       </span>
     </Field>

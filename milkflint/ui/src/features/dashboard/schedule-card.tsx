@@ -1,6 +1,7 @@
 // Scheduled tasks on Home: the next one to run, by the router's own clock
 // (Home's poll brings it), and how many there are. Root's crontab is read
 // once; jobs that run every few minutes are never "next", only counted.
+import { tr, trNodes } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { useLoad } from '@/hooks/use-load';
 import { href } from '@/lib/router';
@@ -17,12 +18,12 @@ const loadTasks = sharedCall(async (): Promise<Task[]> => tasksFrom(await readCr
 
 export function ScheduleCard({ d }: { d: Dashboard }): ReactElement {
   const { data: tasks, error } = useLoad(loadTasks);
-  const link = <WidgetLink href={href('schedules')}>Scheduled tasks</WidgetLink>;
+  const link = <WidgetLink href={href('schedules')}>{tr('Scheduled tasks')}</WidgetLink>;
   if (tasks === undefined) {
     return (
       <Widget aside={error === undefined ? undefined : link}>
         <OffNote action={null}>
-          {error === undefined ? 'Reading the scheduled tasks…' : 'The scheduled tasks didn’t load.'}
+          {error === undefined ? tr('Reading the scheduled tasks…') : tr('The scheduled tasks didn’t load.')}
         </OffNote>
       </Widget>
     );
@@ -32,8 +33,8 @@ export function ScheduleCard({ d }: { d: Dashboard }): ReactElement {
   if (on.length === 0) {
     return (
       <Widget>
-        <OffNote action={<WidgetLink href={href('schedules')}>Add a task</WidgetLink>}>
-          Restart the router, turn Wi-Fi off and on, or run your own commands, at set times.
+        <OffNote action={<WidgetLink href={href('schedules')}>{tr('Add a task')}</WidgetLink>}>
+          {tr('Restart the router, turn Wi-Fi off and on, or run your own commands, at set times.')}
         </OffNote>
       </Widget>
     );
@@ -41,10 +42,10 @@ export function ScheduleCard({ d }: { d: Dashboard }): ReactElement {
   // only jobs that run every few minutes or hourly: no "next", just what they are
   const others = next === undefined ? on : on.filter((t) => t !== next.task);
   return (
-    <Widget status={`${String(on.length)} on`} aside={link}>
+    <Widget status={tr('{0} on', String(on.length))} aside={link}>
       {next !== undefined && (
         <div className="flex flex-col px-5">
-          <span className="text-xs text-muted-foreground">Next</span>
+          <span className="text-xs text-muted-foreground">{tr('Next')}</span>
           <span className="truncate text-xl font-semibold tracking-tight" title={label(next.task)}>
             {label(next.task)}
           </span>
@@ -59,14 +60,14 @@ export function ScheduleCard({ d }: { d: Dashboard }): ReactElement {
             next !== undefined && 'border-t pt-3',
             EMPTY_GOES,
           )}
-          aria-label={next === undefined ? 'Scheduled' : 'The others'}
+          aria-label={next === undefined ? tr('Scheduled') : tr('The others')}
         >
           {others.slice(0, 2).map((t) => (
             <li key={t.line} data-fit className="truncate" title={sentence(t)}>
               {sentence(t)}
             </li>
           ))}
-          {others.length > 2 && <li data-fit>and {String(others.length - 2)} more</li>}
+          {others.length > 2 && <li data-fit>{trNodes('and {0} more', String(others.length - 2))}</li>}
         </ul>
       )}
     </Widget>

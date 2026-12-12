@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call, exec, getSessionId, routerHealth } from '@/lib/ubus';
 
@@ -11,7 +12,7 @@ export async function downloadBackup(): Promise<Blob> {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ sessionid: getSessionId() }),
   });
-  if (!res.ok) throw new Error(`The router answered ${String(res.status)}.`);
+  if (!res.ok) throw new Error(tr('The router answered {0}.', String(res.status)));
   return res.blob();
 }
 
@@ -37,25 +38,27 @@ export function uploadBackup(file: File): Promise<void> {
     request.open('POST', '/cgi-bin/cgi-upload');
     request.onload = () => {
       if (request.status < 200 || request.status >= 300) {
-        reject(new Error(`Upload failed (${String(request.status)}).`));
+        reject(new Error(tr('Upload failed ({0}).', String(request.status))));
         return;
       }
       try {
         const reply: unknown = JSON.parse(request.responseText);
         if (typeof reply === 'object' && reply !== null && 'failure' in reply) {
           const message =
-            'message' in reply && typeof reply.message === 'string' ? reply.message : 'The router rejected the backup upload.';
+            'message' in reply && typeof reply.message === 'string'
+              ? reply.message
+              : tr('The router rejected the backup upload.');
           reject(new Error(message));
           return;
         }
       } catch {
-        reject(new Error('The router returned an invalid response to the backup upload.'));
+        reject(new Error(tr('The router returned an invalid response to the backup upload.')));
         return;
       }
       resolve();
     };
     request.onerror = () => {
-      reject(new Error('Upload failed: the router stopped responding.'));
+      reject(new Error(tr('Upload failed: the router stopped responding.')));
     };
     request.send(form);
   });
@@ -70,7 +73,7 @@ export async function restoreBackup(): Promise<void> {
     z.object({ scheduled: z.boolean().optional(), error: z.string().optional() }),
   );
   if (result.error !== undefined) throw new Error(result.error);
-  if (result.scheduled !== true) throw new Error('The router did not start the restore.');
+  if (result.scheduled !== true) throw new Error(tr('The router did not start the restore.'));
 }
 
 /**

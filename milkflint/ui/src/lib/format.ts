@@ -1,9 +1,7 @@
 // Number formatting for the UI. Units follow what people expect from routers:
 // bytes in binary (MiB shown as "MB"), link and traffic rates in decimal bits.
 
-const oneDecimal = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
-const noDecimals = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
-
+import { locale, tr } from '@/lib/i18n';
 /** 1536 -> "1.5 KB" (binary steps, as `free` and LuCI show memory). */
 export function formatBytes(bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -13,7 +11,7 @@ export function formatBytes(bytes: number): string {
     value /= 1024;
     unit++;
   }
-  return `${(unit === 0 ? noDecimals : oneDecimal).format(value)} ${units[unit] ?? 'B'}`;
+  return `${formatNumber(value, unit === 0 ? 0 : 1)} ${units[unit] ?? 'B'}`;
 }
 
 const BIT_UNITS = ['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s'];
@@ -27,7 +25,7 @@ function bitUnit(bitsPerSecond: number): number {
 
 function bitFigure(bitsPerSecond: number, unit: number): string {
   const value = bitsPerSecond / 1000 ** unit;
-  return (value >= 100 || unit === 0 ? noDecimals : oneDecimal).format(value);
+  return formatNumber(value, value >= 100 || unit === 0 ? 0 : 1);
 }
 
 /** Bits per second -> "12.3 Mbit/s". */
@@ -39,7 +37,7 @@ export function formatBitrate(bitsPerSecond: number): string {
 /** A rate against its limit, in the limit's unit, said once: "312 of 825 Mbit/s" (where there's little room). */
 export function formatBitrateOf(bitsPerSecond: number, limit: number): string {
   const unit = bitUnit(limit);
-  return `${bitFigure(bitsPerSecond, unit)} of ${bitFigure(limit, unit)} ${BIT_UNITS[unit] ?? 'bit/s'}`;
+  return tr('{0} of {1} {2}', bitFigure(bitsPerSecond, unit), bitFigure(limit, unit), BIT_UNITS[unit] ?? 'bit/s');
 }
 
 /** 93784 -> "1d 2h 3m". */
@@ -68,16 +66,17 @@ export function formatDurationShort(seconds: number): string {
 }
 
 export function formatPercent(fraction: number): string {
-  return `${noDecimals.format(Math.max(0, Math.min(1, fraction)) * 100)}%`;
+  return `${formatNumber(Math.max(0, Math.min(1, fraction)) * 100)}%`;
 }
 
-const numberFormatters = new Map<number, Intl.NumberFormat>();
+const numberFormatters = new Map<string, Intl.NumberFormat>();
 
 export function formatNumber(value: number, decimals = 0): string {
-  let formatter = numberFormatters.get(decimals);
+  const key = locale + String(decimals);
+  let formatter = numberFormatters.get(key);
   if (formatter === undefined) {
-    formatter = new Intl.NumberFormat('en-GB', { maximumFractionDigits: decimals });
-    numberFormatters.set(decimals, formatter);
+    formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: decimals });
+    numberFormatters.set(key, formatter);
   }
   return formatter.format(value);
 }

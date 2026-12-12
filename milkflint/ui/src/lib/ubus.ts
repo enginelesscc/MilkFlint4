@@ -2,6 +2,7 @@
 // the same API LuCI uses. Calls made in the same tick go out as one batched
 // request. Every result is checked against a zod schema, so the rest of the
 // app only ever sees data of the shape it expects.
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 
 /** ubus status codes (libubus `enum ubus_msg_status`). */
@@ -31,7 +32,7 @@ export class UbusError extends Error {
   readonly rpcError: number | undefined;
 
   constructor(object: string, method: string, code: number, rpcError?: number) {
-    super(`${object}.${method}: ${statusNames.get(code) ?? `status ${code}`}`);
+    super(`${object}.${method}: ${statusNames.get(code) ?? tr('status {0}', code)}`);
     this.name = 'UbusError';
     this.code = code;
     this.rpcError = rpcError;
@@ -41,7 +42,7 @@ export class UbusError extends Error {
 /** The session is unknown or expired: the user has to log in again. */
 export class SessionExpiredError extends Error {
   constructor() {
-    super('Session expired');
+    super(tr('Session expired'));
     this.name = 'SessionExpiredError';
   }
 }
@@ -49,7 +50,7 @@ export class SessionExpiredError extends Error {
 /** The router couldn't be reached at all (network down, rebooting, wrong address). */
 export class UnreachableError extends Error {
   constructor(cause: unknown) {
-    super('The router is not responding', { cause });
+    super(tr('The router is not responding'), { cause });
     this.name = 'UnreachableError';
   }
 }

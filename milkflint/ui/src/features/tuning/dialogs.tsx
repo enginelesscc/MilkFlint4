@@ -1,5 +1,6 @@
 // Performance tuning's dialogs: what a save that turns hardware offloading
 // (WED) on or off changes besides, and what Restore defaults puts back.
+import { tr, trNodes } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -22,19 +23,23 @@ import { speedsText, wedEffects, wedRestores } from './wed';
 function queueText(q: { device: string; download: number; upload: number }): string {
   // on a guest network's bridge the queue's upload is what its devices download
   const speeds = isGuestShaper(q.device) ? speedsText(q.upload, q.download) : speedsText(q.download, q.upload);
-  const what = isGuestShaper(q.device) ? 'A guest network’s speed limit' : `Smart Queue on ${q.device}`;
+  const what = isGuestShaper(q.device) ? tr('A guest network’s speed limit') : tr('Smart Queue on {0}', q.device);
   return speeds === '' ? what : `${what} (${speeds})`;
 }
 
 /** What connections the hardware forwards pass by, in the words of the pages that set it. */
-const passedBy = [
-  'Smart Queue: shaping, fairness between devices, ECN and L4S marking, the ACK filter and restored DSCP.',
-  'The Wi-Fi’s queue limits (AQL) and its queues that send small flows first, on the way to a device.',
-  'Airtime fairness: each device’s weight, limit, tries and pacing. It also can’t tell delivered frames from failed ones while WED is on, so it judges devices by less.',
-  'The Wi-Fi priority map: the Wi-Fi chip picks the priority class of a download by itself.',
-  'Sends per frame, and the hold of a phone that stops answering, which doesn’t work at all with WED on.',
-  'Packet steering, receive interrupts and GRO: nothing of these connections reaches a CPU.',
-  'Live rates on the Dashboard and Wi-Fi pages can read low, and Data Statistics counts them a few seconds behind and less exactly.',
+const getPassedBy = () => [
+  tr('Smart Queue: shaping, fairness between devices, ECN and L4S marking, the ACK filter and restored DSCP.'),
+  tr('The Wi-Fi’s queue limits (AQL) and its queues that send small flows first, on the way to a device.'),
+  tr(
+    'Airtime fairness: each device’s weight, limit, tries and pacing. It also can’t tell delivered frames from failed ones while WED is on, so it judges devices by less.',
+  ),
+  tr('The Wi-Fi priority map: the Wi-Fi chip picks the priority class of a download by itself.'),
+  tr('Sends per frame, and the hold of a phone that stops answering, which doesn’t work at all with WED on.'),
+  tr('Packet steering, receive interrupts and GRO: nothing of these connections reaches a CPU.'),
+  tr(
+    'Live rates on the Dashboard and Wi-Fi pages can read low, and Data Statistics counts them a few seconds behind and less exactly.',
+  ),
 ];
 
 /**
@@ -64,20 +69,24 @@ export function WedDialog({
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{to === true ? 'Turn hardware offloading (WED) on?' : 'Turn hardware offloading (WED) off?'}</DialogTitle>
+          <DialogTitle>
+            {to === true ? tr('Turn hardware offloading (WED) on?') : tr('Turn hardware offloading (WED) off?')}
+          </DialogTitle>
           <DialogDescription>
             {to === true
-              ? 'The router’s chip then forwards established connections by itself. That is the fastest and lightest way through the router, and it passes by what keeps latency low.'
-              : 'Connections go through the router’s software again, and what WED turned off comes back.'}
+              ? tr(
+                  'The router’s chip then forwards established connections by itself. That is the fastest and lightest way through the router, and it passes by what keeps latency low.',
+                )
+              : tr('Connections go through the router’s software again, and what WED turned off comes back.')}
           </DialogDescription>
         </DialogHeader>
         {to === true ? (
           <div className="flex flex-col gap-3 text-sm">
             <div>
-              <p className="font-medium">Turned off, and back on when WED is turned off:</p>
+              <p className="font-medium">{tr('Turned off, and back on when WED is turned off:')}</p>
               <ul className="list-disc pl-5 text-muted-foreground">
                 {effects.queues.length === 0 ? (
-                  <li>Nothing: Smart Queue and the guest speed limits are off already.</li>
+                  <li>{tr('Nothing: Smart Queue and the guest speed limits are off already.')}</li>
                 ) : (
                   effects.queues.map((q) => <li key={q.section}>{queueText(q)}</li>)
                 )}
@@ -85,49 +94,56 @@ export function WedDialog({
             </div>
             {(effects.offload || effects.offloadHw) && (
               <div>
-                <p className="font-medium">Turned on, which WED needs:</p>
+                <p className="font-medium">{tr('Turned on, which WED needs:')}</p>
                 <ul className="list-disc pl-5 text-muted-foreground">
-                  {effects.offload && <li>The firewall’s software flow offloading.</li>}
-                  {effects.offloadHw && <li>The firewall’s hardware flow offloading, for wired connections too.</li>}
+                  {effects.offload && <li>{tr('The firewall’s software flow offloading.')}</li>}
+                  {effects.offloadHw && <li>{tr('The firewall’s hardware flow offloading, for wired connections too.')}</li>}
                 </ul>
               </div>
             )}
             <div>
-              <p className="font-medium">No longer applied to connections the hardware forwards:</p>
+              <p className="font-medium">{tr('No longer applied to connections the hardware forwards:')}</p>
               <ul className="list-disc pl-5 text-muted-foreground">
-                {passedBy.map((line) => (
+                {getPassedBy().map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
             </div>
             <p className="text-muted-foreground">
-              Unchanged: the firewall’s rules and port forwards, blocked devices, guest isolation, VPNs (their traffic stays in
-              software), DNS and the rest of the Wi-Fi settings.
+              {tr(
+                'Unchanged: the firewall’s rules and port forwards, blocked devices, guest isolation, VPNs (their traffic stays in software), DNS and the rest of the Wi-Fi settings.',
+              )}
             </p>
           </div>
         ) : (
           <div className="flex flex-col gap-3 text-sm">
             <div>
-              <p className="font-medium">Put back as they were:</p>
+              <p className="font-medium">{tr('Put back as they were:')}</p>
               <ul className="list-disc pl-5 text-muted-foreground">
                 {restores.queues.map((q) => (
                   <li key={q.section}>
-                    {isGuestShaper(q.device) ? 'A guest network’s speed limit' : `Smart Queue on ${q.device}`}, with its settings.
+                    {trNodes(
+                      '{0}, with its settings.',
+                      isGuestShaper(q.device) ? tr('A guest network’s speed limit') : tr('Smart Queue on {0}', q.device),
+                    )}
                   </li>
                 ))}
-                {restores.offloadHw === false && <li>The firewall’s hardware flow offloading: off.</li>}
-                {restores.queues.length === 0 && restores.offloadHw === undefined && <li>Nothing else was changed by it.</li>}
+                {restores.offloadHw === false && <li>{tr('The firewall’s hardware flow offloading: off.')}</li>}
+                {restores.queues.length === 0 && restores.offloadHw === undefined && (
+                  <li>{tr('Nothing else was changed by it.')}</li>
+                )}
               </ul>
             </div>
           </div>
         )}
         <p className="text-sm text-muted-foreground">
-          The Wi-Fi driver takes the change when the router restarts: everything is offline for a minute or two, Wi-Fi a little
-          longer on channels that check for radar first. The rest applies at once.
+          {tr(
+            'The Wi-Fi driver takes the change when the router restarts: everything is offline for a minute or two, Wi-Fi a little longer on channels that check for radar first. The rest applies at once.',
+          )}
         </p>
         <DialogFooter>
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button
             variant="outline"
@@ -135,14 +151,14 @@ export function WedDialog({
               onSave(false);
             }}
           >
-            Save, restart later
+            {tr('Save, restart later')}
           </Button>
           <Button
             onClick={() => {
               onSave(true);
             }}
           >
-            Save and restart
+            {tr('Save and restart')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -174,20 +190,22 @@ export function RestoreDialog({
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Restore the defaults?</DialogTitle>
+          <DialogTitle>{tr('Restore the defaults?')}</DialogTitle>
           <DialogDescription>
-            They go back to what MilkFlint ships with, and the router applies them straight away. Wi-Fi and the internet stay up.
+            {tr(
+              'They go back to what MilkFlint ships with, and the router applies them straight away. Wi-Fi and the internet stay up.',
+            )}
           </DialogDescription>
         </DialogHeader>
         {data !== undefined && (
           <ul className="flex flex-col gap-2 text-sm">
             <RestoreItem
-              label="Wi-Fi queue"
+              label={tr('Wi-Fi queue')}
               to={aqlLabel(defaults)}
               from={data.form.aql === 'default' ? undefined : aqlLabel(data.form)}
             />
             <RestoreItem
-              label="Wi-Fi radio’s total"
+              label={tr('Wi-Fi radio’s total')}
               to={aqlTotalLabel(defaults)}
               from={
                 aqlTotalValue(data.form.aqlTotal, data.form.aqlTotalCustom) === undefined && data.form.aql === 'default'
@@ -196,45 +214,61 @@ export function RestoreDialog({
               }
             />
             <RestoreItem
-              label="Wi-Fi sends per frame"
+              label={tr('Wi-Fi sends per frame')}
               to={retriesLabel(defaults.retries)}
               from={data.form.retries === defaults.retries ? undefined : retriesLabel(data.form.retries)}
             />
             <RestoreItem
-              label="Voice queue aggregation"
+              label={tr('Voice queue aggregation')}
               to={voAggrLabel(defaults.voAggr)}
               from={data.form.voAggr === defaults.voAggr ? undefined : voAggrLabel(data.form.voAggr)}
             />
             <RestoreItem
-              label="Packet steering"
+              label={tr('Packet steering')}
               to={steeringOptions[defaults.steering].label}
               from={data.form.steering === defaults.steering ? undefined : steeringOptions[data.form.steering].label}
             />
             <RestoreItem
-              label="Smart Queue marks L4S traffic"
+              label={tr('Smart Queue marks L4S traffic')}
               to={l4sLabel(defaults.l4s, data.sqm?.targetMs ?? null)}
               from={data.form.l4s === defaults.l4s ? undefined : l4sLabel(data.form.l4s, data.sqm?.targetMs ?? null)}
             />
-            <RestoreItem label="Wi-Fi threads on every CPU" to="On" from={data.form.wifiAll ? undefined : 'Off'} />
-            <RestoreItem label="Internet receive threads first" to="On" from={data.form.ringsRt ? undefined : 'Off'} />
             <RestoreItem
-              label="Longest receive interrupt delay"
+              label={tr('Wi-Fi threads on every CPU')}
+              to={tr('On')}
+              from={data.form.wifiAll ? undefined : tr('Off')}
+            />
+            <RestoreItem
+              label={tr('Internet receive threads first')}
+              to={tr('On')}
+              from={data.form.ringsRt ? undefined : tr('Off')}
+            />
+            <RestoreItem
+              label={tr('Longest receive interrupt delay')}
               to={rxDelayLabel(defaults.rxDelay)}
               from={data.form.rxDelay === defaults.rxDelay ? undefined : rxDelayLabel(data.form.rxDelay)}
             />
             <RestoreItem
-              label="Smart Queue drops from downloads that ignore ECN marks"
+              label={tr('Smart Queue drops from downloads that ignore ECN marks')}
               to={ecnDropLabel(defaults.ecnDrop)}
               from={data.form.ecnDrop === defaults.ecnDrop ? undefined : ecnDropLabel(data.form.ecnDrop)}
             />
             {data.firewall !== undefined && (
-              <RestoreItem label="Software flow offloading" to="On" from={data.form.offload ? undefined : 'Off'} />
+              <RestoreItem
+                label={tr('Software flow offloading')}
+                to={tr('On')}
+                from={data.form.offload ? undefined : tr('Off')}
+              />
             )}
             {data.form.wed && (
-              <RestoreItem label="Hardware offloading (WED)" to="Off, with a restart: you’re asked first" from="On" />
+              <RestoreItem
+                label={tr('Hardware offloading (WED)')}
+                to={tr('Off, with a restart: you’re asked first')}
+                from={tr('On')}
+              />
             )}
             {queueSwitch(defaults, data) !== undefined && (
-              <RestoreItem label="Smart Queue" to="multi-queue CAKE" from="single-queue CAKE" />
+              <RestoreItem label="Smart Queue" to={tr('multi-queue CAKE')} from={tr('single-queue CAKE')} />
             )}
             {groChanged(data.form) && (
               <>
@@ -244,30 +278,30 @@ export function RestoreDialog({
                   from={data.form.gro === defaults.gro ? undefined : groLabels[data.form.gro]}
                 />
                 <RestoreItem
-                  label="UDP GRO forwarding"
-                  to="Automatic"
-                  from={data.form.udpFwd === defaults.udpFwd ? undefined : data.form.udpFwd === 'on' ? 'On' : 'Off'}
+                  label={tr('UDP GRO forwarding')}
+                  to={tr('Automatic')}
+                  from={data.form.udpFwd === defaults.udpFwd ? undefined : data.form.udpFwd === 'on' ? tr('On') : tr('Off')}
                 />
                 <RestoreItem
-                  label="Largest GRO packet"
-                  to="Automatic"
+                  label={tr('Largest GRO packet')}
+                  to={tr('Automatic')}
                   from={data.form.groMax === '' ? undefined : sizeLabel(data.form.groMax)}
                 />
                 <RestoreItem
-                  label="Smart Queue takes GRO packets whole"
-                  to="Automatic: from 500 Mbit/s"
-                  from={data.form.whole === defaults.whole ? undefined : data.form.whole === 'on' ? 'Always' : 'Never'}
+                  label={tr('Smart Queue takes GRO packets whole')}
+                  to={tr('Automatic: from 500 Mbit/s')}
+                  from={data.form.whole === defaults.whole ? undefined : data.form.whole === 'on' ? tr('Always') : tr('Never')}
                 />
               </>
             )}
           </ul>
         )}
-        {dirty && <p className="text-sm text-muted-foreground">Your unsaved changes on this page are dropped.</p>}
+        {dirty && <p className="text-sm text-muted-foreground">{tr('Your unsaved changes on this page are dropped.')}</p>}
         <DialogFooter>
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            {tr('Cancel')}
           </Button>
-          <Button onClick={onRestore}>Restore defaults</Button>
+          <Button onClick={onRestore}>{tr('Restore defaults')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -280,7 +314,9 @@ function RestoreItem({ label, to, from }: { label: string; to: string; from: str
       <span>
         <span className="font-medium">{label}:</span> {to}
       </span>
-      <span className="text-xs text-muted-foreground">{from === undefined ? 'already the default' : `now ${from}`}</span>
+      <span className="text-xs text-muted-foreground">
+        {from === undefined ? tr('already the default') : tr('now {0}', from)}
+      </span>
     </li>
   );
 }

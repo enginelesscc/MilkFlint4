@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call, exec, getSessionId } from '@/lib/ubus';
 
@@ -18,10 +19,10 @@ export function uploadImage(file: File, onProgress: (fraction: number) => void):
     };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error(`Upload failed (${String(xhr.status)}).`));
+      else reject(new Error(tr('Upload failed ({0}).', String(xhr.status))));
     };
     xhr.onerror = () => {
-      reject(new Error('Upload failed: the router stopped responding.'));
+      reject(new Error(tr('Upload failed: the router stopped responding.')));
     };
     xhr.send(form);
   });

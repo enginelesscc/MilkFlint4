@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { ShieldAlertIcon, ShieldCheckIcon, ShieldIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -14,11 +15,11 @@ export function RuleChangePreview({ preview }: { preview: RuleChangePreviewData 
   const Icon = preview.exposure === 'high' ? ShieldAlertIcon : preview.actionTone === 'block' ? ShieldCheckIcon : ShieldIcon;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4" aria-label="Change preview">
+    <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4" aria-label={tr('Change preview')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Icon className="size-4 text-primary" />
-          <span>Change preview</span>
+          <span>{tr('Change preview')}</span>
         </div>
         {exposureBadge(preview.exposure, preview.exposureLabel)}
       </div>
@@ -27,34 +28,34 @@ export function RuleChangePreview({ preview }: { preview: RuleChangePreviewData 
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-3 text-xs sm:grid-cols-3">
         <div>
-          <dt className="text-muted-foreground">Source</dt>
+          <dt className="text-muted-foreground">{tr('Source')}</dt>
           <dd className="mt-0.5 font-medium text-foreground">{preview.sourceLabel}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Destination</dt>
+          <dt className="text-muted-foreground">{tr('Destination')}</dt>
           <dd className="mt-0.5 font-medium text-foreground">{preview.destinationLabel}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Protocols</dt>
+          <dt className="text-muted-foreground">{tr('Protocols')}</dt>
           <dd className="mt-0.5 font-mono text-foreground">{preview.protocolLabel}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Affected ports</dt>
+          <dt className="text-muted-foreground">{tr('Affected ports')}</dt>
           <dd className="mt-0.5 font-mono break-all text-foreground">{preview.portsLabel}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Source filter</dt>
+          <dt className="text-muted-foreground">{tr('Source filter')}</dt>
           <dd className="mt-0.5 font-mono break-all text-foreground">{preview.sourceFilterLabel}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">IP family</dt>
+          <dt className="text-muted-foreground">{tr('IP family')}</dt>
           <dd className="mt-0.5 text-foreground">{preview.familyLabel}</dd>
         </div>
       </dl>
 
       {preview.changes.length > 0 && (
         <div className="border-t pt-2.5">
-          <p className="text-xs font-medium text-muted-foreground">Before saving</p>
+          <p className="text-xs font-medium text-muted-foreground">{tr('Before saving')}</p>
           <ul className="mt-1 flex flex-col gap-0.5 font-mono text-xs text-foreground">
             {preview.changes.map((c) => (
               <li key={c}>{c}</li>
@@ -76,7 +77,7 @@ export function RuleChangePreview({ preview }: { preview: RuleChangePreviewData 
 
 export function ForwardChangePreview({ preview }: { preview: ForwardChangePreviewData }): ReactElement {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4" aria-label="Change preview">
+    <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4" aria-label={tr('Change preview')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           {preview.exposure === 'high' ? (

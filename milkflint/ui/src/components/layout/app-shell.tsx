@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { MenuIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react';
@@ -64,7 +65,7 @@ export function AppShell({ route, title, children }: { route: Route; title: stri
         >
           <DialogPrimitive.Trigger
             className="flex size-11 cursor-pointer items-center justify-center rounded-lg hover:bg-sidebar-accent"
-            aria-label="Open menu"
+            aria-label={tr('Open menu')}
           >
             <MenuIcon className="size-5" />
           </DialogPrimitive.Trigger>
@@ -74,8 +75,8 @@ export function AppShell({ route, title, children }: { route: Route; title: stri
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=open]:animate-[mf-fade-in_var(--mf-duration-base)_var(--mf-ease-standard)] lg:hidden" />
           <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-80 max-w-[88vw] border-r border-sidebar-border shadow-lg outline-none data-[state=open]:animate-[mf-drawer-in_var(--mf-duration-slow)_var(--mf-ease-enter)] lg:hidden">
-            <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="sr-only">Router settings</DialogPrimitive.Description>
+            <DialogPrimitive.Title className="sr-only">{tr('Menu')}</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="sr-only">{tr('Router settings')}</DialogPrimitive.Description>
             <Sidebar
               active={route}
               board={board}

@@ -3,6 +3,7 @@
 // own. Built-in themes can be customised into your own, kept on the router.
 // #/themes lists them; #/themes/new/<id> customises one (a built-in, or a
 // copy of your own); #/themes/edit/<id> changes one of yours.
+import { tr } from '@/lib/i18n';
 import { TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -26,11 +27,11 @@ function sourceFor(path: string, view: ReturnType<typeof useThemes>): EditorSour
     return { id: mine.id, name: mine.name, base: baseOf(mine, builtIn), colors: mine.colors };
   if (action !== 'new') return undefined;
   if (mine !== undefined)
-    return { name: `${mine.name} copy`.slice(0, 40), base: baseOf(mine, builtIn), colors: structuredClone(mine.colors) };
+    return { name: tr('{0} copy', mine.name).slice(0, 40), base: baseOf(mine, builtIn), colors: structuredClone(mine.colors) };
   const theme = view.builtIn.find((t) => t.id === id);
   return theme === undefined
     ? undefined
-    : { name: `My ${theme.name}`.slice(0, 40), base: theme, colors: { light: {}, dark: {} } };
+    : { name: tr('My {0}', theme.name).slice(0, 40), base: theme, colors: { light: {}, dark: {} } };
 }
 
 function SchemePicker(): ReactElement {
@@ -38,15 +39,15 @@ function SchemePicker(): ReactElement {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-sm text-muted-foreground" id="themes-scheme-label">
-        On this device
+        {tr('On this device')}
       </span>
       <Segmented<SchemeChoice>
-        label="Light or dark on this device"
+        label={tr('Light or dark on this device')}
         value={choice}
         options={[
-          { value: 'light', label: 'Light' },
-          { value: 'system', label: 'Match device' },
-          { value: 'dark', label: 'Dark' },
+          { value: 'light', label: tr('Light') },
+          { value: 'system', label: tr('Match device') },
+          { value: 'dark', label: tr('Dark') },
         ]}
         onChange={setTheme}
       />
@@ -71,7 +72,7 @@ export function ThemesPage(): ReactElement {
     }
   };
   const pick = (theme: Theme): void => {
-    void run(() => setThemeId(theme.id), `${theme.name} is in use.`);
+    void run(() => setThemeId(theme.id), tr('{0} is in use.', theme.name));
   };
 
   if (source !== undefined) {
@@ -92,19 +93,19 @@ export function ThemesPage(): ReactElement {
   return (
     <>
       <PageHeader
-        title="Themes"
-        description="The theme applies to all devices. Each device can use light or dark mode."
+        title={tr('Themes')}
+        description={tr('The theme applies to all devices. Each device can use light or dark mode.')}
         actions={<SchemePicker />}
       />
       <div className="flex flex-col gap-8">
         {path !== '' && (
           <Note tone="warning" icon={<TriangleAlertIcon />}>
-            That theme isn’t on this router any more, so here are the ones that are.
+            {tr('That theme isn’t on this router any more, so here are the ones that are.')}
           </Note>
         )}
         <section aria-labelledby="themes-built-in" className="flex flex-col gap-3">
           <h2 id="themes-built-in" className="text-base font-semibold">
-            Built in
+            {tr('Built in')}
           </h2>
           <ThemeGrid
             themes={view.builtIn}
@@ -121,11 +122,11 @@ export function ThemesPage(): ReactElement {
         </section>
         <section aria-labelledby="themes-yours" className="flex flex-col gap-3">
           <h2 id="themes-yours" className="text-base font-semibold">
-            Your themes
+            {tr('Your themes')}
           </h2>
           {view.custom.length === 0 ? (
             <p className="max-w-prose text-sm text-muted-foreground">
-              No custom themes yet. Edit a theme above to save your own colours.
+              {tr('No custom themes yet. Edit a theme above to save your own colours.')}
             </p>
           ) : (
             <ThemeGrid
@@ -140,7 +141,7 @@ export function ThemesPage(): ReactElement {
                 customise: `#/themes/new/${t.id}`,
                 edit: `#/themes/edit/${t.id}`,
                 onDelete: () => {
-                  void run(() => deleteCustomTheme(t.id), `Removed ${t.name} from the router.`);
+                  void run(() => deleteCustomTheme(t.id), tr('Removed {0} from the router.', t.name));
                 },
               })}
             />

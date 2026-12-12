@@ -5,6 +5,7 @@
 // channel of each run (80 MHz: 36–48, 52–64, …, 149–161), so every channel
 // in a block gives the same block: only the primary channel differs.
 
+import { tr } from '@/lib/i18n';
 const runs: Record<string, number[]> = { '5g': [36, 100, 149], '6g': [1] };
 
 /** The 20 MHz channels `channel` covers at `width` MHz. */
@@ -59,13 +60,15 @@ export function describeChannels(list: readonly number[]): string {
     else runs.push([c]);
   }
   const text = runs.map((r) => (r.length === 1 ? String(r[0]) : `${String(r[0])}–${String(r.at(-1))}`));
-  const joined = text.length > 1 ? `${text.slice(0, -1).join(', ')} and ${String(text.at(-1))}` : (text[0] ?? '');
-  return `${sorted.length === 1 ? 'channel' : 'channels'} ${joined}`;
+  const joined = text.length > 1 ? tr('{0} and {1}', text.slice(0, -1).join(', '), String(text.at(-1))) : (text[0] ?? '');
+  return `${sorted.length === 1 ? tr('channel') : tr('channels')} ${joined}`;
 }
 
 export const bands: Record<string, { label: string; from: number; to: number; channels: [number, number][] }> = {
   '2g': {
-    label: '2.4 GHz',
+    get label(): string {
+      return tr('2.4 GHz');
+    },
     from: 2400,
     to: 2500,
     channels: [...Array.from({ length: 13 }, (_, i): [number, number] => [i + 1, 2412 + 5 * i]), [14, 2484]],

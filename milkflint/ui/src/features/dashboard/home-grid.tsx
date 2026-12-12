@@ -12,6 +12,7 @@
 // the last row, the end. Without a pointer, the handle works from the
 // keyboard: Space or Enter picks the widget up, the arrow keys move it, Space
 // drops it and Escape puts it back, each step said in a polite live region.
+import { tr } from '@/lib/i18n';
 import { ArrowLeftIcon, ArrowRightIcon, GripVerticalIcon, XIcon } from 'lucide-react';
 import {
   type KeyboardEvent,
@@ -89,7 +90,7 @@ function namesOf(layout: Layout<WidgetId>): Map<string, string> {
   return out;
 }
 
-const position = (title: string, i: number, n: number): string => `${title}, position ${String(i + 1)} of ${String(n)}`;
+const position = (title: string, i: number, n: number): string => tr('{0}, position {1} of {2}', title, String(i + 1), String(n));
 
 /** Which of a grid's tracks an offset from its start is in (undefined in a gap between them, or past the last). */
 function track(sizes: readonly number[], gap: number, offset: number): number | undefined {
@@ -288,7 +289,7 @@ export function HomeGrid({
       const n = order.current.length;
       if (cancel) {
         move(order.current.indexOf(d.key), d.from);
-        announce(`Move cancelled. ${position(d.title, d.from, n)}.`);
+        announce(tr('Move cancelled. {0}.', position(d.title, d.from, n)));
       } else announce(`${position(d.title, order.current.indexOf(d.key), n)}.`);
       setDragging(undefined);
       settle(d.key);
@@ -401,7 +402,7 @@ export function HomeGrid({
             if (Math.hypot(d.x - (box.left + d.dx), d.y - (box.top + d.dy)) < DRAG_SLOP_PX) return;
             d.moved = true;
             setDragging(d.key);
-            announce(`${position(title, d.from, n)}, picked up.`);
+            announce(tr('{0}, picked up.', position(title, d.from, n)));
           }
           follow();
           retarget();
@@ -441,7 +442,10 @@ export function HomeGrid({
           e.preventDefault();
           setLifted({ key, from: i });
           announce(
-            `${position(title, i, n)}, picked up. The arrow keys move it, Space drops it, Escape puts it back where it was.`,
+            tr(
+              '{0}, picked up. The arrow keys move it, Space drops it, Escape puts it back where it was.',
+              position(title, i, n),
+            ),
           );
           return;
         }
@@ -451,7 +455,7 @@ export function HomeGrid({
           e.preventDefault();
           const to = Math.max(0, Math.min(n - 1, i + (earlier ? -1 : 1)));
           if (to === i) {
-            announce(`${position(title, i, n)}: ${earlier ? 'already first' : 'already last'}.`);
+            announce(`${position(title, i, n)}: ${earlier ? tr('already first') : tr('already last')}.`);
             return;
           }
           refocus.current = { key, control: 'handle' };
@@ -460,13 +464,13 @@ export function HomeGrid({
         } else if (pick) {
           e.preventDefault();
           setLifted(undefined);
-          announce(`${position(title, i, n)}, dropped.`);
+          announce(tr('{0}, dropped.', position(title, i, n)));
         } else if (e.key === 'Escape') {
           e.preventDefault();
           refocus.current = { key, control: 'handle' };
           move(i, lifted.from);
           setLifted(undefined);
-          announce(`Move cancelled. ${position(title, lifted.from, n)}.`);
+          announce(tr('Move cancelled. {0}.', position(title, lifted.from, n)));
         }
       },
       onBlur: () => {
@@ -479,7 +483,7 @@ export function HomeGrid({
   return (
     <div className={GRID_CONTAINER_CLASS}>
       <p id={hint} className="sr-only">
-        Space or Enter picks the widget up, the arrow keys move it, Space drops it, Escape puts it back.
+        {tr('Space or Enter picks the widget up, the arrow keys move it, Space drops it, Escape puts it back.')}
       </p>
       <div ref={grid} className={cn(GRID_CLASS, 'relative')}>
         {shown.map((w, i) => {
@@ -525,7 +529,7 @@ export function HomeGrid({
                     const next = shown[i + 1] ?? shown[i - 1];
                     if (next !== undefined) refocus.current = { key: next.key, control: 'handle' };
                     editing.remove(w.key);
-                    announce(`${name} removed.`);
+                    announce(tr('{0} removed.', name));
                     if (next === undefined) document.querySelector<HTMLButtonElement>('[data-home-add]')?.focus();
                   }}
                 />
@@ -560,7 +564,7 @@ function Slot({
     <WidgetInfoContext.Provider value={info}>
       {nothing ? (
         <Widget>
-          <p className="px-5 text-sm text-muted-foreground">Nothing to show on this router.</p>
+          <p className="px-5 text-sm text-muted-foreground">{tr('Nothing to show on this router.')}</p>
         </Widget>
       ) : (
         <Render {...data} size={size} />
@@ -607,10 +611,10 @@ function EditBar({
       <button
         type="button"
         data-control="handle"
-        aria-label={`Move ${title}`}
+        aria-label={tr('Move {0}', title)}
         aria-describedby={hint}
         aria-pressed={lifted}
-        title="Drag to move, or press Space and use the arrow keys"
+        title={tr('Drag to move, or press Space and use the arrow keys')}
         className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-accent hover:text-foreground active:cursor-grabbing aria-pressed:bg-primary-subtle aria-pressed:text-primary-subtle-foreground"
         {...handle}
       >
@@ -625,8 +629,8 @@ function EditBar({
           }}
         >
           <SelectTrigger
-            aria-label={`${title}’s size, columns by rows`}
-            title="Size: columns by rows"
+            aria-label={tr('{0}’s size, columns by rows', title)}
+            title={tr('Size: columns by rows')}
             className="h-7 w-auto shrink-0 gap-1 px-2 text-xs tabular"
           >
             <SelectValue />
@@ -636,7 +640,11 @@ function EditBar({
               <SelectItem
                 key={sizeLabel(s)}
                 value={sizeLabel(s)}
-                title={`${String(s.w)} column${s.w === 1 ? '' : 's'} wide, ${String(s.h)} row${s.h === 1 ? '' : 's'} tall`}
+                title={tr(
+                  '{0} wide, {1} tall',
+                  tr(s.w === 1 ? '{0} column' : '{0} columns', s.w),
+                  tr(s.h === 1 ? '{0} row' : '{0} rows', s.h),
+                )}
                 className="tabular"
               >
                 {sizeLabel(s)}
@@ -645,7 +653,7 @@ function EditBar({
           </SelectContent>
         </Select>
       ) : (
-        <span className="px-2 text-xs text-muted-foreground tabular" title="Its one size: columns by rows">
+        <span className="px-2 text-xs text-muted-foreground tabular" title={tr('Its one size: columns by rows')}>
           {sizeLabel(size)}
         </span>
       )}
@@ -655,8 +663,8 @@ function EditBar({
         size="icon"
         className="size-7"
         data-control="earlier"
-        aria-label={`Move ${title} earlier`}
-        title="Earlier"
+        aria-label={tr('Move {0} earlier', title)}
+        title={tr('Earlier')}
         disabled={first}
         onClick={() => {
           onMove('earlier');
@@ -669,8 +677,8 @@ function EditBar({
         size="icon"
         className="size-7"
         data-control="later"
-        aria-label={`Move ${title} later`}
-        title="Later"
+        aria-label={tr('Move {0} later', title)}
+        title={tr('Later')}
         disabled={last}
         onClick={() => {
           onMove('later');
@@ -678,7 +686,14 @@ function EditBar({
       >
         <ArrowRightIcon />
       </Button>
-      <Button variant="ghost" size="icon" className="size-7" aria-label={`Remove ${title}`} title="Remove" onClick={onRemove}>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-7"
+        aria-label={tr('Remove {0}', title)}
+        title={tr('Remove')}
+        onClick={onRemove}
+      >
         <XIcon />
       </Button>
     </div>

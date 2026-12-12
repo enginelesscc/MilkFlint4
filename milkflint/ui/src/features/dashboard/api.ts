@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
 import type { Entry } from './layout';
@@ -43,5 +44,5 @@ const saveReply = z.union([z.object({ saved: z.literal(true) }), z.object({ erro
 export async function setHomeLayout(widgets: readonly Entry[] | undefined): Promise<void> {
   const args = widgets === undefined ? {} : { widgets: widgets.map(({ id, size }) => ({ id, size })) };
   const reply = await call('milkflint.home', 'set', args, saveReply);
-  if ('error' in reply) throw new Error(`The router didn’t save Home’s layout (${reply.error}).`);
+  if ('error' in reply) throw new Error(tr('The router didn’t save Home’s layout ({0}).', reply.error));
 }

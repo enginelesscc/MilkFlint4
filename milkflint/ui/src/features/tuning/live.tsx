@@ -1,6 +1,7 @@
 // Performance tuning's live views, every 2 s: each CPU and the network work
 // it does, and how long each network thread waits for a CPU (the kernel's
 // scheduler statistics). Read only: they show what the settings lead to.
+import { tr } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { CardHeading, InfoRow } from '@/components/card-heading';
 import { CpuLanes, RssTable } from '@/components/cpu-lanes';
@@ -19,13 +20,15 @@ export function WorkCard({ live }: { live: { data: NetworkLive | undefined; erro
   return (
     <Card>
       <CardHeading
-        title="Where the work runs"
-        description="Live, every 2 s: each CPU and the network work it does. Hover an item for what it is."
+        title={tr('Where the work runs')}
+        description={tr('Live, every 2 s: each CPU and the network work it does. Hover an item for what it is.')}
         action={badge !== undefined && <Badge variant={badge.variant}>{badge.text}</Badge>}
       />
       <CardContent className="flex flex-col gap-4">
         {data === undefined ? (
-          <p className="text-sm text-muted-foreground">{error === undefined ? 'Loading…' : 'Not available on this router.'}</p>
+          <p className="text-sm text-muted-foreground">
+            {error === undefined ? tr('Loading…') : tr('Not available on this router.')}
+          </p>
         ) : (
           <>
             <p className="text-sm">{pathSentence(data)}</p>
@@ -46,7 +49,7 @@ function usText(us: number): string {
 /** ms of waiting per second */
 function waitingText(share: number): string {
   const ms = share * 1000;
-  return `${formatNumber(ms, ms < 10 ? 1 : 0)} ms/s`;
+  return tr('{0} ms/s', formatNumber(ms, ms < 10 ? 1 : 0));
 }
 
 /**
@@ -60,25 +63,27 @@ export function WaitsCard({ status, live }: { status: TuningStatus | undefined; 
   return (
     <Card>
       <CardHeading
-        title="Waiting for a CPU"
-        description="Live, every 2 s: how long each network thread was ready to run while other work held its CPU."
+        title={tr('Waiting for a CPU')}
+        description={tr('Live, every 2 s: how long each network thread was ready to run while other work held its CPU.')}
       />
       <CardContent className="flex flex-col gap-3">
         {kernel !== undefined && !kernel.waits ? (
-          <p className="text-sm text-muted-foreground">This image’s kernel doesn’t record how long threads wait for a CPU.</p>
+          <p className="text-sm text-muted-foreground">
+            {tr('This image’s kernel doesn’t record how long threads wait for a CPU.')}
+          </p>
         ) : live === undefined ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">{tr('Loading…')}</p>
         ) : threads.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No network driver threads on this router.</p>
+          <p className="text-sm text-muted-foreground">{tr('No network driver threads on this router.')}</p>
         ) : (
           <>
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Thread</TableHead>
-                  <TableHead className="text-right">Busy</TableHead>
-                  <TableHead className="text-right">Waiting</TableHead>
-                  <TableHead className="text-right">Per wake</TableHead>
+                  <TableHead className="text-right">{tr('Busy')}</TableHead>
+                  <TableHead className="text-right">{tr('Waiting')}</TableHead>
+                  <TableHead className="text-right">{tr('Per wake')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -102,14 +107,15 @@ export function WaitsCard({ status, live }: { status: TuningStatus | undefined; 
               </TableBody>
             </Table>
             <p className="text-xs text-muted-foreground">
-              Busy is its share of one CPU; waiting, the time it was ready to run but another thread or softirq work held its CPU;
-              per wake, how long that took on average each time it got the CPU.
+              {tr(
+                'Busy is its share of one CPU; waiting, the time it was ready to run but another thread or softirq work held its CPU; per wake, how long that took on average each time it got the CPU.',
+              )}
             </p>
           </>
         )}
         {kernel?.hz !== null && kernel?.hz !== undefined && (
           <div className="border-t">
-            <InfoRow label="Kernel ticks">{`${String(kernel.hz)} a second, fixed in the image`}</InfoRow>
+            <InfoRow label={tr('Kernel ticks')}>{tr('{0} a second, fixed in the image', String(kernel.hz))}</InfoRow>
           </div>
         )}
       </CardContent>

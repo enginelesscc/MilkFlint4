@@ -1,5 +1,6 @@
 // The live state of each band, at the top of its card on the Wi-Fi page: on
 // or off, what it runs on, devices, throughput now, airtime and signal.
+import { tr } from '@/lib/i18n';
 import { useRef } from 'react';
 import { usePoll } from '@/hooks/use-poll';
 import { getDevices, getLeases } from '@/lib/api/network';
@@ -121,8 +122,8 @@ export function channelLabel(b: Pick<LiveBand, 'channel' | 'block'>): string | u
   if (b.channel === undefined) return undefined;
   const first = b.block?.[0];
   const last = b.block?.at(-1);
-  if (first === undefined || last === undefined || first === last) return `Channel ${String(b.channel)}`;
-  return `Channels ${String(first)}–${String(last)} (primary ${String(b.channel)})`;
+  if (first === undefined || last === undefined || first === last) return tr('Channel {0}', String(b.channel));
+  return tr('Channels {0}–{1} (primary {2})', String(first), String(last), String(b.channel));
 }
 
 export function useWifiLive(): LiveBand[] | undefined {

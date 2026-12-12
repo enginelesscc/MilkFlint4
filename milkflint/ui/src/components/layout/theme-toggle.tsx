@@ -1,12 +1,25 @@
+import { tr } from '@/lib/i18n';
 import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { setTheme, type ThemeChoice, useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const options: readonly { value: ThemeChoice; label: string; icon: typeof SunIcon }[] = [
-  { value: 'light', label: 'Light', icon: SunIcon },
+  {
+    value: 'light',
+    get label(): string {
+      return tr('Light');
+    },
+    icon: SunIcon,
+  },
   { value: 'system', label: 'System', icon: MonitorIcon },
-  { value: 'dark', label: 'Dark', icon: MoonIcon },
+  {
+    value: 'dark',
+    get label(): string {
+      return tr('Dark');
+    },
+    icon: MoonIcon,
+  },
 ];
 
 export function ThemeToggle({ className }: { className?: string }): ReactElement {
@@ -14,7 +27,7 @@ export function ThemeToggle({ className }: { className?: string }): ReactElement
   return (
     <div
       role="radiogroup"
-      aria-label="Light or dark"
+      aria-label={tr('Light or dark')}
       className={cn('grid grid-cols-3 gap-0.5 rounded-lg bg-sidebar-accent p-0.5', className)}
     >
       {options.map(({ value, label, icon: Icon }) => (

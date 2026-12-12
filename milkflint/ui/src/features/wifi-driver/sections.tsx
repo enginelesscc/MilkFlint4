@@ -1,5 +1,6 @@
 // The Wi-Fi driver page's cards: each of the driver's settings for every band,
 // side by side, with what it's doing now where the router can tell.
+import { tr, trNodes } from '@/lib/i18n';
 import { TriangleAlertIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -106,8 +107,10 @@ export function AirtimeSection({
   return (
     <Card>
       <CardHeading
-        title="Airtime fairness"
-        description="When several devices need bandwidth, airtime fairness limits how long slower devices can occupy the channel. The chart shows usage by device."
+        title={tr('Airtime fairness')}
+        description={tr(
+          'When several devices need bandwidth, airtime fairness limits how long slower devices can occupy the channel. The chart shows usage by device.',
+        )}
       />
       <CardContent className="flex flex-col gap-4">
         <BandColumns topic="airtime" forms={forms}>
@@ -115,9 +118,11 @@ export function AirtimeSection({
             <>
               <Field
                 id={id(f, 'airtime')}
-                label="Smaller share for poor links"
+                label={tr('Smaller share for poor links')}
                 {...explain(
-                  'Applies within a second, without restarting Wi-Fi. Devices with a poor link get a smaller share of the air, and the slowest are held back while a device with a good link is waiting. Off, every busy device gets an equal share, however slow its link.',
+                  tr(
+                    'Applies within a second, without restarting Wi-Fi. Devices with a poor link get a smaller share of the air, and the slowest are held back while a device with a good link is waiting. Off, every busy device gets an equal share, however slow its link.',
+                  ),
                   [`milkflint.wifi.airtime_${f.band}`, `milkflint.wifi.airtime_${f.band}_*`],
                 )}
               >
@@ -143,14 +148,15 @@ export function AirtimeSection({
             </>
           )}
         </BandColumns>
-        <p className="text-xs text-muted-foreground">{AIRTIME_COST_NOTE}</p>
-        <NowSection id="airtime-now" title="Who is using the air now">
+        <p className="text-xs text-muted-foreground">{tr(AIRTIME_COST_NOTE)}</p>
+        <NowSection id="airtime-now" title={tr('Who is using the air now')}>
           {airtimeMeasuring(saved) ? (
             <AirtimeLive />
           ) : (
             <p className="text-sm text-muted-foreground">
-              Airtime fairness is off on every band, so nothing is measured. Turn it on for a band and save to see who is using
-              the air.
+              {tr(
+                'Airtime fairness is off on every band, so nothing is measured. Turn it on for a band and save to see who is using the air.',
+              )}
             </p>
           )}
         </NowSection>
@@ -164,7 +170,7 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
     <Card>
       <CardHeading
         title="Target Wake Time"
-        description="Compatible Wi-Fi 6 and 7 devices can save battery by scheduling when to wake up and exchange data."
+        description={tr('Compatible Wi-Fi 6 and 7 devices can save battery by scheduling when to wake up and exchange data.')}
       />
       <CardContent className="flex flex-col gap-4">
         <BandColumns topic="twt" forms={forms}>
@@ -179,9 +185,11 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
               <>
                 <Field
                   id={id(f, 'twt')}
-                  label="Offer wake schedules"
+                  label={tr('Offer wake schedules')}
                   {...explain(
-                    'Wi-Fi 6 devices that ask can agree a schedule and sleep between wake times. The device asks and chooses; the settings below say what the router agrees to. Turning it off or on restarts this band’s network.',
+                    tr(
+                      'Wi-Fi 6 devices that ask can agree a schedule and sleep between wake times. The device asks and chooses; the settings below say what the router agrees to. Turning it off or on restarts this band’s network.',
+                    ),
                     [`wireless.${f.radio}.he_twt_responder`],
                   )}
                 >
@@ -196,8 +204,8 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
                 {f.twt.on && limits && (
                   <Field
                     id={id(f, 'twtPreset')}
-                    label="Sleep schedules"
-                    {...explain(`${twtPresetHint(f.twt.preset)} The limits go to the driver at once, for new requests.`, [
+                    label={tr('Sleep schedules')}
+                    {...explain(tr('{0} The limits go to the driver at once, for new requests.', twtPresetHint(f.twt.preset)), [
                       driver('*'),
                     ])}
                   >
@@ -216,9 +224,11 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
                   <>
                     <Field
                       id={id(f, 'twtMax')}
-                      label="Longest sleep"
+                      label={tr('Longest sleep')}
                       {...explain(
-                        'A device asking for longer is offered this. Anything sent to a device waits up to this long, and one that sleeps for minutes can be dropped for not answering.',
+                        tr(
+                          'A device asking for longer is offered this. Anything sent to a device waits up to this long, and one that sleeps for minutes can be dropped for not answering.',
+                        ),
                         [driver('max_interval')],
                       )}
                     >
@@ -234,8 +244,8 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
                     </Field>
                     <Field
                       id={id(f, 'twtMin')}
-                      label="Shortest sleep"
-                      {...explain('A device asking for less is offered this. Keeps very frequent wake-ups off the air.', [
+                      label={tr('Shortest sleep')}
+                      {...explain(tr('A device asking for less is offered this. Keeps very frequent wake-ups off the air.'), [
                         driver('min_interval'),
                       ])}
                     >
@@ -251,9 +261,11 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
                     </Field>
                     <Field
                       id={id(f, 'twtWake')}
-                      label="Least time awake"
+                      label={tr('Least time awake')}
                       {...explain(
-                        'How long a device has to stay awake at each wake time. The radio can’t do less than the shortest here.',
+                        tr(
+                          'How long a device has to stay awake at each wake time. The radio can’t do less than the shortest here.',
+                        ),
                         [driver('min_wake')],
                       )}
                     >
@@ -269,8 +281,8 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
                     </Field>
                     <Field
                       id={id(f, 'twtFlows')}
-                      label="Schedules on this band"
-                      {...explain('More than this are turned down.', [driver('flows')])}
+                      label={tr('Schedules on this band')}
+                      {...explain(tr('More than this are turned down.'), [driver('flows')])}
                     >
                       <Choice
                         id={id(f, 'twtFlows')}
@@ -284,8 +296,8 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
                     </Field>
                     <Field
                       id={id(f, 'twtStaFlows')}
-                      label="Schedules per device"
-                      {...explain('More than this are turned down.', [driver('sta_flows')])}
+                      label={tr('Schedules per device')}
+                      {...explain(tr('More than this are turned down.'), [driver('sta_flows')])}
                     >
                       <Choice
                         id={id(f, 'twtStaFlows')}
@@ -299,7 +311,7 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
                     </Field>
                     <Field
                       id={id(f, 'twtTrigger')}
-                      label="Trigger-enabled schedules"
+                      label={tr('Trigger-enabled schedules')}
                       {...explain(twtTriggerHint(f.twt.trigger), [driver('trigger')])}
                     >
                       <Choice
@@ -318,7 +330,7 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
             );
           }}
         </BandColumns>
-        <NowSection id="twt-now" title="Wake schedules now">
+        <NowSection id="twt-now" title={tr('Wake schedules now')}>
           <TwtLive />
         </NowSection>
       </CardContent>
@@ -326,13 +338,18 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
   );
 }
 
-const SPR_WHAT =
-  'Sends while a neighbouring network is heard only weakly, instead of waiting for it. It can add speed in a crowded area, and cost retries if a device can’t hear past the neighbour.';
+const getSprWhat = () =>
+  tr(
+    'Sends while a neighbouring network is heard only weakly, instead of waiting for it. It can add speed in a crowded area, and cost retries if a device can’t hear past the neighbour.',
+  );
 
 export function SharingSection({ forms, options, set }: SectionProps): ReactElement {
   return (
     <Card>
-      <CardHeading title="Sharing the channel" description="Adjust when Wi-Fi 6 and 7 devices can transmit on a busy channel." />
+      <CardHeading
+        title={tr('Sharing the channel')}
+        description={tr('Adjust when Wi-Fi 6 and 7 devices can transmit on a busy channel.')}
+      />
       <CardContent>
         <BandColumns topic="sharing" forms={forms}>
           {(f) => {
@@ -344,8 +361,8 @@ export function SharingSection({ forms, options, set }: SectionProps): ReactElem
               <>
                 <Field
                   id={id(f, 'spr')}
-                  label="Spatial reuse"
-                  {...explain(`${sprHint(f.spr.mode)} ${SPR_WHAT}`, [
+                  label={tr('Spatial reuse')}
+                  {...explain(`${sprHint(f.spr.mode)} ${getSprWhat()}`, [
                     `${radio}.he_spr_sr_control`,
                     `${radio}.he_spr_non_srg_obss_pd_max_offset`,
                     `milkflint.wifi.${sprOption(f.band)}`,
@@ -369,8 +386,8 @@ export function SharingSection({ forms, options, set }: SectionProps): ReactElem
                       {!modes.includes(f.spr.mode as SprMode) && (
                         <SelectItem disabled value={f.spr.mode}>
                           {f.spr.mode === 'custom'
-                            ? 'Custom (set elsewhere)'
-                            : `${SPR_MODE_LABELS[f.spr.mode]} (unsupported by this driver)`}
+                            ? tr('Custom (set elsewhere)')
+                            : tr('{0} (unsupported by this driver)', SPR_MODE_LABELS[f.spr.mode])}
                         </SelectItem>
                       )}
                     </SelectContent>
@@ -380,9 +397,11 @@ export function SharingSection({ forms, options, set }: SectionProps): ReactElem
                 {(f.spr.mode === 'devices' || (f.spr.mode === 'fixed' && modes.includes('fixed'))) && (
                   <Field
                     id={id(f, 'sprThreshold')}
-                    label="Ignore neighbours weaker than"
+                    label={tr('Ignore neighbours weaker than')}
                     {...explain(
-                      'A neighbour heard below this doesn’t hold back sending. Higher reuses more of the air, with more risk of retries.',
+                      tr(
+                        'A neighbour heard below this doesn’t hold back sending. Higher reuses more of the air, with more risk of retries.',
+                      ),
                       [`${radio}.he_spr_non_srg_obss_pd_max_offset`],
                     )}
                   >
@@ -402,9 +421,13 @@ export function SharingSection({ forms, options, set }: SectionProps): ReactElem
                 )}
                 <Field
                   id={id(f, 'holdBack')}
-                  label="Hold-back after a scheduled turn"
+                  label={tr('Hold-back after a scheduled turn')}
                   {...explain(
-                    `${holdBackChoiceHint(f.holdBack)} ${HOLD_BACK_WHAT} It is the MU EDCA timer the router announces, one per kind of traffic. Changing it restarts this band’s network.`,
+                    tr(
+                      '{0} {1} It is the MU EDCA timer the router announces, one per kind of traffic. Changing it restarts this band’s network.',
+                      holdBackChoiceHint(f.holdBack),
+                      tr(HOLD_BACK_WHAT),
+                    ),
                     HOLD_BACK_OPTIONS.map((o) => `${radio}.${o}`),
                   )}
                 >
@@ -432,28 +455,29 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
   return (
     <Card>
       <CardHeading
-        title="Multi-user (MU-MIMO & OFDMA)"
-        description="Send data to several devices at once. Changes take effect without restarting Wi-Fi."
+        title={tr('Multi-user (MU-MIMO & OFDMA)')}
+        description={tr('Send data to several devices at once. Changes take effect without restarting Wi-Fi.')}
       />
       <CardContent>
         <BandColumns topic="muru" forms={forms}>
           {(f) => {
             if (options[f.radio]?.muru?.supported !== true)
-              return <NotHere>The driver does not provide multi-user controls for this band.</NotHere>;
+              return <NotHere>{tr('The driver does not provide multi-user controls for this band.')}</NotHere>;
             if (!['VHT', 'HE', 'EHT'].includes(f.modePrefix)) {
               return (
                 <NotHere>
-                  Needs Wi-Fi 5 or newer: this band runs an older Wi-Fi mode.{' '}
-                  <a href={href('wifi')} className="font-medium link">
-                    Change it on Networks &amp; radios
-                  </a>
-                  .
+                  {trNodes(
+                    'Needs Wi-Fi 5 or newer: this band runs an older Wi-Fi mode. {0}.',
+                    <a href={href('wifi')} className="font-medium link">
+                      {tr('Change it on Networks & radios')}
+                    </a>,
+                  )}
                 </NotHere>
               );
             }
             const hasWifi6 = wifi6(f);
             const muMimo = f.beamforming && f.muMimo;
-            const mimoDlStatus = muMimo ? undefined : 'Needs beamforming and MU-MIMO on in Networks & radios.';
+            const mimoDlStatus = muMimo ? undefined : tr('Needs beamforming and MU-MIMO on in Networks & radios.');
             const now = muruNow(options[f.radio]?.muru, { wifi6: hasWifi6, muMimo });
             const opt = (name: MuruFlag): string => `milkflint.wifi.${muruOption(f.band, name)}`;
             const setMuru = (muru: RadioForm['muru']): void => {
@@ -465,10 +489,12 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
               return (
                 <Field
                   id={id(f, 'muruOn')}
-                  label="Downlink MU-MIMO"
+                  label={tr('Downlink MU-MIMO')}
                   status={mimoDlStatus}
                   {...explain(
-                    'Sends to several devices at once on separate spatial streams (Wi-Fi 5 has no OFDMA or uplink multi-user). On by default; applies at once without restarting Wi-Fi.',
+                    tr(
+                      'Sends to several devices at once on separate spatial streams (Wi-Fi 5 has no OFDMA or uplink multi-user). On by default; applies at once without restarting Wi-Fi.',
+                    ),
                     [opt('mimo_dl')],
                   )}
                 >
@@ -490,7 +516,9 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                   id={id(f, 'muruOn')}
                   label="MU-MIMO & OFDMA"
                   {...explain(
-                    'Single switch for multi-user scheduling on this band. Turning it off switches off all download and upload MU-MIMO and OFDMA; turning it back on restores the defaults (download on, upload off). Applies at once without restarting Wi-Fi.',
+                    tr(
+                      'Single switch for multi-user scheduling on this band. Turning it off switches off all download and upload MU-MIMO and OFDMA; turning it back on restores the defaults (download on, upload off). Applies at once without restarting Wi-Fi.',
+                    ),
                     [`milkflint.wifi.muru_${f.band}_*`],
                   )}
                 >
@@ -510,10 +538,12 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                       <div className="divide-y">
                         <Field
                           id={id(f, 'muruMimoDl')}
-                          label="Downlink MU-MIMO"
+                          label={tr('Downlink MU-MIMO')}
                           status={mimoDlStatus}
                           {...explain(
-                            'Sends to several devices at once on separate spatial streams. On by default; applies at once without restarting Wi-Fi.',
+                            tr(
+                              'Sends to several devices at once on separate spatial streams. On by default; applies at once without restarting Wi-Fi.',
+                            ),
                             [opt('mimo_dl')],
                           )}
                         >
@@ -527,9 +557,11 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                         </Field>
                         <Field
                           id={id(f, 'muruOfdmaDl')}
-                          label="Downlink OFDMA"
+                          label={tr('Downlink OFDMA')}
                           {...explain(
-                            'Splits a channel into smaller sub-channels to send to several Wi-Fi 6 devices in one transmission. On by default; applies at once without restarting Wi-Fi.',
+                            tr(
+                              'Splits a channel into smaller sub-channels to send to several Wi-Fi 6 devices in one transmission. On by default; applies at once without restarting Wi-Fi.',
+                            ),
                             [opt('ofdma_dl')],
                           )}
                         >
@@ -546,15 +578,18 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                     <div className="flex flex-col border-l-2 border-border/60 py-2.5 pl-3">
                       <p className="pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Upload</p>
                       <Note tone="warning" icon={<TriangleAlertIcon />} className="my-2">
-                        Uplink MU-MIMO and uplink OFDMA have been found to cause periodic Wi-Fi pauses and latency spikes. Both
-                        are off by default; only turn them on if you are testing them.
+                        {tr(
+                          'Uplink MU-MIMO and uplink OFDMA have been found to cause periodic Wi-Fi pauses and latency spikes. Both are off by default; only turn them on if you are testing them.',
+                        )}
                       </Note>
                       <div className="divide-y">
                         <Field
                           id={id(f, 'muruMimoUl')}
-                          label="Uplink MU-MIMO"
+                          label={tr('Uplink MU-MIMO')}
                           {...explain(
-                            'Lets the router trigger Wi-Fi 6 devices to transmit together on separate spatial streams. Off by default because scheduled uplink has been found to cause issues; applies at once without restarting Wi-Fi.',
+                            tr(
+                              'Lets the router trigger Wi-Fi 6 devices to transmit together on separate spatial streams. Off by default because scheduled uplink has been found to cause issues; applies at once without restarting Wi-Fi.',
+                            ),
                             [opt('mimo_ul')],
                           )}
                         >
@@ -568,9 +603,11 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                         </Field>
                         <Field
                           id={id(f, 'muruOfdmaUl')}
-                          label="Uplink OFDMA"
+                          label={tr('Uplink OFDMA')}
                           {...explain(
-                            'Lets the router schedule Wi-Fi 6 devices to upload together in sub-channels. Off by default because scheduled uplink has been found to cause issues; applies at once without restarting Wi-Fi.',
+                            tr(
+                              'Lets the router schedule Wi-Fi 6 devices to upload together in sub-channels. Off by default because scheduled uplink has been found to cause issues; applies at once without restarting Wi-Fi.',
+                            ),
                             [opt('ofdma_ul')],
                           )}
                         >
@@ -599,8 +636,8 @@ export function GroupSection({ forms, set }: Omit<SectionProps, 'options'>): Rea
   return (
     <Card>
       <CardHeading
-        title="Group traffic and priorities"
-        description="Set how Wi-Fi handles multicast traffic and maps DSCP values to priorities."
+        title={tr('Group traffic and priorities')}
+        description={tr('Set how Wi-Fi handles multicast traffic and maps DSCP values to priorities.')}
       />
       <CardContent>
         <BandColumns topic="group" forms={forms}>
@@ -612,9 +649,11 @@ export function GroupSection({ forms, set }: Omit<SectionProps, 'options'>): Rea
               <>
                 <Field
                   id={id(f, 'multicast')}
-                  label="Send multicast to each device"
+                  label={tr('Send multicast to each device')}
                   {...explain(
-                    'On: each device gets its own copy of group traffic (multicast), sent at that device’s speed. Off: one copy for all devices, sent at the slowest speed. On saves a lot of airtime for multicast video, such as IPTV. For the small announcements most homes have, on costs a little more airtime and wakes sleeping devices more often.',
+                    tr(
+                      'On: each device gets its own copy of group traffic (multicast), sent at that device’s speed. Off: one copy for all devices, sent at the slowest speed. On saves a lot of airtime for multicast video, such as IPTV. For the small announcements most homes have, on costs a little more airtime and wakes sleeping devices more often.',
+                    ),
                     [`${iface}.multicast_to_unicast`],
                   )}
                 >
@@ -628,7 +667,7 @@ export function GroupSection({ forms, set }: Omit<SectionProps, 'options'>): Rea
                 </Field>
                 <Field
                   id={id(f, 'qosMap')}
-                  label="Priority of marked traffic"
+                  label={tr('Priority of marked traffic')}
                   {...explain(qosMapHint(choice), [`${iface}.qos_map_set`])}
                 >
                   <Select
@@ -641,11 +680,11 @@ export function GroupSection({ forms, set }: Omit<SectionProps, 'options'>): Rea
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="edge">For a home network (RFC 8325)</SelectItem>
-                      <SelectItem value="openwrt">OpenWrt’s own</SelectItem>
+                      <SelectItem value="edge">{tr('For a home network (RFC 8325)')}</SelectItem>
+                      <SelectItem value="openwrt">{tr('OpenWrt’s own')}</SelectItem>
                       {choice === 'custom' && (
                         <SelectItem disabled value="custom">
-                          Custom (set elsewhere)
+                          {tr('Custom (set elsewhere)')}
                         </SelectItem>
                       )}
                     </SelectContent>

@@ -1,6 +1,7 @@
 // Performance tuning's model: the form, what it reads from the router's
 // configuration, what a save writes, and the labels the page and its
 // summary share.
+import { tr } from '@/lib/i18n';
 import { bool, type Change, getConfig, type Section, sectionChanges, str } from '@/lib/api/uci';
 import type { NetworkLive } from '@/hooks/use-network-live';
 import { formatNumber } from '@/lib/format';
@@ -131,44 +132,76 @@ export const defaults: TuningForm = {
 };
 
 export const groLabels: Record<Gro, string> = {
-  auto: 'Automatic',
-  fraglist: 'Fraglist GRO (OpenWrt’s)',
-  plain: 'Plain GRO',
-  off: 'Off',
+  get auto(): string {
+    return tr('Automatic');
+  },
+  get fraglist(): string {
+    return tr('Fraglist GRO (OpenWrt’s)');
+  },
+  get plain(): string {
+    return tr('Plain GRO');
+  },
+  get off(): string {
+    return tr('Off');
+  },
 };
 // the largest plain GRO packet: automatic, the kernel's 64 KB and three smaller ones
 export const groSizes = ['', '65536', '32768', '16384', '8192'];
 
 export function sizeLabel(bytes: string | number): string {
   const n = Number(bytes === '' ? 65536 : bytes);
-  return n % 1024 === 0 ? `${String(n / 1024)} KB` : `${formatNumber(n)} bytes`;
+  return n % 1024 === 0 ? `${String(n / 1024)} KB` : tr('{0} bytes', formatNumber(n));
 }
 
 export const steeringIds = ['auto', 'rss', 'rps', 'openwrt', 'off'] as const;
 export const steeringOptions: Record<Steering, { label: string; description: string }> = {
   auto: {
-    label: 'Automatic',
-    description:
-      'RSS, or RPS when the internet connection is PPPoE: the Ethernet hardware can’t spread PPPoE, so with RSS it would all stay on one ring and one CPU.',
+    get label(): string {
+      return tr('Automatic');
+    },
+    get description(): string {
+      return tr(
+        'RSS, or RPS when the internet connection is PPPoE: the Ethernet hardware can’t spread PPPoE, so with RSS it would all stay on one ring and one CPU.',
+      );
+    },
   },
   rss: {
-    label: 'RSS: hardware receive rings',
-    description:
-      'The Ethernet hardware spreads flows over three receive rings, each with its own CPU (1–3), and nothing is handed between CPUs in software. With multi-queue Smart Queue, each ring feeds its own CAKE queue on the same CPU. The lightest on the CPUs. It can’t spread PPPoE, which all arrives on ring 0.',
+    get label(): string {
+      return tr('RSS: hardware receive rings');
+    },
+    get description(): string {
+      return tr(
+        'The Ethernet hardware spreads flows over three receive rings, each with its own CPU (1–3), and nothing is handed between CPUs in software. With multi-queue Smart Queue, each ring feeds its own CAKE queue on the same CPU. The lightest on the CPUs. It can’t spread PPPoE, which all arrives on ring 0.',
+      );
+    },
   },
   rps: {
-    label: 'RPS: software steering',
-    description:
-      'Everything arrives on one ring on CPU 0, which hands each flow on to CPUs 1–3. Uses more CPU than RSS for the handing on. Spreads PPPoE, which RSS can’t.',
+    get label(): string {
+      return tr('RPS: software steering');
+    },
+    get description(): string {
+      return tr(
+        'Everything arrives on one ring on CPU 0, which hands each flow on to CPUs 1–3. Uses more CPU than RSS for the handing on. Spreads PPPoE, which RSS can’t.',
+      );
+    },
   },
   openwrt: {
-    label: 'OpenWrt’s layout',
-    description:
-      'OpenWrt’s packet-steering.uc. On the Flint 4 it can leave everything the ports receive on one CPU, which may limit speed and add latency under heavy load. LuCI’s Packet Steering options apply to it.',
+    get label(): string {
+      return tr('OpenWrt’s layout');
+    },
+    get description(): string {
+      return tr(
+        'OpenWrt’s packet-steering.uc. On the Flint 4 it can leave everything the ports receive on one CPU, which may limit speed and add latency under heavy load. LuCI’s Packet Steering options apply to it.',
+      );
+    },
   },
   off: {
-    label: 'Off',
-    description: 'No steering: packets are handled on the CPU that received them, and the drivers’ threads run on any CPU.',
+    get label(): string {
+      return tr('Off');
+    },
+    get description(): string {
+      return tr('No steering: packets are handled on the CPU that received them, and the drivers’ threads run on any CPU.');
+    },
   },
 };
 
@@ -340,9 +373,9 @@ export function validate(f: TuningForm): Errors {
   if (totalError !== undefined) e.aqlTotal = totalError;
   if (f.aql !== 'custom') return e;
   const ok = (v: string): boolean => /^\d{1,6}$/.test(v) && Number(v) >= 500 && Number(v) <= 50_000;
-  if (!ok(f.aqlLow)) e.aqlLow = 'Whole microseconds, 500 to 50,000.';
-  if (!ok(f.aqlHigh)) e.aqlHigh = 'Whole microseconds, 500 to 50,000.';
-  else if (e.aqlLow === undefined && Number(f.aqlHigh) < Number(f.aqlLow)) e.aqlHigh = 'At least the low limit.';
+  if (!ok(f.aqlLow)) e.aqlLow = tr('Whole microseconds, 500 to 50,000.');
+  if (!ok(f.aqlHigh)) e.aqlHigh = tr('Whole microseconds, 500 to 50,000.');
+  else if (e.aqlLow === undefined && Number(f.aqlHigh) < Number(f.aqlLow)) e.aqlHigh = tr('At least the low limit.');
   return e;
 }
 
@@ -435,7 +468,7 @@ export function aqlLabel(f: TuningForm): string {
     case 'default':
       return '2,500 / 5,000 µs';
     case 'off':
-      return '5,000 / 12,000 µs (mac80211’s own)';
+      return tr('5,000 / 12,000 µs (mac80211’s own)');
     case 'custom':
       return `${formatNumber(Number(f.aqlLow))} / ${formatNumber(Number(f.aqlHigh))} µs`;
   }
@@ -447,11 +480,11 @@ export function aqlTotalLabel(f: TuningForm): string {
     case 'auto': {
       const high = aqlHighOf(f);
       return Number.isNaN(high)
-        ? 'Automatic: 1.2 times the high limit'
-        : `Automatic: ${formatNumber(aqlAutoTotal(high, f.aql === 'off'))} µs`;
+        ? tr('Automatic: 1.2 times the high limit')
+        : tr('Automatic: {0} µs', formatNumber(aqlAutoTotal(high, f.aql === 'off')));
     }
     case 'own':
-      return `${formatNumber(AQL_OWN_TOTAL)} µs (mac80211’s own)`;
+      return tr('{0} µs (mac80211’s own)', formatNumber(AQL_OWN_TOTAL));
     case 'custom':
       return `${formatNumber(Number(f.aqlTotalCustom))} µs`;
   }
@@ -464,16 +497,16 @@ export function holdMs(bytes: number, kbit: number): string {
 }
 
 export function groReason(port: GroPort): string {
-  return port.whole ? 'Smart Queue takes GRO packets whole' : 'Smart Queue splits GRO packets';
+  return port.whole ? tr('Smart Queue takes GRO packets whole') : tr('Smart Queue splits GRO packets');
 }
 
 export function groNow(port: GroPort): string {
   const { gro, list, udp, max } = port.now;
-  if (gro === false) return 'GRO off';
-  const kind = list === null ? 'GRO' : list ? 'Fraglist GRO' : 'Plain GRO';
+  if (gro === false) return tr('GRO off');
+  const kind = list === null ? 'GRO' : list ? tr('Fraglist GRO') : tr('Plain GRO');
   const parts = [kind];
-  if (udp !== null) parts.push(`UDP forwarding ${udp ? 'on' : 'off'}`);
-  if (list === false && max !== null) parts.push(`up to ${sizeLabel(max)}`);
+  if (udp !== null) parts.push(tr('UDP forwarding {0}', udp ? tr('on') : tr('off')));
+  if (list === false && max !== null) parts.push(tr('up to {0}', sizeLabel(max)));
   return parts.join(', ');
 }
 
@@ -487,37 +520,37 @@ export type Tier = 'essentials' | 'expert';
  */
 export function changedSettings(f: TuningForm, data: Pick<TuningData, 'firewall'>): { tier: Tier; label: string }[] {
   const all: [Tier, string, boolean][] = [
-    ['essentials', 'Packet steering', f.steering !== defaults.steering],
-    ['essentials', 'Software flow offloading', data.firewall !== undefined && f.offload !== defaults.offload],
-    ['essentials', 'Hardware offloading (WED)', f.wed !== defaults.wed],
-    ['expert', 'Wi-Fi threads on every CPU', f.wifiAll !== defaults.wifiAll],
-    ['expert', 'Internet receive threads first', f.ringsRt !== defaults.ringsRt],
-    ['expert', 'Receive interrupt delay', f.rxDelay !== defaults.rxDelay],
+    ['essentials', tr('Packet steering'), f.steering !== defaults.steering],
+    ['essentials', tr('Software flow offloading'), data.firewall !== undefined && f.offload !== defaults.offload],
+    ['essentials', tr('Hardware offloading (WED)'), f.wed !== defaults.wed],
+    ['expert', tr('Wi-Fi threads on every CPU'), f.wifiAll !== defaults.wifiAll],
+    ['expert', tr('Internet receive threads first'), f.ringsRt !== defaults.ringsRt],
+    ['expert', tr('Receive interrupt delay'), f.rxDelay !== defaults.rxDelay],
     ['expert', 'GRO', f.gro !== defaults.gro],
-    ['expert', 'UDP GRO forwarding', f.udpFwd !== defaults.udpFwd],
-    ['expert', 'Smart Queue takes GRO packets whole', f.whole !== defaults.whole],
-    ['expert', 'Largest GRO packet', f.groMax !== defaults.groMax],
-    ['expert', 'ECN drops', f.ecnDrop !== defaults.ecnDrop],
+    ['expert', tr('UDP GRO forwarding'), f.udpFwd !== defaults.udpFwd],
+    ['expert', tr('Smart Queue takes GRO packets whole'), f.whole !== defaults.whole],
+    ['expert', tr('Largest GRO packet'), f.groMax !== defaults.groMax],
+    ['expert', tr('ECN drops'), f.ecnDrop !== defaults.ecnDrop],
     ['expert', 'L4S marking', f.l4s !== defaults.l4s],
-    ['expert', 'Wi-Fi queue limit', aqlValue(f) !== undefined],
-    ['expert', 'Wi-Fi radio’s total', aqlTotalValue(f.aqlTotal, f.aqlTotalCustom) !== undefined],
-    ['expert', 'Sends per frame', f.retries !== defaults.retries],
-    ['expert', 'Voice queue aggregation', f.voAggr !== defaults.voAggr],
+    ['expert', tr('Wi-Fi queue limit'), aqlValue(f) !== undefined],
+    ['expert', tr('Wi-Fi radio’s total'), aqlTotalValue(f.aqlTotal, f.aqlTotalCustom) !== undefined],
+    ['expert', tr('Sends per frame'), f.retries !== defaults.retries],
+    ['expert', tr('Voice queue aggregation'), f.voAggr !== defaults.voAggr],
   ];
   return all.filter(([, , changed]) => changed).map(([tier, label]) => ({ tier, label }));
 }
 
 /** A radio's AQL limits as they are now, with the total on an image that says */
 export function aqlInUse(r: { low: number; high: number; threshold: number | null }): string {
-  return `${formatNumber(r.low)} / ${formatNumber(r.high)} µs${r.threshold === null ? '' : `, ${formatNumber(r.threshold)} µs in all`}`;
+  return `${formatNumber(r.low)} / ${formatNumber(r.high)} µs${r.threshold === null ? '' : tr(', {0} µs in all', formatNumber(r.threshold))}`;
 }
 
 /** A short name for how received packets are spread right now. */
 export function spreadBadge(live: NetworkLive): { text: string; variant: 'success' | 'secondary' } {
   if (live.rss?.spreading === true) {
     const rings = live.rings.filter((r) => r.share > 0).map((r) => r.ring);
-    return { text: `RSS · ring${rings.length === 1 ? '' : 's'} ${rings.join(', ')}`, variant: 'success' };
+    return { text: tr(rings.length === 1 ? 'RSS · ring {0}' : 'RSS · rings {0}', rings.join(', ')), variant: 'success' };
   }
   if (live.rps.length > 0) return { text: `RPS · ${cpuText(live.rps)}`, variant: 'secondary' };
-  return { text: 'Not spread', variant: 'secondary' };
+  return { text: tr('Not spread'), variant: 'secondary' };
 }

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { type Change, sectionChanges, type Section, str } from '@/lib/api/uci';
 import { ifaceRadios, isMloIface } from '@/lib/wifi-iface';
 
@@ -23,7 +24,9 @@ export interface MeshForm {
 }
 
 const ENC_LABELS: Record<GateEncryption, string> = {
-  '0': 'Open / OWE transition',
+  get '0'(): string {
+    return tr('Open / OWE transition');
+  },
   '1': 'WPA3 SAE',
   '2': 'WPA2/WPA3 mixed',
   '3': 'WPA2 PSK',
@@ -100,23 +103,23 @@ export function readForm(mesh: Section[], milkflint: Section[] = []): MeshForm {
 
 export function validateForm(form: MeshForm, hasMeshInterface = false, gates = GATE_MODES): string | undefined {
   if (form.enabled && !form.autoConfig && !hasMeshInterface) {
-    return 'Add a wireless interface in mesh mode or turn on Auto-config before enabling mesh11sd.';
+    return tr('Add a wireless interface in mesh mode or turn on Auto-config before enabling mesh11sd.');
   }
-  if (form.autoMeshId.trim() === '') return 'Mesh ID is required on every node.';
+  if (form.autoMeshId.trim() === '') return tr('Mesh ID is required on every node.');
   // The daemon hashes just the first word of these two options.
   if (/\s/.test(form.autoMeshId.trim()) || /\s/.test(form.autoMeshKey.trim()))
-    return 'Mesh ID and mesh key cannot contain spaces.';
-  if (!gates.includes(form.gateEncryption)) return 'The gate includes a 6 GHz or Multi-Link network. Choose WPA3 SAE or OWE.';
+    return tr('Mesh ID and mesh key cannot contain spaces.');
+  if (!gates.includes(form.gateEncryption)) return tr('The gate includes a 6 GHz or Multi-Link network. Choose WPA3 SAE or OWE.');
   const maxSsid = form.ssidSuffix ? 22 : 30;
   if (new TextEncoder().encode(form.gateSsid.replace(/\s+/g, '')).length > maxSsid) {
-    return `Gate SSID must be ≤${maxSsid} bytes${form.ssidSuffix ? ' when the suffix is on' : ''}.`;
+    return tr('Gate SSID must be ≤{0} bytes{1}.', maxSsid, form.ssidSuffix ? ' ' + tr('when the suffix is on') : '');
   }
   if (form.gateEncryption !== '0' && form.gateEncryption !== '4') {
-    if (form.gateKey.trim() === '') return 'Gate key is required for this encryption mode.';
+    if (form.gateKey.trim() === '') return tr('Gate key is required for this encryption mode.');
     const size = new TextEncoder().encode(form.gateKey).length;
-    if (size < 8) return 'Gate key must be at least 8 bytes.';
-    if (size > 63) return 'Gate key must be at most 63 bytes.';
-    if (/['\r\n\0]/.test(form.gateKey)) return 'mesh11sd cannot apply a gate key with apostrophes or line breaks.';
+    if (size < 8) return tr('Gate key must be at least 8 bytes.');
+    if (size > 63) return tr('Gate key must be at most 63 bytes.');
+    if (/['\r\n\0]/.test(form.gateKey)) return tr('mesh11sd cannot apply a gate key with apostrophes or line breaks.');
   }
   return undefined;
 }

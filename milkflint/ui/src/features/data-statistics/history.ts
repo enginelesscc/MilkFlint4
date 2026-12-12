@@ -2,6 +2,7 @@
 // of nlbwmon's absolute per-MAC counters). The UI diffs them for windows of
 // 1 / 4 / 8 / 24 hours. Storage on the router is /tmp only (flash-safe).
 
+import { tr } from '@/lib/i18n';
 export const HISTORY_INTERVAL = 300;
 export const HISTORY_KEEP = 24 * 3600;
 export const HISTORY_WINDOWS = [1, 4, 8, 24] as const;
@@ -151,5 +152,5 @@ export function slotValues(
 }
 
 export function spanLabel(hours: HistoryHours): string {
-  return hours === 1 ? '1 hour' : `${String(hours)} hours`;
+  return hours === 1 ? '1 hour' : tr('{0} hours', String(hours));
 }

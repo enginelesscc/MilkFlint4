@@ -6,6 +6,7 @@
 // OpenWrt's standard rules fold into one row per run unless "Show OpenWrt's
 // rules" is on (remembered in this browser); a click on a row, or its edit
 // button, opens the rule's side sheet, which also deletes it.
+import { tr, trNodes } from '@/lib/i18n';
 import {
   ArrowDownIcon,
   ArrowRightIcon,
@@ -63,7 +64,7 @@ interface Chain {
 }
 
 function zoneName(name: string, cfg: FirewallConfig): string {
-  return name === '*' ? 'Any zone' : zoneTitle(name, cfg);
+  return name === '*' ? tr('Any zone') : zoneTitle(name, cfg);
 }
 
 function chainOf(r: Rule, cfg: FirewallConfig): Omit<Chain, 'rules'> {
@@ -71,12 +72,12 @@ function chainOf(r: Rule, cfg: FirewallConfig): Omit<Chain, 'rules'> {
     return {
       key: `out:${r.dest ?? ''}`,
       from: 'Router',
-      to: r.dest === undefined ? 'Anywhere' : zoneName(r.dest, cfg),
+      to: r.dest === undefined ? tr('Anywhere') : zoneName(r.dest, cfg),
       src: '',
       dest: r.dest ?? '',
     };
   if (r.dest === undefined) return { key: `in:${r.src}`, from: zoneName(r.src, cfg), to: 'Router', src: r.src, dest: '' };
-  return { key: `fwd:${r.src}`, from: zoneName(r.src, cfg), to: 'Forwarded traffic', src: r.src, dest: r.dest };
+  return { key: `fwd:${r.src}`, from: zoneName(r.src, cfg), to: tr('Forwarded traffic'), src: r.src, dest: r.dest };
 }
 
 /** Rules grouped by chain, in the order each chain first appears. */
@@ -108,7 +109,7 @@ function FromCell({ r, data }: { r: Rule; data: FirewallData }): ReactElement {
   if (r.srcMac.length > 0) return <Devices items={r.srcMac} names={data.names.byMac} />;
   if (r.srcIp.length > 0) return <Devices items={r.srcIp} names={data.names.byIp} />;
   if (r.src === undefined) return <RouterPill />;
-  if (r.src === '*') return <Who icon={GlobeIcon}>any</Who>;
+  if (r.src === '*') return <Who icon={GlobeIcon}>{tr('any')}</Who>;
   return (
     <Who icon={ShieldIcon} mono>
       {r.src}
@@ -119,7 +120,7 @@ function FromCell({ r, data }: { r: Rule; data: FirewallData }): ReactElement {
 function ToCell({ r, data }: { r: Rule; data: FirewallData }): ReactElement {
   if (r.destIp.length > 0) return <Devices items={r.destIp} names={data.names.byIp} />;
   if (r.dest === undefined) return <RouterPill />;
-  if (r.dest === '*') return <Who icon={GlobeIcon}>any</Who>;
+  if (r.dest === '*') return <Who icon={GlobeIcon}>{tr('any')}</Who>;
   return (
     <Who icon={ShieldIcon} mono>
       {r.dest}
@@ -128,7 +129,7 @@ function ToCell({ r, data }: { r: Rule; data: FirewallData }): ReactElement {
 }
 
 function protoText(r: Rule): string {
-  if (r.proto.includes('all')) return r.family === 'any' ? 'any' : `any · ${r.family === 'ipv4' ? 'v4' : 'v6'}`;
+  if (r.proto.includes('all')) return r.family === 'any' ? tr('any') : `any · ${r.family === 'ipv4' ? 'v4' : 'v6'}`;
   const icmp6 = r.family === 'ipv6' && r.proto.length === 1 && r.proto[0] === 'icmp';
   const p = icmp6 ? 'icmpv6' : r.proto.join('/');
   return r.family === 'any' || icmp6 ? p : `${p} · ${r.family === 'ipv4' ? 'v4' : 'v6'}`;
@@ -137,8 +138,9 @@ function protoText(r: Rule): string {
 function matchText(r: Rule): string {
   const parts: string[] = [protoText(r)];
   if (r.destPort.length > 0) parts.push(r.destPort.join(' '));
-  if (r.srcPort.length > 0) parts.push(`from ${portsText(r.srcPort)}`);
-  if (r.icmpTypes.length > 0) parts.push(r.icmpTypes.length <= 2 ? r.icmpTypes.join(' ') : `${String(r.icmpTypes.length)} types`);
+  if (r.srcPort.length > 0) parts.push(tr('from {0}', portsText(r.srcPort)));
+  if (r.icmpTypes.length > 0)
+    parts.push(r.icmpTypes.length <= 2 ? r.icmpTypes.join(' ') : tr('{0} types', String(r.icmpTypes.length)));
   if (r.limit !== undefined) parts.push(`≤${r.limit.replace(/\/(sec|second)$/, '/s').replace(/\/(minute|min)$/, '/min')}`);
   const when = scheduleText(r.schedule);
   if (when !== undefined) parts.push(when);
@@ -149,7 +151,7 @@ function matchText(r: Rule): string {
 function why(r: Rule, dc: DevctlRow | undefined): string | undefined {
   if (dc !== undefined) return dc.text;
   const managed = managerOf(r.section);
-  if (managed !== undefined) return `Made by the ${managed.title} page.`;
+  if (managed !== undefined) return tr('Made by the {0} page.', managed.title);
   return r.name === undefined ? undefined : builtInRules[r.name];
 }
 
@@ -182,13 +184,45 @@ function NameCell({ r, wide, dc }: { r: Rule; wide: boolean; dc?: DevctlRow | un
 
 const columns = [
   { label: '#', className: 'w-16' },
-  { label: 'Rule' },
-  { label: 'Traffic' },
-  { label: 'Match' },
-  { label: 'Action' },
-  { label: 'Hits', className: 'text-right' },
-  { label: 'On', className: 'w-14' },
-  { label: 'Edit', className: 'w-12', hidden: true },
+  {
+    get label(): string {
+      return tr('Rule');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Traffic');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Match');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Action');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Hits');
+    },
+    className: 'text-right',
+  },
+  {
+    get label(): string {
+      return tr('On');
+    },
+    className: 'w-14',
+  },
+  {
+    get label(): string {
+      return tr('Edit');
+    },
+    className: 'w-12',
+    hidden: true,
+  },
 ] as const;
 
 /** A chain's header: from → to, how many rules, and adding one to it. */
@@ -213,7 +247,7 @@ function ChainHeader({ chain, actions, colSpan }: { chain: Chain; actions: Actio
             });
           }}
         >
-          <PlusIcon /> Add rule
+          <PlusIcon /> {tr('Add rule')}
         </HeaderButton>
       }
     />
@@ -227,13 +261,15 @@ function Folded({ rules, onShow }: { rules: readonly Rule[]; onShow: () => void 
     <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm">
-          <span className="font-medium">{plural(rules.length, 'standard rule')} from OpenWrt</span>
-          {off > 0 && <span className="text-muted-foreground"> · {off} off</span>}
+          <span className="font-medium">
+            {trNodes('{0} from OpenWrt', plural(rules.length, tr('standard rule'), tr('standard rules')))}
+          </span>
+          {off > 0 && <span className="text-muted-foreground"> {trNodes('· {0} off', off)}</span>}
         </span>
         <span className="text-xs text-muted-foreground">{namesText(rules, 3)}</span>
       </span>
       <Button variant="ghost" size="sm" className="h-7 text-xs text-primary" onClick={onShow}>
-        Show them
+        {tr('Show them')}
       </Button>
     </span>
   );
@@ -331,7 +367,11 @@ export function RulesTable({
     const row = dc.get(r.section);
     return (
       <RowButton
-        label={row !== undefined && !row.byHand ? `Edit ${r.name ?? r.label} on Device control` : `Edit ${r.name ?? r.label}`}
+        label={
+          row !== undefined && !row.byHand
+            ? tr('Edit {0} on Device control', r.name ?? r.label)
+            : tr('Edit {0}', r.name ?? r.label)
+        }
         icon={SquarePenIcon}
         onClick={() => {
           open(r);
@@ -348,13 +388,13 @@ export function RulesTable({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <p className="text-sm text-muted-foreground">
-            {plural(data.cfg.rules.length, 'rule')} in {plural(groups.length, 'chain')}
+            {plural(data.cfg.rules.length, tr('rule'), tr('rules'))} in {plural(groups.length, tr('chain'), tr('chains'))}
           </p>
           {openwrt > 0 && (
             <span className="flex items-center gap-2">
               <Switch id={`${id}-openwrt`} checked={show} onCheckedChange={setShow} />
               <label htmlFor={`${id}-openwrt`} className="text-sm">
-                Show OpenWrt’s rules
+                {tr('Show OpenWrt’s rules')}
               </label>
             </span>
           )}
@@ -368,7 +408,7 @@ export function RulesTable({
               actions.blockDevice();
             }}
           >
-            <ShieldBanIcon /> Block a device
+            <ShieldBanIcon /> {tr('Block a device')}
           </Button>
           <Button
             size="sm"
@@ -377,7 +417,7 @@ export function RulesTable({
               actions.editRule(undefined);
             }}
           >
-            <PlusIcon /> Add rule
+            <PlusIcon /> {tr('Add rule')}
           </Button>
         </div>
       </div>
@@ -445,8 +485,8 @@ export function RulesTable({
                           <button
                             type="button"
                             className="rounded flex size-6 cursor-grab items-center justify-center hover:bg-accent active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
-                            aria-label={`Move ${title}: drag, or use the up and down arrow keys`}
-                            title="Drag to move, or focus and use ↑ ↓"
+                            aria-label={tr('Move {0}: drag, or use the up and down arrow keys', title)}
+                            title={tr('Drag to move, or focus and use ↑ ↓')}
                             disabled={actions.applying || !movable}
                             onPointerDown={() => {
                               armed.current = r.section;
@@ -469,7 +509,7 @@ export function RulesTable({
                       <td className="px-3 py-2">
                         <span className="flex items-center gap-1.5">
                           <FromCell r={r} data={data} />
-                          <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" aria-label="to" />
+                          <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" aria-label={tr('to')} />
                           <ToCell r={r} data={data} />
                         </span>
                       </td>
@@ -481,7 +521,7 @@ export function RulesTable({
                       </td>
                       <td
                         className="px-3 py-2 text-right text-xs tabular"
-                        title={hits === undefined ? undefined : `${String(hits)} packets since the firewall last started`}
+                        title={hits === undefined ? undefined : tr('{0} packets since the firewall last started', String(hits))}
                       >
                         {hitsText(hits)}
                       </td>
@@ -497,7 +537,7 @@ export function RulesTable({
         {/* phones and narrow windows: a card per rule */}
         <div className="lg:hidden">
           {groups.map(({ chain, rows }) => (
-            <section key={chain.key} aria-label={`${chain.from} to ${chain.to}`}>
+            <section key={chain.key} aria-label={tr('{0} to {1}', chain.from, chain.to)}>
               <ChainHeader chain={chain} actions={actions} />
               <ul className="divide-y">
                 {rows.map((row) => {
@@ -524,28 +564,28 @@ export function RulesTable({
                       </span>
                       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                         <FromCell r={r} data={data} />
-                        <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" aria-label="to" />
+                        <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" aria-label={tr('to')} />
                         <ToCell r={r} data={data} />
                       </span>
                       <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground tabular">
                         <span className="min-w-0 break-words">{matchText(r)}</span>
                         {hits !== undefined && (
                           <span>
-                            {hitsText(hits)} {hits === 1 ? 'hit' : 'hits'}
+                            {hitsText(hits)} {hits === 1 ? tr('hit') : tr('hits')}
                           </span>
                         )}
                       </span>
                       <span className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-2 text-xs text-muted-foreground">
                           {toggle(r)}
-                          <span aria-hidden="true">{r.enabled ? 'On' : 'Off'}</span>
+                          <span aria-hidden="true">{r.enabled ? tr('On') : tr('Off')}</span>
                         </span>
                         <span className="flex items-center">
                           <Button
                             variant="ghost"
                             size="icon"
                             className="size-8"
-                            aria-label={`Move ${title} up`}
+                            aria-label={tr('Move {0} up', title)}
                             disabled={up === undefined || actions.applying}
                             onClick={() => {
                               move(rows, r, 'up');
@@ -557,7 +597,7 @@ export function RulesTable({
                             variant="ghost"
                             size="icon"
                             className="size-8"
-                            aria-label={`Move ${title} down`}
+                            aria-label={tr('Move {0} down', title)}
                             disabled={down === undefined || actions.applying}
                             onClick={() => {
                               move(rows, r, 'down');
@@ -577,12 +617,14 @@ export function RulesTable({
         </div>
       </Card>
       <p className="hidden max-w-prose text-xs text-muted-foreground lg:block">
-        Within a chain the first matching rule wins: drag the grip to reorder (or focus it and use ↑ ↓). Click a rule to edit or
-        delete it. Hits count since the firewall last started.
+        {tr(
+          'Within a chain the first matching rule wins: drag the grip to reorder (or focus it and use ↑ ↓). Click a rule to edit or delete it. Hits count since the firewall last started.',
+        )}
       </p>
       <p className="text-xs text-muted-foreground lg:hidden">
-        Within a chain the first matching rule wins: move a rule with its arrows. Its edit button opens it, to change or delete
-        it. Hits count since the firewall last started.
+        {tr(
+          'Within a chain the first matching rule wins: move a rule with its arrows. Its edit button opens it, to change or delete it. Hits count since the firewall last started.',
+        )}
       </p>
     </div>
   );

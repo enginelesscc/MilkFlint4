@@ -1,6 +1,7 @@
 // Home at a glance: one word or number for each thing that matters (the
 // internet, how responsive it is, the Wi-Fi, the devices), as the status
 // tiles (tiles.tsx) show them. Plain data, so the tests check it.
+import { tr } from '@/lib/i18n';
 import type { Sample, Status } from '@/features/network-quality/api';
 import { formatNumber } from '@/lib/format';
 import type { Route } from '@/lib/router';
@@ -34,8 +35,8 @@ export function internetGlance(d: Pick<Dashboard, 'wan' | 'lan'>, ap: boolean): 
   if (ap) {
     const online = d.lan?.up === true && mainRouter(d.lan) !== undefined;
     return {
-      title: 'Main router',
-      value: online ? 'Connected' : 'Not connected',
+      title: tr('Main router'),
+      value: online ? tr('Connected') : tr('Not connected'),
       tone: online ? 'success' : 'destructive',
       route: 'mode',
     };
@@ -43,7 +44,7 @@ export function internetGlance(d: Pick<Dashboard, 'wan' | 'lan'>, ap: boolean): 
   const online = d.wan?.up === true;
   return {
     title: 'Internet',
-    value: d.wan === undefined ? 'Not set up' : online ? 'Online' : 'Offline',
+    value: d.wan === undefined ? tr('Not set up') : online ? 'Online' : 'Offline',
     tone: d.wan === undefined ? 'off' : online ? 'success' : 'destructive',
     route: 'internet',
   };
@@ -54,8 +55,13 @@ export function wifiGlance(d: Pick<Dashboard, 'radios'>): Glance {
   const on = d.radios.filter((r) => !r.off);
   const down = on.filter((r) => !r.up);
   return {
-    title: 'Wi-Fi',
-    value: on.length === 0 ? 'Off' : down.length === 0 ? 'On' : `${String(down.length)} band${down.length === 1 ? '' : 's'} down`,
+    title: tr('Wi-Fi'),
+    value:
+      on.length === 0
+        ? tr('Off')
+        : down.length === 0
+          ? tr('On')
+          : tr(down.length === 1 ? '{0} band down' : '{0} bands down', String(down.length)),
     tone: on.length === 0 ? 'off' : down.length === 0 ? 'success' : 'warning',
     route: 'wifi',
   };
@@ -63,7 +69,7 @@ export function wifiGlance(d: Pick<Dashboard, 'radios'>): Glance {
 
 export function devicesGlance(d: Pick<Dashboard, 'clients' | 'wired'>): Glance {
   return {
-    title: 'Devices',
+    title: tr('Devices'),
     value: formatNumber(d.clients.length + (d.wired ?? 0)),
     detail: 'online',
     tone: undefined,
@@ -72,10 +78,12 @@ export function devicesGlance(d: Pick<Dashboard, 'clients' | 'wired'>): Glance {
 }
 
 export function responsivenessGlance(live: LiveInput): Glance {
-  const at = { title: 'Responsiveness', route: 'network-quality' } as const;
+  const at = { title: tr('Responsiveness'), route: 'network-quality' } as const;
   if (live.data === undefined)
-    return live.error === undefined ? { ...at, value: 'Measuring', tone: 'info' } : { ...at, value: 'Unavailable', tone: 'off' };
-  if (!live.data.status.enabled) return { ...at, value: 'Off', tone: 'off' };
+    return live.error === undefined
+      ? { ...at, value: tr('Measuring'), tone: 'info' }
+      : { ...at, value: tr('Unavailable'), tone: 'off' };
+  if (!live.data.status.enabled) return { ...at, value: tr('Off'), tone: 'off' };
   const r = responsiveness(live.data.samples, live.data.status.now);
   const typical = r.recent.typical;
   return {

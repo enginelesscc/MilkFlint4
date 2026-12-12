@@ -1,6 +1,7 @@
 // The Network Quality charts' data: lines of timed points from the probe's
 // samples or history, and what the chart, its table and the CSV read from
 // them. Pure functions, so they are easy to check (ui/tests).
+import { locale, tr } from '@/lib/i18n';
 import type { Bucket, History, Sample, Stat } from './api';
 
 export interface LinePoint {
@@ -226,8 +227,8 @@ export function timeTicks(start: number, end: number): { t: number; label: strin
     out.push({
       t: at,
       label: days
-        ? date.toLocaleDateString(undefined, { weekday: 'short' })
-        : date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+        ? date.toLocaleDateString(locale, { weekday: 'short' })
+        : date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     });
   }
   return out;
@@ -347,8 +348,8 @@ export function lossSliceAt(
 export function formatSliceTime(from: number, to: number, spanSeconds: number): string {
   const opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   if (to - from < 60) opts.second = '2-digit';
-  const time = (t: number): string => new Date(t * 1000).toLocaleTimeString(undefined, opts);
-  const day = spanSeconds > 36 * 3600 ? `${new Date(from * 1000).toLocaleDateString(undefined, { weekday: 'short' })} ` : '';
+  const time = (t: number): string => new Date(t * 1000).toLocaleTimeString(locale, opts);
+  const day = spanSeconds > 36 * 3600 ? `${new Date(from * 1000).toLocaleDateString(locale, { weekday: 'short' })} ` : '';
   return `${day}${time(from)}–${time(to)}`;
 }
 
@@ -381,7 +382,7 @@ export function slotValues(
     upper.push(worst);
     notes.push(
       worst !== undefined
-        ? `worst ${format(worst)}`
+        ? tr('worst {0}', format(worst))
         : near !== undefined && near.v === undefined && line.countLoss
           ? 'lost'
           : undefined,
@@ -414,11 +415,11 @@ function localTime(t: number): string {
 export function linesToCsv(lines: readonly ChartLine[]): string {
   const withWorst = lines.map((l) => l.points.some((p) => p.worst !== undefined));
   const name = (l: ChartLine): string => l.label.replace(' · ', ' ');
-  const header = ['local time', 'unix time'];
+  const header = [tr('local time'), tr('unix time')];
   lines.forEach((l, i) => {
     header.push(`${name(l)} ms`);
-    if (withWorst[i] === true) header.push(`${name(l)} worst ms`);
-    header.push(`${name(l)} lost`, `${name(l)} probes`);
+    if (withWorst[i] === true) header.push(tr('{0} worst ms', name(l)));
+    header.push(tr('{0} lost', name(l)), tr('{0} probes', name(l)));
   });
   const byLine = lines.map((l) => new Map(l.points.map((p) => [p.t, p])));
   const times = [...new Set(lines.flatMap((l) => l.points.map((p) => p.t)))].sort((a, b) => a - b);

@@ -9,6 +9,7 @@
 //   server off): otherwise odhcpd announces the router, and devices that
 //   prefer IPv6 skip the other server.
 // Other DHCP options, and DNS options with a tag (tag:guest,6,…), stay.
+import { tr } from '@/lib/i18n';
 import { inSubnet, ipToInt } from '@/lib/api/network';
 import { type Change, list, type Section, str } from '@/lib/api/uci';
 
@@ -50,13 +51,16 @@ export function validateDeviceDns(d: DeviceDns, routerIp: string, prefix: number
   const e: Partial<Record<'ipv4' | 'ipv6', string>> = {};
   const v4 = splitAddresses(d.ipv4);
   const v6 = splitAddresses(d.ipv6);
-  if (v4.length === 0 && v6.length === 0) e.ipv4 = 'Enter your DNS server’s address.';
-  else if (v4.some((ip) => ipToInt(ip) === undefined)) e.ipv4 = 'IPv4 addresses, separated by commas.';
-  else if (v4.includes(routerIp)) e.ipv4 = 'Select This router above to use the router’s address.';
+  if (v4.length === 0 && v6.length === 0) e.ipv4 = tr('Enter your DNS server’s address.');
+  else if (v4.some((ip) => ipToInt(ip) === undefined)) e.ipv4 = tr('IPv4 addresses, separated by commas.');
+  else if (v4.includes(routerIp)) e.ipv4 = tr('Select This router above to use the router’s address.');
   else if (!v4.every((ip) => inSubnet(ip, routerIp, prefix))) {
-    e.ipv4 = `An address on your home network (the router is ${routerIp}). For a DNS service on the internet, use DNS servers above.`;
+    e.ipv4 = tr(
+      'An address on your home network (the router is {0}). For a DNS service on the internet, use DNS servers above.',
+      routerIp,
+    );
   }
-  if (v6.some((ip) => !isIpv6(ip))) e.ipv6 = 'IPv6 addresses, separated by commas.';
+  if (v6.some((ip) => !isIpv6(ip))) e.ipv6 = tr('IPv6 addresses, separated by commas.');
   return e;
 }
 

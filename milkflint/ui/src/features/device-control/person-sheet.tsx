@@ -5,6 +5,7 @@
 // milkflint section and their firewall rules in one apply; the Firewall
 // page shows the same rules. A device only an older rule covers is taken
 // over here: its rule goes, and its times become Device control's.
+import { locale, tr, trNodes } from '@/lib/i18n';
 import { InfoIcon, PlusIcon, SearchIcon, ShieldBanIcon, Trash2Icon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { type ReactElement, useId, useMemo, useState } from 'react';
 import { EditorSheet } from '@/components/editor-sheet';
@@ -125,10 +126,10 @@ function initialForm(entry: Entry | undefined, kind: 'person' | 'device', blocki
 
 function ago(s: number | undefined): string | undefined {
   if (s === undefined) return undefined;
-  if (s < 90) return 'seen just now';
-  if (s < 3600) return `seen ${String(Math.round(s / 60))} min ago`;
-  if (s < 2 * 86400) return `seen ${String(Math.round(s / 3600))} h ago`;
-  return `seen ${String(Math.round(s / 86400))} days ago`;
+  if (s < 90) return tr('seen just now');
+  if (s < 3600) return tr('seen {0} min ago', String(Math.round(s / 60)));
+  if (s < 2 * 86400) return tr('seen {0} h ago', String(Math.round(s / 3600)));
+  return tr('seen {0} days ago', String(Math.round(s / 86400)));
 }
 
 /** The devices as a checklist (one choice for a device on its own), with a search box once there are many. */
@@ -167,8 +168,8 @@ function DeviceChecklist({
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            aria-label="Find a device"
-            placeholder="Find a device"
+            aria-label={tr('Find a device')}
+            placeholder={tr('Find a device')}
             className="pl-9"
             value={q}
             onChange={(e) => {
@@ -177,17 +178,19 @@ function DeviceChecklist({
           />
         </div>
       )}
-      <ul id={id} className="grid max-h-80 gap-px overflow-y-auto rounded-lg border bg-border" aria-label="Devices">
-        {shown.length === 0 && <li className="bg-card px-3 py-3 text-sm text-muted-foreground">No device by that name.</li>}
+      <ul id={id} className="grid max-h-80 gap-px overflow-y-auto rounded-lg border bg-border" aria-label={tr('Devices')}>
+        {shown.length === 0 && (
+          <li className="bg-card px-3 py-3 text-sm text-muted-foreground">{tr('No device by that name.')}</li>
+        )}
         {shown.map((d) => {
           const on = chosen.includes(d.mac);
           const other = takenBy.get(d.mac);
           const details = [
             d.online === true ? 'online' : ago(d.seen),
             d.ip,
-            d.guest ? 'on Guest Wi-Fi' : undefined,
-            d.privateMac ? 'private address' : undefined,
-            d.mac === me ? 'this device' : undefined,
+            d.guest ? tr('on Guest Wi-Fi') : undefined,
+            d.privateMac ? tr('private address') : undefined,
+            d.mac === me ? tr('this device') : undefined,
             other === undefined ? undefined : `in ${other}`,
           ].filter((x) => x !== undefined);
           return (
@@ -301,21 +304,21 @@ export function PersonSheet({
     manual === ''
       ? undefined
       : !isMac(manual)
-        ? 'A MAC address like a4:83:e7:12:34:56.'
+        ? tr('A MAC address like a4:83:e7:12:34:56.')
         : takenBy.has(manual)
-          ? `It’s in ${takenBy.get(manual) ?? ''} already.`
+          ? tr('It’s in {0} already.', takenBy.get(manual) ?? '')
           : undefined;
 
   const windowErrors = f.when === 'times' ? f.windows.map(windowError) : [];
   const nameError =
     !single && f.name.trim() === ''
-      ? 'A name for the group, like Sam or Games consoles.'
+      ? tr('A name for the group, like Sam or Games consoles.')
       : f.name.length > 32
-        ? 'At most 32 characters.'
+        ? tr('At most 32 characters.')
         : undefined;
-  const devicesError = f.devices.length === 0 ? 'Pick at least one device.' : undefined;
+  const devicesError = f.devices.length === 0 ? tr('Pick at least one device.') : undefined;
   const timesError =
-    f.when === 'times' && f.windows.length === 0 ? 'Add a time, or choose Always or Only when paused.' : undefined;
+    f.when === 'times' && f.windows.length === 0 ? tr('Add a time, or choose Always or Only when paused.') : undefined;
   const blocked = nameError ?? devicesError ?? timesError ?? windowErrors.find((e) => e !== undefined);
 
   const personForm: PersonForm = {
@@ -346,24 +349,26 @@ export function PersonSheet({
   const title = isNew
     ? single
       ? blocking
-        ? 'Block a device'
-        : 'Add a single device'
-      : 'Add a group of devices'
-    : `Edit ${entry.title}`;
+        ? tr('Block a device')
+        : tr('Add a single device')
+      : tr('Add a group of devices')
+    : tr('Edit {0}', entry.title);
 
   return (
     <EditorSheet
       title={title}
       description={
         single
-          ? 'When this device may use the internet. It stays on your network either way.'
-          : 'Devices that share one set of times, such as one person’s or the games consoles. They stay on your network either way.'
+          ? tr('When this device may use the internet. It stays on your network either way.')
+          : tr(
+              'Devices that share one set of times, such as one person’s or the games consoles. They stay on your network either way.',
+            )
       }
       onClose={onClose}
       status={
         onDelete !== undefined ? (
           <Button variant="ghost" className="text-destructive" onClick={onDelete}>
-            <Trash2Icon /> Delete
+            <Trash2Icon /> {tr('Delete')}
           </Button>
         ) : blocked !== undefined && blocked !== devicesError && blocked !== nameError ? (
           <span className="text-xs text-muted-foreground">{blocked}</span>
@@ -372,32 +377,38 @@ export function PersonSheet({
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button disabled={blocked !== undefined} onClick={save}>
             {isNew && single && blocking ? <ShieldBanIcon /> : null}
-            {isNew ? (single && blocking ? 'Block' : 'Add') : 'Save'}
+            {isNew ? (single && blocking ? tr('Block') : tr('Add')) : tr('Save')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-6 px-6 py-5">
         {taking && (
-          <Note tone="info" icon={<InfoIcon />} title="Made on the Firewall page">
-            Saving moves it here: its rule is replaced by Device control’s, with the times below.
-            {changedMeaning.length > 0 &&
-              ` Over midnight the days now mean the nights you picked (${changedMeaning.map(deviceRuleText).join('; ')} before).`}
+          <Note tone="info" icon={<InfoIcon />} title={tr('Made on the Firewall page')}>
+            {trNodes(
+              'Saving moves it here: its rule is replaced by Device control’s, with the times below.{0}',
+              changedMeaning.length > 0 &&
+                ' ' +
+                  tr(
+                    'Over midnight the days now mean the nights you picked ({0} before).',
+                    changedMeaning.map(deviceRuleText).join('; '),
+                  ),
+            )}
           </Note>
         )}
 
         {!single && (
-          <DialogField id={`${id}-name`} label="Group name" error={f.name === '' ? undefined : nameError}>
+          <DialogField id={`${id}-name`} label={tr('Group name')} error={f.name === '' ? undefined : nameError}>
             <Input
               id={`${id}-name`}
               value={f.name}
               maxLength={32}
               autoComplete="off"
-              placeholder="Sam, or Games consoles"
+              placeholder={tr('Sam, or Games consoles')}
               onChange={(e) => {
                 setF((x) => ({ ...x, name: e.target.value }));
               }}
@@ -406,7 +417,7 @@ export function PersonSheet({
         )}
 
         <div className="grid gap-2">
-          <Label htmlFor={`${id}-devices`}>{single ? 'Device' : 'Devices'}</Label>
+          <Label htmlFor={`${id}-devices`}>{single ? tr('Device') : tr('Devices')}</Label>
           <DeviceChecklist
             id={`${id}-devices`}
             devices={listed}
@@ -420,9 +431,9 @@ export function PersonSheet({
           />
           <div className="flex flex-wrap items-start gap-2">
             <Input
-              aria-label="A device’s MAC address"
+              aria-label={tr('A device’s MAC address')}
               className="w-56 font-mono"
-              placeholder="Or type a MAC address"
+              placeholder={tr('Or type a MAC address')}
               value={f.manual}
               aria-invalid={manualError !== undefined}
               onChange={(e) => {
@@ -436,44 +447,45 @@ export function PersonSheet({
                 setF((x) => ({ ...x, devices: single ? [manual] : [...new Set([...x.devices, manual])], manual: '' }));
               }}
             >
-              <PlusIcon /> Add
+              <PlusIcon /> {tr('Add')}
             </Button>
           </div>
           {manualError !== undefined && <p className="text-xs font-medium text-destructive">{manualError}</p>}
           {privateOnes.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              {new Intl.ListFormat('en-GB').format(privateOnes.map((m) => deviceName(m) ?? m))}{' '}
-              {privateOnes.length === 1 ? 'uses a private Wi-Fi address' : 'use private Wi-Fi addresses'}: kept on your network,
-              but new on Guest Wi-Fi, or every so often if set to rotate. In its Wi-Fi settings, set it to Fixed (iPhone, iPad) or
-              to use the device’s MAC (Android).
+              {trNodes(
+                '{0} {1}: kept on your network, but new on Guest Wi-Fi, or every so often if set to rotate. In its Wi-Fi settings, set it to Fixed (iPhone, iPad) or to use the device’s MAC (Android).',
+                new Intl.ListFormat(locale).format(privateOnes.map((m) => deviceName(m) ?? m)),
+                privateOnes.length === 1 ? tr('uses a private Wi-Fi address') : tr('use private Wi-Fi addresses'),
+              )}
             </p>
           )}
           {me !== undefined && f.devices.includes(me) && (
             <Note tone="warning" icon={<TriangleAlertIcon />}>
-              This is the device you’re using: its times would cut this page off too.
+              {tr('This is the device you’re using: its times would cut this page off too.')}
             </Note>
           )}
         </div>
 
         <div className="grid gap-3">
           <span className="text-sm font-medium" id={`${id}-when`}>
-            Internet off
+            {tr('Internet off')}
           </span>
           <Segmented<When>
-            label="Internet off"
+            label={tr('Internet off')}
             value={f.when}
             onChange={(when) => {
               setF((x) => ({ ...x, when }));
             }}
             options={[
-              { value: 'times', label: 'At set times' },
-              { value: 'always', label: 'Always' },
-              { value: 'never', label: 'Only when paused' },
+              { value: 'times', label: tr('At set times') },
+              { value: 'always', label: tr('Always') },
+              { value: 'never', label: tr('Only when paused') },
             ]}
           />
           {f.when === 'times' && (
             <>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Add a time">
+              <div className="flex flex-wrap gap-2" role="group" aria-label={tr('Add a time')}>
                 {PRESETS.map((p) => (
                   <Button
                     key={p.id}
@@ -495,16 +507,19 @@ export function PersonSheet({
                   onClick={() => {
                     setF((x) => ({
                       ...x,
-                      windows: [...x.windows, { start: '18:00', stop: '19:00', days: [...DAYS], label: 'Internet off' }],
+                      windows: [...x.windows, { start: '18:00', stop: '19:00', days: [...DAYS], label: tr('Internet off') }],
                     }));
                   }}
                 >
-                  <PlusIcon /> Other time
+                  <PlusIcon /> {tr('Other time')}
                 </Button>
               </div>
               {f.windows.length === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  Start from Bedtime ({PRESETS[0]?.hint}), School nights, School hours or Weekends, then change the times.
+                  {trNodes(
+                    'Start from Bedtime ({0}), School nights, School hours or Weekends, then change the times.',
+                    PRESETS[0]?.hint,
+                  )}
                 </p>
               )}
               <ol className="grid gap-3">
@@ -518,7 +533,7 @@ export function PersonSheet({
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`Remove ${w.label}`}
+                        aria-label={tr('Remove {0}', w.label)}
                         onClick={() => {
                           setF((x) => ({ ...x, windows: x.windows.filter((_, j) => j !== i) }));
                         }}
@@ -546,11 +561,11 @@ export function PersonSheet({
             </>
           )}
           {f.when === 'never' && (
-            <p className="text-sm text-muted-foreground">No set times: their internet goes off only when you pause it.</p>
+            <p className="text-sm text-muted-foreground">{tr('No set times: their internet goes off only when you pause it.')}</p>
           )}
           <div className="grid gap-2 rounded-lg bg-muted/50 p-3">
             <p className="text-sm font-medium">{scheduleSummary(personForm.windows, personForm.always)}</p>
-            <WeekTimeline spans={preview} label="The week with these times: time off is filled in" />
+            <WeekTimeline spans={preview} label={tr('The week with these times: time off is filled in')} />
           </div>
           {olderOfPerson.length > 0 && (
             <div className="grid gap-2">
@@ -558,9 +573,14 @@ export function PersonSheet({
                 const w = windowOfRule(r);
                 const taken = f.takeOver.includes(r.section);
                 return (
-                  <Note key={r.section} tone="info" icon={<InfoIcon />} title="An older rule also covers one of their devices">
+                  <Note
+                    key={r.section}
+                    tone="info"
+                    icon={<InfoIcon />}
+                    title={tr('An older rule also covers one of their devices')}
+                  >
                     <span>
-                      {r.name ?? r.section}: {deviceRuleText(r)}. {taken ? 'It goes when you save.' : ''}
+                      {r.name ?? r.section}: {deviceRuleText(r)}. {taken ? tr('It goes when you save.') : ''}
                     </span>
                     {!taken && (
                       <Button
@@ -575,7 +595,7 @@ export function PersonSheet({
                           }));
                         }}
                       >
-                        Take it over
+                        {tr('Take it over')}
                       </Button>
                     )}
                   </Note>
@@ -592,8 +612,10 @@ export function PersonSheet({
             onChange={(guest) => {
               setF((x) => ({ ...x, guest }));
             }}
-            title="Also stop Guest Wi-Fi at these times"
-            hint="A phone that joins Guest Wi-Fi gets a new private address and slips past these times. This turns Guest Wi-Fi’s internet off for everyone on it while they’re on."
+            title={tr('Also stop Guest Wi-Fi at these times')}
+            hint={tr(
+              'A phone that joins Guest Wi-Fi gets a new private address and slips past these times. This turns Guest Wi-Fi’s internet off for everyone on it while they’re on.',
+            )}
           />
         )}
 
@@ -604,38 +626,47 @@ export function PersonSheet({
             onChange={(safeSearch) => {
               setF((x) => ({ ...x, safeSearch }));
             }}
-            title="SafeSearch and YouTube’s Restricted Mode"
+            title={tr('SafeSearch and YouTube’s Restricted Mode')}
             hint={
               data.adguard === 'on'
-                ? `Google, Bing, DuckDuckGo and YouTube for ${single ? 'this device' : 'these devices'}, through AdGuard Home. Apps with their own encrypted DNS, or a VPN app, can get round it.`
-                : `Just for ${single ? 'this device' : 'these devices'}, it needs AdGuard Home on. It’s kept for when it is.`
+                ? tr(
+                    'Google, Bing, DuckDuckGo and YouTube for {0}, through AdGuard Home. Apps with their own encrypted DNS, or a VPN app, can get round it.',
+                    single ? tr('this device') : tr('these devices'),
+                  )
+                : tr(
+                    'Just for {0}, it needs AdGuard Home on. It’s kept for when it is.',
+                    single ? tr('this device') : tr('these devices'),
+                  )
             }
           />
           {f.safeSearch && data.adguard !== 'on' && (
             <p className="text-xs text-muted-foreground">
-              Without AdGuard Home, a family DNS server does it for every device instead:{' '}
-              <a href={href('dns')} className="link underline-offset-4">
-                DNS
-              </a>
-              {data.adguard === 'off' && (
-                <>
-                  {' '}
-                  or{' '}
-                  <a href={href('adguardhome')} className="link underline-offset-4">
-                    turn on AdGuard Home
-                  </a>
-                </>
+              {trNodes(
+                'Without AdGuard Home, a family DNS server does it for every device instead: {0}{1}.',
+                <a href={href('dns')} className="link underline-offset-4">
+                  DNS
+                </a>,
+                data.adguard === 'off' && (
+                  <>
+                    {trNodes(
+                      'or {0}',
+                      <a href={href('adguardhome')} className="link underline-offset-4">
+                        {tr('turn on AdGuard Home')}
+                      </a>,
+                    )}
+                  </>
+                ),
               )}
-              .
             </p>
           )}
           {f.safeSearch && !data.intercept && (
             <p className="text-xs text-muted-foreground">
-              DNS intercept is off, so a device set to its own DNS server skips it. Turn it on on the{' '}
-              <a href={href('dns')} className="link underline-offset-4">
-                DNS page
-              </a>
-              .
+              {trNodes(
+                'DNS intercept is off, so a device set to its own DNS server skips it. Turn it on on the {0}.',
+                <a href={href('dns')} className="link underline-offset-4">
+                  {tr('DNS page')}
+                </a>,
+              )}
             </p>
           )}
         </div>

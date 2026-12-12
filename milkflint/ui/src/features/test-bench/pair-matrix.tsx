@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -36,15 +37,15 @@ function Cell({ d, pair, onWhy }: { d: DirectionResult; pair: PairResult; onWhy:
     return (
       <span className="flex flex-col items-start gap-1">
         <span className="inline-flex items-center gap-1.5 font-medium text-warning">
-          <TriangleAlertIcon className="size-3.5" /> No direct path
+          <TriangleAlertIcon className="size-3.5" /> {tr('No direct path')}
         </span>
         <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={onWhy}>
-          What happened
+          {tr('What happened')}
         </Button>
       </span>
     );
   }
-  if (d.phases === 0) return <span className="text-xs text-muted-foreground">not sent this way</span>;
+  if (d.phases === 0) return <span className="text-xs text-muted-foreground">{tr('not sent this way')}</span>;
   const tp = d.throughput;
   return (
     <span className="flex flex-col gap-0.5">
@@ -64,17 +65,17 @@ function Cell({ d, pair, onWhy }: { d: DirectionResult; pair: PairResult; onWhy:
             (d.loss?.lost ?? 0) + (d.lossBack?.lost ?? 0) > 0 ? 'text-warning' : 'text-muted-foreground',
           )}
         >
-          lost {lossText(d.loss)} there, {lossText(d.lossBack)} back
+          {trNodes('lost {0} there, {1} back', lossText(d.loss), lossText(d.lossBack))}
         </span>
       )}
-      {!pair.bulk.opened && <span className="text-xs text-warning">the bulk connection didn&apos;t open</span>}
+      {!pair.bulk.opened && <span className="text-xs text-warning">{tr("the bulk connection didn't open")}</span>}
     </span>
   );
 }
 
 function candidatesText(r: Record<string, number>): string {
   const entries = Object.entries(r);
-  if (entries.length === 0) return 'none';
+  if (entries.length === 0) return tr('none');
   return entries.map(([k, n]) => `${candidateText(k)}${n > 1 ? ` ×${String(n)}` : ''}`).join(', ');
 }
 
@@ -84,34 +85,45 @@ function DiagColumn({ s }: { s: Side }): ReactElement {
     <div className="flex min-w-0 flex-col gap-1.5 border-t pt-3 text-xs">
       <span className="text-sm font-medium">{s.name}</span>
       {d === undefined ? (
-        <span className="text-muted-foreground">Sent nothing about this pair.</span>
+        <span className="text-muted-foreground">{tr('Sent nothing about this pair.')}</span>
       ) : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt className="text-muted-foreground">Signalling</dt>
+          <dt className="text-muted-foreground">{tr('Signalling')}</dt>
           <dd>
-            {d.offerer ? 'made the offer' : 'answers'}; {d.offerer ? 'offer' : 'answer'} {d.sent ? 'sent' : 'not sent'};{' '}
-            {d.offerer ? 'answer' : 'offer'} {d.got ? 'arrived' : 'never came'}
+            {d.offerer ? tr('made the offer') : tr('answers')}; {d.offerer ? tr('offer') : tr('answer')}{' '}
+            {d.sent ? tr('sent') : tr('not sent')}; {d.offerer ? tr('answer') : tr('offer')}{' '}
+            {d.got ? tr('arrived') : tr('never came')}
           </dd>
-          <dt className="text-muted-foreground">States</dt>
+          <dt className="text-muted-foreground">{tr('States')}</dt>
           <dd>
-            connection {d.pc}, ICE {d.ice}, gathering {d.gathering}
-            {d.dtls !== null && `, DTLS ${d.dtls}`}
+            {trNodes(
+              'connection {0}, ICE {1}, gathering {2}{3}',
+              d.pc,
+              d.ice,
+              d.gathering,
+              d.dtls !== null && `, DTLS ${d.dtls}`,
+            )}
           </dd>
-          <dt className="text-muted-foreground">Its candidates</dt>
+          <dt className="text-muted-foreground">{tr('Its candidates')}</dt>
           <dd className="break-words">{candidatesText(d.local)}</dd>
-          <dt className="text-muted-foreground">The other&apos;s</dt>
+          <dt className="text-muted-foreground">{tr("The other's")}</dt>
           <dd className="break-words">{candidatesText(d.remote)}</dd>
-          <dt className="text-muted-foreground">Checks</dt>
+          <dt className="text-muted-foreground">{tr('Checks')}</dt>
           <dd className="tabular">
-            {String(d.requestsSent)} sent, {String(d.requestsReceived)} received, {String(d.responsesReceived)} answered
-            {Object.keys(d.pairs).length > 0 &&
-              ` (pairs: ${Object.entries(d.pairs)
-                .map(([k, n]) => `${String(n)} ${k}`)
-                .join(', ')})`}
+            {trNodes(
+              '{0} sent, {1} received, {2} answered{3}',
+              String(d.requestsSent),
+              String(d.requestsReceived),
+              String(d.responsesReceived),
+              Object.keys(d.pairs).length > 0 &&
+                ` (pairs: ${Object.entries(d.pairs)
+                  .map(([k, n]) => `${String(n)} ${k}`)
+                  .join(', ')})`,
+            )}
           </dd>
           {d.error !== null && (
             <>
-              <dt className="text-muted-foreground">Error</dt>
+              <dt className="text-muted-foreground">{tr('Error')}</dt>
               <dd className="break-words text-destructive">{d.error}</dd>
             </>
           )}
@@ -155,22 +167,22 @@ export function PairMatrix({
     return l === undefined || l === null
       ? ''
       : l.kind === 'wired'
-        ? 'wired'
-        : `Wi-Fi${l.band === undefined || l.band === null ? '' : ` ${l.band} GHz`}`;
+        ? tr('wired')
+        : tr('Wi-Fi{0}', l.band === undefined || l.band === null ? '' : ` ${l.band} GHz`);
   };
   const whyA = why === undefined ? undefined : side(byId.get(why.a), why.a, why.probe.a ?? why.bulk.a);
   const whyB = why === undefined ? undefined : side(byId.get(why.b), why.b, why.probe.b ?? why.bulk.b);
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold">Device to device</h3>
+      <h3 className="text-sm font-semibold">{tr('Device to device')}</h3>
       <div className="hidden overflow-x-auto lg:block">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-32">
                 <span className="flex flex-col">
-                  <span>From (rows)</span>
-                  <span className="text-xs font-normal text-muted-foreground">to (columns)</span>
+                  <span>{tr('From (rows)')}</span>
+                  <span className="text-xs font-normal text-muted-foreground">{tr('to (columns)')}</span>
                 </span>
               </TableHead>
               {ids.map((id) => (
@@ -245,16 +257,23 @@ export function PairMatrix({
                 {opened ? (
                   <>
                     {(p.probe.path ?? p.bulk.path) !== null && ` · ${pathText(p.probe.path ?? p.bulk.path)}`}
-                    {p.probe.ms !== undefined && ` · connected in ${formatNumber(p.probe.ms / 1000, 1)} s`}
-                    {p.quiet.sent > 0 && ` · RTT at rest ${ms(p.quiet.median)} / ${ms(p.quiet.p95)} ms`}
+                    {p.probe.ms !== undefined && ' ' + tr('· connected in {0} s', formatNumber(p.probe.ms / 1000, 1))}
+                    {p.quiet.sent > 0 && ' ' + tr('· RTT at rest {0} / {1} ms', ms(p.quiet.median), ms(p.quiet.p95))}
                     {(p.loss.ab !== undefined || p.loss.ba !== undefined) &&
-                      ` · lost over the run ${lossText(p.loss.ab)} from ${name(p.a)}, ${lossText(p.loss.ba)} from ${name(p.b)}`}
+                      ' ' +
+                        tr(
+                          '· lost over the run {0} from {1}, {2} from {3}',
+                          lossText(p.loss.ab),
+                          name(p.a),
+                          lossText(p.loss.ba),
+                          name(p.b),
+                        )}
                     {(p.probe.dropped || p.bulk.dropped) && (
-                      <span className="text-warning"> · the connection dropped during the run</span>
+                      <span className="text-warning"> {tr('· the connection dropped during the run')}</span>
                     )}
                   </>
                 ) : (
-                  ' · no direct path'
+                  ' ' + tr('· no direct path')
                 )}
               </span>
               {notes.map((n) => (
@@ -267,9 +286,9 @@ export function PairMatrix({
         })}
       </ul>
       <p className="max-w-prose text-xs text-muted-foreground">
-        Over browsers&apos; data channels: throughput is bounded by each browser&apos;s SCTP stack and CPU, so it can be below
-        what the link carries. RTT and loss come from ten numbered probes a second each way, on a connection of their own that
-        nothing resends.
+        {tr(
+          "Over browsers' data channels: throughput is bounded by each browser's SCTP stack and CPU, so it can be below what the link carries. RTT and loss come from ten numbered probes a second each way, on a connection of their own that nothing resends.",
+        )}
       </p>
       <Dialog
         open={why !== undefined}
@@ -279,18 +298,17 @@ export function PairMatrix({
       >
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>
-              No direct path: {whyA?.name ?? ''} and {whyB?.name ?? ''}
-            </DialogTitle>
+            <DialogTitle>{trNodes('No direct path: {0} and {1}', whyA?.name ?? '', whyB?.name ?? '')}</DialogTitle>
             <DialogDescription>
-              The two browsers looked for a path between them on the home network, with no server in between, and found none.
-              Nothing was relayed through the router.
+              {tr(
+                'The two browsers looked for a path between them on the home network, with no server in between, and found none. Nothing was relayed through the router.',
+              )}
             </DialogDescription>
           </DialogHeader>
           {whyA !== undefined && whyB !== undefined && (
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium">Likely reasons</span>
+                <span className="text-sm font-medium">{tr('Likely reasons')}</span>
                 <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
                   {noPathCauses(whyA, whyB).map((c) => (
                     <li key={c}>{c}</li>
@@ -302,8 +320,9 @@ export function PairMatrix({
                 <DiagColumn s={whyB} />
               </div>
               <p className="text-xs text-muted-foreground">
-                Candidates are listed by type, protocol and the kind of address (an mDNS name is a browser hiding the
-                device&apos;s address); the addresses themselves aren&apos;t kept.
+                {tr(
+                  "Candidates are listed by type, protocol and the kind of address (an mDNS name is a browser hiding the device's address); the addresses themselves aren't kept.",
+                )}
               </p>
             </div>
           )}

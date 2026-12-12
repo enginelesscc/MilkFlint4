@@ -2,12 +2,14 @@
 // midnight to midnight, its time off drawn solid on a quiet track, a line at
 // the router's time now on today's bar. Screen readers get the same as a
 // list in words ("Monday: off until 07:00 and from 21:00").
+import { tr } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { cn } from '@/lib/utils';
 import { DAYS } from './model';
 import { type Span, spansText } from './view';
 
-const FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+const getFull = () =>
+  [tr('Monday'), tr('Tuesday'), tr('Wednesday'), tr('Thursday'), tr('Friday'), tr('Saturday'), tr('Sunday')] as const;
 const TICKS = [0, 6, 12, 18, 24] as const;
 
 export function WeekTimeline({
@@ -66,7 +68,7 @@ export function WeekTimeline({
         </div>
       </div>
       <ul className="sr-only">
-        {FULL.map((d, i) => (
+        {getFull().map((d, i) => (
           <li key={d}>
             {d}
             {i === today ? ' (today)' : ''}: {spansText(spans[i] ?? [])}

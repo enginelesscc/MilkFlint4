@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
 
@@ -105,9 +106,10 @@ export async function startScan(radio: string, phy: string, blocks: readonly Blo
     z.object({ started: z.boolean().optional(), error: z.string().optional() }),
   );
   if (res.error !== undefined) {
-    if (res.error === 'busy') throw new Error('A radar scan is already running.');
-    if (res.error === 'nearby-busy') throw new Error('Nearby networks is still scanning. Wait for it to finish, then try again.');
-    throw new Error(`The router refused the scan (${res.error}).`);
+    if (res.error === 'busy') throw new Error(tr('A radar scan is already running.'));
+    if (res.error === 'nearby-busy')
+      throw new Error(tr('Nearby networks is still scanning. Wait for it to finish, then try again.'));
+    throw new Error(tr('The router refused the scan ({0}).', res.error));
   }
 }
 

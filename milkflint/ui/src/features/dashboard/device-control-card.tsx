@@ -3,6 +3,7 @@
 // lengths in place. It reads the people and their rules once and the
 // router's pause and clock every 15 s, while it's on Home; two of them share
 // the calls.
+import { tr, trNodes } from '@/lib/i18n';
 import { PauseIcon, PlayIcon, XIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -34,10 +35,30 @@ const loadPeople = sharedCall(async () => {
 const loadStatus = sharedCall(getStatus);
 
 const CHOICES: readonly { value: PauseChoice; label: string }[] = [
-  { value: '30m', label: '30 min' },
-  { value: '1h', label: '1 hour' },
-  { value: 'morning', label: 'Morning' },
-  { value: 'resume', label: 'Until I resume' },
+  {
+    value: '30m',
+    get label(): string {
+      return tr('30 min');
+    },
+  },
+  {
+    value: '1h',
+    get label(): string {
+      return tr('1 hour');
+    },
+  },
+  {
+    value: 'morning',
+    get label(): string {
+      return tr('Morning');
+    },
+  },
+  {
+    value: 'resume',
+    get label(): string {
+      return tr('Until I resume');
+    },
+  },
 ];
 
 export function DeviceControlCard(): ReactElement {
@@ -63,13 +84,15 @@ export function DeviceControlCard(): ReactElement {
     },
     [refresh],
   );
-  const link = <WidgetLink href={href('device-control')}>Device control</WidgetLink>;
+  const link = <WidgetLink href={href('device-control')}>{tr('Device control')}</WidgetLink>;
 
   if (people.data === undefined || status.data === undefined) {
     return (
       <Widget aside={link}>
         <OffNote action={null}>
-          {people.error !== undefined || status.error !== undefined ? 'Device control didn’t load.' : 'Reading Device control…'}
+          {people.error !== undefined || status.error !== undefined
+            ? tr('Device control didn’t load.')
+            : tr('Reading Device control…')}
         </OffNote>
       </Widget>
     );
@@ -78,8 +101,8 @@ export function DeviceControlCard(): ReactElement {
   if (list.length === 0) {
     return (
       <Widget>
-        <OffNote action={<WidgetLink href={href('device-control')}>Set times for devices</WidgetLink>}>
-          A bedtime, school hours and a pause, for a group of devices or a single one.
+        <OffNote action={<WidgetLink href={href('device-control')}>{tr('Set times for devices')}</WidgetLink>}>
+          {tr('A bedtime, school hours and a pause, for a group of devices or a single one.')}
         </OffNote>
       </Widget>
     );
@@ -91,15 +114,15 @@ export function DeviceControlCard(): ReactElement {
   const picked = rows.find((r) => r.e.key === choosing);
 
   return (
-    <Widget status={off === 0 ? 'All on' : `${String(off)} off now`} aside={link}>
+    <Widget status={off === 0 ? tr('All on') : tr('{0} off now', String(off))} aside={link}>
       {picked !== undefined ? (
-        <div className="flex flex-col gap-2 px-5" role="group" aria-label={`Pause ${picked.e.title}`}>
+        <div className="flex flex-col gap-2 px-5" role="group" aria-label={tr('Pause {0}', picked.e.title)}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium">Pause {picked.e.title}</span>
+            <span className="text-sm font-medium">{trNodes('Pause {0}', picked.e.title)}</span>
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Cancel"
+              aria-label={tr('Cancel')}
               onClick={() => {
                 setChoosing(undefined);
               }}
@@ -120,14 +143,16 @@ export function DeviceControlCard(): ReactElement {
                     void run(() => pause(picked.e.macs, until));
                   }}
                 >
-                  {c.value === 'morning' ? `Until ${atText(morningAfter(picked.e.own?.windows ?? [], clock), clock)}` : c.label}
+                  {c.value === 'morning'
+                    ? tr('Until {0}', atText(morningAfter(picked.e.own?.windows ?? [], clock), clock))
+                    : c.label}
                 </Button>
               );
             })}
           </div>
         </div>
       ) : (
-        <ul className={cn('mt-auto flex flex-col divide-y px-5', EMPTY_GOES)} aria-label="People">
+        <ul className={cn('mt-auto flex flex-col divide-y px-5', EMPTY_GOES)} aria-label={tr('People')}>
           {rows.map(({ e, st }) => {
             const paused = st.state.reason === 'paused';
             return (
@@ -145,12 +170,12 @@ export function DeviceControlCard(): ReactElement {
                     size="sm"
                     className="h-9 shrink-0"
                     disabled={busy}
-                    aria-label={`Resume ${e.title}`}
+                    aria-label={tr('Resume {0}', e.title)}
                     onClick={() => {
                       void run(() => resume(e.macs));
                     }}
                   >
-                    <PlayIcon /> Resume
+                    <PlayIcon /> {tr('Resume')}
                   </Button>
                 ) : (
                   <Button
@@ -158,7 +183,7 @@ export function DeviceControlCard(): ReactElement {
                     size="sm"
                     className="h-9 shrink-0"
                     disabled={busy}
-                    aria-label={`Pause ${e.title}`}
+                    aria-label={tr('Pause {0}', e.title)}
                     onClick={() => {
                       setChoosing(e.key);
                     }}

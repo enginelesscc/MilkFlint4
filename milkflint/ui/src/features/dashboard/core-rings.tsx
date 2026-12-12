@@ -4,6 +4,7 @@
 // says so in its name, not by colour alone. The figure is drawn in the
 // ring's own units (the SVG's), not the theme's text size, so it stays
 // inside the ring whatever the theme, the font and the figure.
+import { tr } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { formatPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -20,11 +21,11 @@ const FIGURE_FULL_WIDTH = 24;
 
 export function CoreRings({ cores, className }: { cores: readonly number[]; className?: string }): ReactElement {
   return (
-    <ul aria-label="Each core" className={cn('flex flex-wrap gap-1', className)}>
+    <ul aria-label={tr('Each core')} className={cn('flex flex-wrap gap-1', className)}>
       {cores.map((c, i) => {
         const share = Math.round(Math.max(0, Math.min(1, c)) * 100);
         const busy = c >= CORE_BUSY;
-        const name = `Core ${String(i + 1)}: ${formatPercent(c)}${busy ? ', busy' : ''}`;
+        const name = tr('Core {0}: {1}{2}', String(i + 1), formatPercent(c), busy ? ', busy' : '');
         return (
           <li key={i} className="size-9 shrink-0" title={name}>
             <svg viewBox="0 0 36 36" className="size-full" aria-hidden="true">

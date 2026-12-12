@@ -1,6 +1,7 @@
 // The Internet page's settings and the UCI changes that make them: the WAN
 // interface, the provider's VLAN as an 802.1q device, wan6 under PPPoE, and
 // Smart Queue's queue, which goes where PPPoE's packets can be read.
+import { tr } from '@/lib/i18n';
 import { ipToInt, isValidUnicastMac, normalizeMac } from '@/lib/api/network';
 import { type Change, type Section, str } from '@/lib/api/uci';
 import { isPppoeDevice, pppoeDevice, queueMove } from '../sqm/model';
@@ -67,33 +68,34 @@ const HOSTNAME = /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-
 
 export function validate(f: InternetForm): Partial<Record<keyof InternetForm, string>> {
   const e: Partial<Record<keyof InternetForm, string>> = {};
-  if (f.proto === 'pppoe' && f.username === '') e.username = 'Your provider gives you this.';
+  if (f.proto === 'pppoe' && f.username === '') e.username = tr('Your provider gives you this.');
   if (f.proto === 'static') {
-    if (!isIp(f.ipaddr)) e.ipaddr = 'Enter an IPv4 address, e.g. 203.0.113.10.';
-    if (!isIp(f.netmask)) e.netmask = 'Enter a netmask, e.g. 255.255.255.0.';
-    if (!isIp(f.gateway)) e.gateway = 'Enter the gateway your provider gave you.';
+    if (!isIp(f.ipaddr)) e.ipaddr = tr('Enter an IPv4 address, e.g. 203.0.113.10.');
+    if (!isIp(f.netmask)) e.netmask = tr('Enter a netmask, e.g. 255.255.255.0.');
+    if (!isIp(f.gateway)) e.gateway = tr('Enter the gateway your provider gave you.');
   }
   if (f.proto === 'static') {
     const servers = f.staticDns.split(/[\s,]+/).filter((s) => s !== '');
-    if (servers.length === 0 || !servers.every(isIp)) e.staticDns = 'Enter one or more IPv4 addresses, separated by commas.';
+    if (servers.length === 0 || !servers.every(isIp)) e.staticDns = tr('Enter one or more IPv4 addresses, separated by commas.');
   }
   if (f.vlan !== '' && !(/^\d{1,4}$/.test(f.vlan) && Number(f.vlan) >= 1 && Number(f.vlan) <= 4094)) {
-    e.vlan = 'A number from 1 to 4094.';
+    e.vlan = tr('A number from 1 to 4094.');
   }
   if (f.proto === 'dhcp' && toStored(f.clientIdMode, f.clientId) === undefined) {
-    e.clientId = f.clientIdMode === 'hex' ? 'Pairs of hex digits, e.g. 61:62:63 or 616263.' : 'Too long: 255 bytes at most.';
+    e.clientId =
+      f.clientIdMode === 'hex' ? tr('Pairs of hex digits, e.g. 61:62:63 or 616263.') : tr('Too long: 255 bytes at most.');
   }
   const mac = (f.macaddr ?? '').trim();
   if (mac !== '' && !isValidUnicastMac(mac)) {
-    e.macaddr = 'Enter a unicast MAC address like aa:bb:cc:dd:ee:ff, or leave blank for hardware default.';
+    e.macaddr = tr('Enter a unicast MAC address like aa:bb:cc:dd:ee:ff, or leave blank for hardware default.');
   }
   const mtu = (f.mtu ?? '').trim();
   if (mtu !== '' && !(/^\d{3,4}$/.test(mtu) && Number(mtu) >= 576 && Number(mtu) <= 9000)) {
-    e.mtu = 'Enter a whole number from 576 to 9000, or leave blank for default.';
+    e.mtu = tr('Enter a whole number from 576 to 9000, or leave blank for default.');
   }
   const host = (f.dhcpHostname ?? '').trim();
   if (f.proto === 'dhcp' && host !== '' && !HOSTNAME.test(host)) {
-    e.dhcpHostname = 'Use letters, digits, hyphens, and dots only.';
+    e.dhcpHostname = tr('Use letters, digits, hyphens, and dots only.');
   }
   return e;
 }

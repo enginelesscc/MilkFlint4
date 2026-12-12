@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { explain } from '@/components/explain';
 import { Field } from '@/components/field';
@@ -79,9 +80,9 @@ function DeviceDialogInner({
   return (
     <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>{d.isNew ? 'Add network device' : `Configure ${d.name}`}</DialogTitle>
+        <DialogTitle>{d.isNew ? tr('Add network device') : tr('Configure {0}', d.name)}</DialogTitle>
         <DialogDescription>
-          Override MAC address, MTU, IPv6, or bridge/VLAN properties in network configuration.
+          {tr('Override MAC address, MTU, IPv6, or bridge/VLAN properties in network configuration.')}
         </DialogDescription>
       </DialogHeader>
       <DeviceDialogBody
@@ -126,7 +127,7 @@ function DeviceDialogBody({
       <div className="divide-y">
         {d.isNew && (
           <>
-            <Field id="dev-type" label="Device type" {...explain('Virtual device kind to create in UCI network.', [])}>
+            <Field id="dev-type" label={tr('Device type')} {...explain(tr('Virtual device kind to create in UCI network.'), [])}>
               <Select
                 value={d.uciType}
                 onValueChange={(v) => {
@@ -139,16 +140,16 @@ function DeviceDialogBody({
                 <SelectContent>
                   <SelectItem value="8021q">VLAN (802.1q)</SelectItem>
                   <SelectItem value="8021ad">VLAN (802.1ad QinQ)</SelectItem>
-                  <SelectItem value="bridge">Bridge device</SelectItem>
-                  <SelectItem value="macvlan">MACVLAN virtual interface</SelectItem>
-                  <SelectItem value="device">Ethernet / port override</SelectItem>
+                  <SelectItem value="bridge">{tr('Bridge device')}</SelectItem>
+                  <SelectItem value="macvlan">{tr('MACVLAN virtual interface')}</SelectItem>
+                  <SelectItem value="device">{tr('Ethernet / port override')}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
             <Field
               id="dev-name"
-              label="Device name"
-              {...explain('Kernel interface name (for example wan.100 or br-iot).', [])}
+              label={tr('Device name')}
+              {...explain(tr('Kernel interface name (for example wan.100 or br-iot).'), [])}
               error={errors.name}
             >
               <Input
@@ -168,8 +169,8 @@ function DeviceDialogBody({
         {(d.uciType === '8021q' || d.uciType === '8021ad' || d.uciType === 'macvlan') && (
           <Field
             id="dev-base"
-            label="Base device"
-            {...explain('Underlying physical or bridge device.', [`network.${sec}.ifname`])}
+            label={tr('Base device')}
+            {...explain(tr('Underlying physical or bridge device.'), [`network.${sec}.ifname`])}
             error={errors.ifname}
           >
             <Input
@@ -194,8 +195,8 @@ function DeviceDialogBody({
         {(d.uciType === '8021q' || d.uciType === '8021ad') && (
           <Field
             id="dev-vid"
-            label="VLAN ID"
-            {...explain('IEEE 802.1Q VLAN tag from 1 to 4094.', [`network.${sec}.vid`])}
+            label={tr('VLAN ID')}
+            {...explain(tr('IEEE 802.1Q VLAN tag from 1 to 4094.'), [`network.${sec}.vid`])}
             error={errors.vid}
           >
             <Input
@@ -212,7 +213,11 @@ function DeviceDialogBody({
         )}
 
         {d.uciType === 'macvlan' && (
-          <Field id="dev-mv-mode" label="MACVLAN mode" {...explain('Virtual forwarding mode.', [`network.${sec}.mode`])}>
+          <Field
+            id="dev-mv-mode"
+            label={tr('MACVLAN mode')}
+            {...explain(tr('Virtual forwarding mode.'), [`network.${sec}.mode`])}
+          >
             <Select
               value={d.mode !== '' ? d.mode : 'vepa'}
               onValueChange={(v) => {
@@ -223,9 +228,9 @@ function DeviceDialogBody({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="vepa">VEPA (default)</SelectItem>
+                <SelectItem value="vepa">{tr('VEPA (default)')}</SelectItem>
                 <SelectItem value="bridge">Bridge</SelectItem>
-                <SelectItem value="private">Private</SelectItem>
+                <SelectItem value="private">{tr('Private')}</SelectItem>
                 <SelectItem value="passthru">Passthru</SelectItem>
               </SelectContent>
             </Select>
@@ -236,8 +241,8 @@ function DeviceDialogBody({
           <>
             <Field
               id="dev-ports"
-              label="Bridge ports"
-              {...explain('Space-separated member interfaces included in this bridge.', [`network.${sec}.ports`])}
+              label={tr('Bridge ports')}
+              {...explain(tr('Space-separated member interfaces included in this bridge.'), [`network.${sec}.ports`])}
             >
               <Input
                 id="dev-ports"
@@ -252,7 +257,7 @@ function DeviceDialogBody({
             <Field
               id="dev-stp"
               label="Spanning Tree Protocol (STP)"
-              {...explain('Prevent Layer 2 switching loops.', [`network.${sec}.stp`])}
+              {...explain(tr('Prevent Layer 2 switching loops.'), [`network.${sec}.stp`])}
             >
               <Switch
                 id="dev-stp"
@@ -264,8 +269,8 @@ function DeviceDialogBody({
             </Field>
             <Field
               id="dev-igmp"
-              label="IGMP snooping"
-              {...explain('Limit multicast flooding across bridge ports.', [`network.${sec}.igmp_snooping`])}
+              label={tr('IGMP snooping')}
+              {...explain(tr('Limit multicast flooding across bridge ports.'), [`network.${sec}.igmp_snooping`])}
             >
               <Switch
                 id="dev-igmp"
@@ -277,8 +282,8 @@ function DeviceDialogBody({
             </Field>
             <Field
               id="dev-empty"
-              label="Bring up empty bridge"
-              {...explain('Keep bridge interface up without member ports.', [`network.${sec}.bridge_empty`])}
+              label={tr('Bring up empty bridge')}
+              {...explain(tr('Keep bridge interface up without member ports.'), [`network.${sec}.bridge_empty`])}
             >
               <Switch
                 id="dev-empty"
@@ -293,11 +298,11 @@ function DeviceDialogBody({
 
         <Field
           id="dev-mac"
-          label="MAC address override"
+          label={tr('MAC address override')}
           {...explain(
             liveMac !== undefined
-              ? `Current hardware/active MAC: ${liveMac}. Leave blank to restore default.`
-              : 'Leave blank to use the hardware MAC address.',
+              ? tr('Current hardware/active MAC: {0}. Leave blank to restore default.', liveMac)
+              : tr('Leave blank to use the hardware MAC address.'),
             [`network.${sec}.macaddr`],
           )}
           error={errors.macaddr}
@@ -308,7 +313,7 @@ function DeviceDialogBody({
               className="min-w-0 flex-1 font-mono"
               autoComplete="off"
               spellCheck={false}
-              placeholder={liveMac ?? 'Hardware default'}
+              placeholder={liveMac ?? tr('Hardware default')}
               value={d.macaddr}
               aria-invalid={errors.macaddr !== undefined}
               onChange={(e) => {
@@ -323,7 +328,7 @@ function DeviceDialogBody({
                 set('macaddr', randomLocalMac());
               }}
             >
-              Random
+              {tr('Random')}
             </Button>
             {d.macaddr !== '' && (
               <Button
@@ -334,7 +339,7 @@ function DeviceDialogBody({
                   set('macaddr', '');
                 }}
               >
-                Reset
+                {tr('Reset')}
               </Button>
             )}
           </div>
@@ -343,14 +348,14 @@ function DeviceDialogBody({
         <Field
           id="dev-mtu"
           label="MTU"
-          {...explain('Optional IPv4 MTU (576–9000). Leave blank for default.', [`network.${sec}.mtu`])}
+          {...explain(tr('Optional IPv4 MTU (576–9000). Leave blank for default.'), [`network.${sec}.mtu`])}
           error={errors.mtu}
         >
           <Input
             id="dev-mtu"
             className="max-w-32 tabular"
             inputMode="numeric"
-            placeholder="Default"
+            placeholder={tr('Default')}
             value={d.mtu}
             aria-invalid={errors.mtu !== undefined}
             onChange={(e) => {
@@ -359,7 +364,7 @@ function DeviceDialogBody({
           />
         </Field>
 
-        <Field id="dev-ipv6" label="IPv6 on device">
+        <Field id="dev-ipv6" label={tr('IPv6 on device')}>
           <Select
             value={d.ipv6}
             onValueChange={(v) => {
@@ -370,20 +375,20 @@ function DeviceDialogBody({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="default">System default</SelectItem>
-              <SelectItem value="1">Enabled</SelectItem>
-              <SelectItem value="0">Disabled</SelectItem>
+              <SelectItem value="default">{tr('System default')}</SelectItem>
+              <SelectItem value="1">{tr('Enabled')}</SelectItem>
+              <SelectItem value="0">{tr('Disabled')}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
 
         {d.ipv6 !== '0' && (
-          <Field id="dev-mtu6" label="IPv6 MTU" error={errors.mtu6}>
+          <Field id="dev-mtu6" label={tr('IPv6 MTU')} error={errors.mtu6}>
             <Input
               id="dev-mtu6"
               className="max-w-32 tabular"
               inputMode="numeric"
-              placeholder="Default"
+              placeholder={tr('Default')}
               value={d.mtu6}
               aria-invalid={errors.mtu6 !== undefined}
               onChange={(e) => {
@@ -393,7 +398,7 @@ function DeviceDialogBody({
           </Field>
         )}
 
-        <Field id="dev-promisc" label="Promiscuous mode">
+        <Field id="dev-promisc" label={tr('Promiscuous mode')}>
           <Switch
             id="dev-promisc"
             checked={d.promisc}
@@ -403,12 +408,12 @@ function DeviceDialogBody({
           />
         </Field>
 
-        <Field id="dev-txq" label="TX queue length" error={errors.txqueuelen}>
+        <Field id="dev-txq" label={tr('TX queue length')} error={errors.txqueuelen}>
           <Input
             id="dev-txq"
             className="max-w-32 tabular"
             inputMode="numeric"
-            placeholder="Default"
+            placeholder={tr('Default')}
             value={d.txqueuelen}
             aria-invalid={errors.txqueuelen !== undefined}
             onChange={(e) => {
@@ -419,10 +424,10 @@ function DeviceDialogBody({
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          Cancel
+          {tr('Cancel')}
         </Button>
         <Button type="button" disabled={busy || invalid} onClick={onSave}>
-          {busy ? 'Saving…' : 'Save & apply'}
+          {busy ? tr('Saving…') : tr('Save & apply')}
         </Button>
       </DialogFooter>
     </>

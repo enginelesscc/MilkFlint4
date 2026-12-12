@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call, UnreachableError } from '@/lib/ubus';
 
@@ -500,7 +501,7 @@ export async function join(how: JoinWith, name?: string, platform?: string): Pro
   try {
     data = await res.json();
   } catch {
-    throw new BenchError(`the router answered ${String(res.status)}`);
+    throw new BenchError(tr('the router answered {0}', String(res.status)));
   }
   return ok(orError(joinedSchema).parse(data));
 }

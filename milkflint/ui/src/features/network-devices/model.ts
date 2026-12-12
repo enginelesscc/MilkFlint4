@@ -1,11 +1,22 @@
+import { tr } from '@/lib/i18n';
 import { ipToInt, isValidUnicastMac, normalizeMac, type NetworkDevice, type NetworkInterface } from '@/lib/api/network';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 
 export type NetDevTab = 'devices' | 'interfaces';
 
 export const NETDEV_TABS: readonly { id: NetDevTab; label: string }[] = [
-  { id: 'devices', label: 'Devices' },
-  { id: 'interfaces', label: 'Interfaces' },
+  {
+    id: 'devices',
+    get label(): string {
+      return tr('Devices');
+    },
+  },
+  {
+    id: 'interfaces',
+    get label(): string {
+      return tr('Interfaces');
+    },
+  },
 ];
 
 export type DeviceKind = 'device' | 'bridge' | '8021q' | '8021ad' | 'macvlan';
@@ -136,7 +147,7 @@ export function deviceKindLabel(kind: DeviceKind, devType?: string): string {
       return 'MACVLAN';
     case 'device':
     default:
-      return devType === 'dsa' ? 'Switch port' : 'Ethernet';
+      return devType === 'dsa' ? tr('Switch port') : 'Ethernet';
   }
 }
 
@@ -235,31 +246,31 @@ export function newDeviceDraft(): DeviceDraft {
 export function validateDevice(d: DeviceDraft, existingNames: ReadonlySet<string>): Partial<Record<keyof DeviceDraft, string>> {
   const e: Partial<Record<keyof DeviceDraft, string>> = {};
   const name = d.name.trim();
-  if (!DEV_NAME_RE.test(name)) e.name = 'Use 1–32 letters, numbers, dots, underscores, or hyphens.';
-  else if (d.isNew && existingNames.has(name)) e.name = 'A device with that name already exists.';
+  if (!DEV_NAME_RE.test(name)) e.name = tr('Use 1–32 letters, numbers, dots, underscores, or hyphens.');
+  else if (d.isNew && existingNames.has(name)) e.name = tr('A device with that name already exists.');
   if (d.uciType === '8021q' || d.uciType === '8021ad') {
-    if (d.ifname.trim() === '') e.ifname = 'Select or enter a base physical device (e.g. wan or eth1).';
+    if (d.ifname.trim() === '') e.ifname = tr('Select or enter a base physical device (e.g. wan or eth1).');
     if (!/^\d{1,4}$/.test(d.vid.trim()) || Number(d.vid.trim()) < 1 || Number(d.vid.trim()) > 4094) {
-      e.vid = 'Enter a VLAN ID from 1 to 4094.';
+      e.vid = tr('Enter a VLAN ID from 1 to 4094.');
     }
   } else if (d.uciType === 'macvlan' && d.ifname.trim() === '') {
-    e.ifname = 'Enter a base device (e.g. wan).';
+    e.ifname = tr('Enter a base device (e.g. wan).');
   }
   const mac = d.macaddr.trim();
   if (mac !== '' && !isValidUnicastMac(mac)) {
-    e.macaddr = 'Enter a valid unicast MAC like aa:bb:cc:dd:ee:ff, or leave blank for hardware default.';
+    e.macaddr = tr('Enter a valid unicast MAC like aa:bb:cc:dd:ee:ff, or leave blank for hardware default.');
   }
   const mtu = d.mtu.trim();
   if (mtu !== '' && (!/^\d+$/.test(mtu) || Number(mtu) < 576 || Number(mtu) > 9000)) {
-    e.mtu = 'Enter 576–9000, or leave blank for default.';
+    e.mtu = tr('Enter 576–9000, or leave blank for default.');
   }
   const mtu6 = d.mtu6.trim();
   if (mtu6 !== '' && (!/^\d+$/.test(mtu6) || Number(mtu6) < 1280 || Number(mtu6) > 9000)) {
-    e.mtu6 = 'Enter 1280–9000, or leave blank for default.';
+    e.mtu6 = tr('Enter 1280–9000, or leave blank for default.');
   }
   const txq = d.txqueuelen.trim();
   if (txq !== '' && (!/^\d+$/.test(txq) || Number(txq) < 1 || Number(txq) > 100000)) {
-    e.txqueuelen = 'Enter 1–100000, or leave blank for default.';
+    e.txqueuelen = tr('Enter 1–100000, or leave blank for default.');
   }
   return e;
 }
@@ -439,35 +450,35 @@ export function validateInterface(
 ): Partial<Record<keyof InterfaceDraft, string>> {
   const e: Partial<Record<keyof InterfaceDraft, string>> = {};
   const name = d.name.trim();
-  if (!IFACE_NAME_RE.test(name)) e.name = 'Use 1–15 letters, digits, or underscores (no spaces).';
-  else if (d.isNew && existingNames.has(name)) e.name = 'An interface with this name already exists.';
+  if (!IFACE_NAME_RE.test(name)) e.name = tr('Use 1–15 letters, digits, or underscores (no spaces).');
+  else if (d.isNew && existingNames.has(name)) e.name = tr('An interface with this name already exists.');
   if (d.proto === 'static') {
-    if (!isIp(d.ipaddr)) e.ipaddr = 'Enter a valid IPv4 address.';
-    if (d.netmask.trim() !== '' && !isIp(d.netmask)) e.netmask = 'Enter a valid netmask, e.g. 255.255.255.0.';
-    if (d.gateway.trim() !== '' && !isIp(d.gateway)) e.gateway = 'Enter a valid gateway IPv4 address.';
+    if (!isIp(d.ipaddr)) e.ipaddr = tr('Enter a valid IPv4 address.');
+    if (d.netmask.trim() !== '' && !isIp(d.netmask)) e.netmask = tr('Enter a valid netmask, e.g. 255.255.255.0.');
+    if (d.gateway.trim() !== '' && !isIp(d.gateway)) e.gateway = tr('Enter a valid gateway IPv4 address.');
     const servers = d.dns.split(/[\s,]+/).filter((s) => s !== '');
-    if (servers.length > 0 && !servers.every(isIp)) e.dns = 'Separate valid IPv4 addresses with commas or spaces.';
+    if (servers.length > 0 && !servers.every(isIp)) e.dns = tr('Separate valid IPv4 addresses with commas or spaces.');
   } else if (isGreProto(d.proto)) {
     if (isGre6Proto(d.proto)) {
-      if (!isIpv6(d.peeraddr)) e.peeraddr = 'Enter a valid remote IPv6 endpoint address.';
-      if (d.ip6addr.trim() !== '' && !isIpv6(d.ip6addr)) e.ip6addr = 'Enter a valid local IPv6 address, or leave blank.';
+      if (!isIpv6(d.peeraddr)) e.peeraddr = tr('Enter a valid remote IPv6 endpoint address.');
+      if (d.ip6addr.trim() !== '' && !isIpv6(d.ip6addr)) e.ip6addr = tr('Enter a valid local IPv6 address, or leave blank.');
     } else {
-      if (!isIp(d.peeraddr)) e.peeraddr = 'Enter a valid remote IPv4 endpoint address.';
-      if (d.ipaddr.trim() !== '' && !isIp(d.ipaddr)) e.ipaddr = 'Enter a valid local IPv4 address, or leave blank.';
+      if (!isIp(d.peeraddr)) e.peeraddr = tr('Enter a valid remote IPv4 endpoint address.');
+      if (d.ipaddr.trim() !== '' && !isIp(d.ipaddr)) e.ipaddr = tr('Enter a valid local IPv4 address, or leave blank.');
     }
     const ttl = d.ttl.trim();
     if (ttl !== '' && (!/^\d+$/.test(ttl) || Number(ttl) < 1 || Number(ttl) > 255)) {
-      e.ttl = 'Enter 1–255, or leave blank for default.';
+      e.ttl = tr('Enter 1–255, or leave blank for default.');
     }
-    if (!isGreKey(d.ikey)) e.ikey = 'Enter a 32-bit integer or 0x hex key.';
-    if (!isGreKey(d.okey)) e.okey = 'Enter a 32-bit integer or 0x hex key.';
+    if (!isGreKey(d.ikey)) e.ikey = tr('Enter a 32-bit integer or 0x hex key.');
+    if (!isGreKey(d.okey)) e.okey = tr('Enter a 32-bit integer or 0x hex key.');
   }
   const mac = d.macaddr.trim();
-  if (mac !== '' && !isValidUnicastMac(mac)) e.macaddr = 'Enter a valid unicast MAC or leave blank.';
+  if (mac !== '' && !isValidUnicastMac(mac)) e.macaddr = tr('Enter a valid unicast MAC or leave blank.');
   const mtu = d.mtu.trim();
-  if (mtu !== '' && (!/^\d+$/.test(mtu) || Number(mtu) < 576 || Number(mtu) > 9000)) e.mtu = 'Enter 576–9000.';
+  if (mtu !== '' && (!/^\d+$/.test(mtu) || Number(mtu) < 576 || Number(mtu) > 9000)) e.mtu = tr('Enter 576–9000.');
   const metric = d.metric.trim();
-  if (metric !== '' && (!/^\d+$/.test(metric) || Number(metric) > 65535)) e.metric = 'Enter 0–65535.';
+  if (metric !== '' && (!/^\d+$/.test(metric) || Number(metric) > 65535)) e.metric = tr('Enter 0–65535.');
   return e;
 }
 

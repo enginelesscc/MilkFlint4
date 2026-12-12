@@ -3,6 +3,7 @@
 // already on Home says so, and can be added again (another Guest Wi-Fi, a
 // CPU tile beside its graph); one with nothing to show on this router says
 // that instead. No live previews: each would poll the router.
+import { tr } from '@/lib/i18n';
 import { PlusIcon } from 'lucide-react';
 import { type ReactElement, useId } from 'react';
 import { Button } from '@/components/ui/button';
@@ -36,11 +37,11 @@ export function AddWidgetSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent onCloseAutoFocus={onCloseAutoFocus}>
         <div className="flex flex-col gap-1 border-b px-5 py-4 pr-12">
-          <SheetTitle>Add a widget</SheetTitle>
+          <SheetTitle>{tr('Add a widget')}</SheetTitle>
           <SheetDescription>
             {full
-              ? `Home holds ${String(MAX_WIDGETS)} widgets at most: remove one to add another.`
-              : 'It goes at the end of Home; drag it, or use its arrows, to move it.'}
+              ? tr('Home holds {0} widgets at most: remove one to add another.', String(MAX_WIDGETS))
+              : tr('It goes at the end of Home; drag it, or use its arrows, to move it.')}
           </SheetDescription>
         </div>
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-4">
@@ -50,7 +51,7 @@ export function AddWidgetSheet({
             return (
               <section key={group} aria-labelledby={`${heading}-${String(g)}`} className="flex flex-col gap-2">
                 <h3 id={`${heading}-${String(g)}`} className="text-sm font-semibold">
-                  {group}
+                  {group === 'Internet' || group === 'Router' || group === 'VPN' ? group : tr(group)}
                 </h3>
                 <ul className="flex flex-col divide-y rounded-lg border">
                   {ids.map((id) => {
@@ -64,26 +65,26 @@ export function AddWidgetSheet({
                           <span className="text-sm font-medium">{title}</span>
                           <span className="text-sm text-muted-foreground">{description}</span>
                           <span className="text-xs text-muted-foreground tabular">
-                            {sizes.length === 1 ? 'Size' : 'Sizes'} {sizes.map(sizeLabel).join(', ')}
-                            {on > 0 && ` · ${on === 1 ? 'on Home' : `${String(on)} on Home`}`}
+                            {sizes.length === 1 ? tr('Size') : tr('Sizes')} {sizes.map(sizeLabel).join(', ')}
+                            {on > 0 && ` · ${on === 1 ? tr('on Home') : tr('{0} on Home', String(on))}`}
                           </span>
                         </div>
                         <div className="flex min-h-8 shrink-0 items-center">
                           {nothing ? (
                             <span className="max-w-32 text-right text-xs text-muted-foreground">
-                              Nothing to show on this router
+                              {tr('Nothing to show on this router')}
                             </span>
                           ) : (
                             <Button
                               size="sm"
                               variant="outline"
-                              aria-label={on > 0 ? `Add another ${title}` : `Add ${title}`}
+                              aria-label={on > 0 ? tr('Add another {0}', title) : tr('Add {0}', title)}
                               disabled={full}
                               onClick={() => {
                                 onAdd(id);
                               }}
                             >
-                              <PlusIcon /> Add
+                              <PlusIcon /> {tr('Add')}
                             </Button>
                           )}
                         </div>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import type { Frequency, RegRule } from '@/lib/api/wireless';
 import { bands } from './channels';
 import { channelLimit, modesFor, type RadioForm, type RadioOptions, usable, widthAllowed } from './model';
@@ -59,15 +60,15 @@ export function radioChoices(
   const reported = options?.txpowers ?? [];
   const powers = [...new Set(reported)].filter((d) => limit === undefined || d <= limit).sort((a, b) => a - b);
   const errors: Choices['errors'] = {};
-  if (mode === undefined && !knownEht) errors.mode = 'Choose a mode supported on this band.';
+  if (mode === undefined && !knownEht) errors.mode = tr('Choose a mode supported on this band.');
   if (all.length > 0 && candidates(form.channel).length === 0)
-    errors.channel = 'No matching channel is available. Check the country and channel settings.';
+    errors.channel = tr('No matching channel is available. Check the country and channel settings.');
   else if ((mode !== undefined || knownEht) && form.modePrefix !== 'NOHT' && !modeWidths.includes(form.width))
-    errors.width = 'This width is unavailable. Choose a narrower width or another channel.';
+    errors.width = tr('This width is unavailable. Choose a narrower width or another channel.');
   if (
     form.txpower !== '' &&
     ((limit !== undefined && Number(form.txpower) > limit) || (reported.length > 0 && !powers.includes(Number(form.txpower))))
   )
-    errors.txpower = 'Choose a supported power level or Maximum allowed.';
+    errors.txpower = tr('Choose a supported power level or Maximum allowed.');
   return { dfs, channels, available, widthsOn, modeWidths, limitFor, limit, powers, errors };
 }

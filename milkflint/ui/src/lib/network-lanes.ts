@@ -1,5 +1,6 @@
 // What the CPU lanes (Performance Tuning, Smart Queue) put where, and how
 // their chips read: a download sub-queue's CPU, a receive ring's summary.
+import { tr } from '@/lib/i18n';
 import type { RingNow } from '@/hooks/use-network-live';
 import { formatNumber, formatPercent } from '@/lib/format';
 
@@ -35,6 +36,7 @@ export function queueCpu(xps: readonly number[] | undefined, ringCpu: number | u
 export function ringSummary(r: RingNow): { detail: string; idle: boolean } {
   const busy = r.irqRate !== undefined && r.irqRate >= RING_BUSY;
   const rates = `${perSecond(r.irqRate)} · ${load(r.load)}`;
-  if (r.share > 0) return { detail: `${formatPercent(r.share)} of flows · ${rates}`, idle: r.irqRate !== undefined && !busy };
-  return busy ? { detail: `not hashed · ${rates}`, idle: false } : { detail: 'no flows', idle: true };
+  if (r.share > 0)
+    return { detail: tr('{0} of flows · {1}', formatPercent(r.share), rates), idle: r.irqRate !== undefined && !busy };
+  return busy ? { detail: tr('not hashed · {0}', rates), idle: false } : { detail: tr('no flows'), idle: true };
 }

@@ -4,6 +4,7 @@
 // tab is in the URL (#/wifi-scan/radar), so links and the back button land
 // on it; the old #/radar-scan comes here too. Only the open tab is mounted,
 // so each polls the router only while it's shown.
+import { tr } from '@/lib/i18n';
 import { type ReactElement, useSyncExternalStore } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
@@ -14,8 +15,18 @@ import { NearbyNetworks } from './networks';
 type Tab = 'networks' | 'radar';
 
 const tabs: readonly { id: Tab; label: string }[] = [
-  { id: 'networks', label: 'Networks' },
-  { id: 'radar', label: 'Radar scan' },
+  {
+    id: 'networks',
+    get label(): string {
+      return tr('Networks');
+    },
+  },
+  {
+    id: 'radar',
+    get label(): string {
+      return tr('Radar scan');
+    },
+  },
 ];
 
 function currentTab(): Tab {
@@ -40,12 +51,12 @@ export function NearbyPage(): ReactElement {
   return (
     <>
       <PageHeader
-        title="Nearby networks"
-        description="Scan nearby networks, compare channel activity and check for radar on 5 GHz."
+        title={tr('Nearby networks')}
+        description={tr('Scan nearby networks, compare channel activity and check for radar on 5 GHz.')}
       />
       <div className="flex flex-col gap-4">
         <Tabs
-          label="Nearby networks"
+          label={tr('Nearby networks')}
           prefix="nearby"
           items={tabs}
           value={tab}

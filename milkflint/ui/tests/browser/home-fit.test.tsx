@@ -7,6 +7,7 @@
 // has to go (fit.ts) or be cut short with an ellipsis.
 import 'virtual:milkflint-themes.css';
 import '@/styles.css';
+import { setLanguage } from '@/lib/language';
 import { describe, expect, test, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
 import type * as Ubus from '@/lib/ubus';
@@ -197,4 +198,24 @@ test('the pretend router answers every widget on the busy router', async () => {
   expect(text).not.toMatch(/\\u[0-9a-f]{4}|&[a-z]+;/i);
   expect(answer('busy', 'nothing', 'here', {})).toBeUndefined();
   await cleanup();
+});
+
+// German labels can be much wider than their English counterparts.
+test.each(WIDTHS)('German dashboard fits at $name', async ({ width }) => {
+  setLanguage('de');
+  try {
+    const cells = await drawn('busy', width);
+    const text = cells.map((cell) => cell.textContent).join(' ');
+    expect(text).toContain('WLAN');
+    expect(text).not.toMatch(/\\{\\d+\\}|Wi-Fi|Guest Wi-Fi|Connected for|Router up for/);
+    const spills = cells.flatMap((cell) => {
+      const problem = spill(cell) ?? amiss(cell);
+      return problem === undefined ? [] : [problem];
+    });
+    expect(spills).toEqual([]);
+  } finally {
+    setLanguage('en');
+    localStorage.removeItem('milkflint.language');
+    await cleanup();
+  }
 });

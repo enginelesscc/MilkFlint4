@@ -3,6 +3,7 @@
 // probe's samples or history.
 // No imports from the app, so the tests (ui/tests) load it as it is.
 
+import { tr } from '@/lib/i18n';
 import { parseLocalKey, programCaches, programName } from '../dns/programs.ts';
 import { type DnsProvider, providers } from '../dns/providers.ts';
 
@@ -18,11 +19,11 @@ function hostOf(url: string): string | undefined {
  */
 export function providerName(key: string): string | undefined {
   // the probe's line for AdGuard Home on the router, in front of the servers
-  if (key === 'adguardhome') return 'AdGuard Home (this router)';
+  if (key === 'adguardhome') return tr('AdGuard Home (this router)');
   // a DNS program on the router set up outside MilkFlint (ctrld, ...): timed through it
   const local = parseLocalKey(key);
   if (local !== undefined)
-    return `${local.program === undefined ? `Port ${String(local.port)}` : programName(local.program)} (this router)`;
+    return tr('{0} (this router)', local.program === undefined ? `Port ${String(local.port)}` : programName(local.program));
   const all: readonly DnsProvider[] = Object.values(providers);
   for (const p of all) {
     for (const [i, s] of p.servers.entries()) {
@@ -46,13 +47,16 @@ export function dnsNotes(keys: readonly string[]): string[] {
   if (keys.length > 1)
     notes.push(
       encrypted
-        ? 'Each DNS server is asked over plain DNS at its address, the same server your encrypted lookups reach; the score uses the first.'
-        : 'The score uses the first.',
+        ? tr(
+            'Each DNS server is asked over plain DNS at its address, the same server your encrypted lookups reach; the score uses the first.',
+          )
+        : tr('The score uses the first.'),
     );
   const caching = new Set(
     local.flatMap((l) => (l?.program !== undefined && programCaches(l.program) ? [programName(l.program)] : [])),
   );
-  for (const name of caching) notes.push(`${name} answers repeat lookups from its own cache, so its times are mostly near zero.`);
+  for (const name of caching)
+    notes.push(tr('{0} answers repeat lookups from its own cache, so its times are mostly near zero.', name));
   return notes;
 }
 
@@ -91,7 +95,7 @@ export function dnsLines<P>(
   if (points.some((p) => servers(p) === undefined && single(p) !== null && single(p) !== undefined)) {
     lines.push({
       key: '',
-      label: 'DNS (earlier)',
+      label: tr('DNS (earlier)'),
       current: false,
       values: points.map((p) => (servers(p) === undefined ? (single(p) ?? undefined) : undefined)),
     });

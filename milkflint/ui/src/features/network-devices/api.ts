@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { getDevices, getInterfaces, type NetworkDevice, type NetworkInterface } from '@/lib/api/network';
 import { getConfig, type Section } from '@/lib/api/uci';
@@ -24,5 +25,5 @@ const actionReply = z.object({ ok: z.boolean(), error: z.string().optional() }).
 
 export async function runInterfaceAction(name: string, op: NetIfaceOp): Promise<void> {
   const r = await call('milkflint.netiface', 'action', { name, op }, actionReply);
-  if (!r.ok) throw new Error(r.error ?? `Interface ${name} action "${op}" failed.`);
+  if (!r.ok) throw new Error(r.error ?? tr('Interface {0} action "{1}" failed.', name, op));
 }

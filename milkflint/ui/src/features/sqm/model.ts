@@ -1,6 +1,7 @@
 // The Smart Queue page's settings, read from sqm's queue for the internet
 // port, and the UCI changes a save makes. Only what changed is written: a
 // setting left as it was keeps what the router has, set in LuCI or not.
+import { tr } from '@/lib/i18n';
 import { bool, type Change, type Section, sectionChanges, str } from '@/lib/api/uci';
 import { isVpnShaper } from '../vpn-client/sections';
 import { isGuestShaper } from '../wifi-guest/guest';
@@ -31,9 +32,31 @@ export interface LinkPresetDef {
   ptm?: boolean;
 }
 export const linkPresets = {
-  none: { label: 'No compensation', linklayer: 'none', overhead: '0' },
-  ethernet: { label: 'Fibre / Ethernet', linklayer: 'ethernet', overhead: '44', pppoe: '52', mpu: '84' },
-  docsis: { label: 'Cable (DOCSIS)', linklayer: 'ethernet', overhead: '18', pppoe: '26', mpu: '64' },
+  none: {
+    get label(): string {
+      return tr('No compensation');
+    },
+    linklayer: 'none',
+    overhead: '0',
+  },
+  ethernet: {
+    get label(): string {
+      return tr('Fibre / Ethernet');
+    },
+    linklayer: 'ethernet',
+    overhead: '44',
+    pppoe: '52',
+    mpu: '84',
+  },
+  docsis: {
+    get label(): string {
+      return tr('Cable (DOCSIS)');
+    },
+    linklayer: 'ethernet',
+    overhead: '18',
+    pppoe: '26',
+    mpu: '64',
+  },
   vdsl: { label: 'VDSL2 (PTM)', linklayer: 'ethernet', overhead: '34', mpu: '68', ptm: true },
   adsl: { label: 'ADSL (ATM)', linklayer: 'atm', overhead: '44' },
 } satisfies Record<string, LinkPresetDef>;
@@ -80,7 +103,12 @@ export interface LinkMatch {
 // opts.
 export const latencyTargets = {
   standard: { label: 'Standard (100 ms)', rtt: undefined },
-  low: { label: 'Low (50 ms)', rtt: '50ms' },
+  low: {
+    get label(): string {
+      return tr('Low (50 ms)');
+    },
+    rtt: '50ms',
+  },
 } as const;
 export type LatencyTarget = keyof typeof latencyTargets;
 // rtt, and CAKE's named rtt presets
@@ -313,9 +341,9 @@ export function validate(f: SqmForm, data: SqmData): SqmErrors {
     // and the automatic choices go with the speed.
     if (!f.enabled && f.section !== undefined && kbit(f[key]) === kbit(data.form[key])) continue;
     const v = Number(f[key]);
-    if (!Number.isFinite(v) || v <= 0) e[key] = 'Enter your connection speed in Mbit/s, for example 450.';
-    else if (kbit(f[key]) < 1) e[key] = 'Enter a speed of at least 0.001 Mbit/s.';
-    else if (v > 10_000) e[key] = 'Enter a speed of 10 Gbit/s or less.';
+    if (!Number.isFinite(v) || v <= 0) e[key] = tr('Enter your connection speed in Mbit/s, for example 450.');
+    else if (kbit(f[key]) < 1) e[key] = tr('Enter a speed of at least 0.001 Mbit/s.');
+    else if (v > 10_000) e[key] = tr('Enter a speed of 10 Gbit/s or less.');
   }
   // the kernel refuses a multi-queue CAKE that estimates the line's speed,
   // and the download then goes unshaped
@@ -324,8 +352,9 @@ export function validate(f: SqmForm, data: SqmData): SqmErrors {
     usesMultiQueue(kbit(f.downloadMbit), f.multiQueue, data.pppoe !== undefined) &&
     words(data.iqdiscOpts).includes('autorate-ingress')
   ) {
-    e.multiQueue =
-      'Automatic rate estimation requires a single download queue. Turn off multi-queue or disable autorate-ingress in Advanced.';
+    e.multiQueue = tr(
+      'Automatic rate estimation requires a single download queue. Turn off multi-queue or disable autorate-ingress in Advanced.',
+    );
   }
   return e;
 }

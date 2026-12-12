@@ -4,6 +4,7 @@
 // and a save it didn't pick up leaves the old CAKE running, so the page
 // compares, per direction: a CAKE where there should be one and none where
 // there shouldn't, its kind (one CAKE or multi-queue) and its speed.
+import { tr } from '@/lib/i18n';
 import type { CakeQdisc } from '@/lib/api/stats';
 import { bool, type Section, str } from '@/lib/api/uci';
 import { formatBitrate } from '@/lib/format';
@@ -19,7 +20,7 @@ function rootCake(qdiscs: readonly CakeQdisc[], device: string): CakeQdisc | und
   return qdiscs.find((q) => q.dev === device && (q.kind === 'cake_mq' || q.parent === undefined));
 }
 
-const kindName = (kind: CakeQdisc['kind']): string => (kind === 'cake_mq' ? 'multi-queue CAKE' : 'one CAKE');
+const kindName = (kind: CakeQdisc['kind']): string => (kind === 'cake_mq' ? tr('multi-queue CAKE') : tr('one CAKE'));
 
 /**
  * What's not as saved, as sentences; none when it all is. A queue without
@@ -57,19 +58,29 @@ export function shapingProblems(queue: Section | undefined, qdiscs: readonly Cak
     const want = on && Number.isFinite(d.kbit) && d.kbit > 0;
     const cake = rootCake(qdiscs, d.dev);
     if (want && cake === undefined) {
-      problems.push(`${d.name} aren’t shaped: there’s no CAKE on ${d.dev}.`);
+      problems.push(tr('{0} aren’t shaped: there’s no CAKE on {1}.', d.name, d.dev));
     } else if (!want && cake !== undefined) {
       problems.push(
-        `CAKE still shapes ${d.name.toLowerCase()} on ${d.dev}, though ${on ? 'their speed is 0' : 'Smart Queue is off'}.`,
+        tr(
+          'CAKE still shapes {0} on {1}, though {2}.',
+          d.name.toLowerCase(),
+          d.dev,
+          on ? tr('their speed is 0') : tr('Smart Queue is off'),
+        ),
       );
     } else if (cake !== undefined) {
       if (d.kind !== undefined && cake.kind !== d.kind)
-        problems.push(`${d.name} run ${kindName(cake.kind)}, not ${kindName(d.kind)} as saved.`);
+        problems.push(tr('{0} run {1}, not {2} as saved.', d.name, kindName(cake.kind), kindName(d.kind)));
       const bandwidth = cake.options?.bandwidth;
       const bits = typeof bandwidth === 'number' ? bandwidth * 8 : 0;
       if (!d.autorate && Math.round(bits / 1000) !== d.kbit) {
         problems.push(
-          `${d.name} are shaped at ${bits === 0 ? 'no limit' : formatBitrate(bits)}, not the ${formatBitrate(d.kbit * 1000)} saved.`,
+          tr(
+            '{0} are shaped at {1}, not the {2} saved.',
+            d.name,
+            bits === 0 ? tr('no limit') : formatBitrate(bits),
+            formatBitrate(d.kbit * 1000),
+          ),
         );
       }
     }

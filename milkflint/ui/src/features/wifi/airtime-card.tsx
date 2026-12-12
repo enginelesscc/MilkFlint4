@@ -1,6 +1,7 @@
 // Airtime fairness on each band now: who is using the air, what the policy
 // makes of each device's link and the share it gives it, and the last minute.
 // Its switches are above it, on the Wi-Fi driver page's Airtime fairness card.
+import { tr } from '@/lib/i18n';
 import { useWed } from '../tuning/use-wed';
 import { WedNotice } from '../tuning/wed-notice';
 import {
@@ -101,8 +102,13 @@ function mbit(rate: number): string {
 type Segment = AirtimeSegment<AirtimeDevice>;
 
 function segmentTitle(s: Segment): string {
-  if (s.kind !== 'device') return `${s.label}: ${percent(s.share)} of the last second`;
-  return `${s.label}: ${percent(s.share)} of the last second (${airtimeLabel(s.device.class, s.device.paced).toLowerCase()})`;
+  if (s.kind !== 'device') return tr('{0}: {1} of the last second', s.label, percent(s.share));
+  return tr(
+    '{0}: {1} of the last second ({2})',
+    s.label,
+    percent(s.share),
+    airtimeLabel(s.device.class, s.device.paced).toLowerCase(),
+  );
 }
 
 /** The whole bar in words, for a screen reader: devices that used the air, then the rest */
@@ -114,7 +120,7 @@ function barLabel(band: string, segments: readonly Segment[]): string {
         ? `${s.label} ${percent(s.share)}, ${airtimeLabel(s.device.class, s.device.paced).toLowerCase()}`
         : `${s.label.toLowerCase()} ${percent(s.share)}`,
     );
-  return `The air on ${band} in the last second: ${parts.join('; ')}.`;
+  return tr('The air on {0} in the last second: {1}.', band, parts.join('; '));
 }
 
 /**
@@ -228,7 +234,7 @@ function ClassBadge({ cls, paced, applied }: { cls: AirtimeClass; paced: boolean
       <Badge
         variant="outline"
         className="border-dashed font-normal text-muted-foreground"
-        title="This estimate shows how the policy would affect this device. The policy is off on this band."
+        title={tr('This estimate shows how the policy would affect this device. The policy is off on this band.')}
       >
         {label}
       </Badge>
@@ -306,8 +312,8 @@ function DeviceRow({
   const SignalBars = d.signal === null ? undefined : signalIcons[airtimeSignalLevel(d.signal)];
   const link = [
     ...(describeRate(d.tx_phy ?? undefined)?.split(' · ') ?? []),
-    d.rx_rate > 0 ? `it sends at ${mbit(d.rx_rate)}` : undefined,
-    d.connected === null ? undefined : `connected ${formatDuration(d.connected)}`,
+    d.rx_rate > 0 ? tr('it sends at {0}', mbit(d.rx_rate)) : undefined,
+    d.connected === null ? undefined : tr('connected {0}', formatDuration(d.connected)),
   ].filter((part) => part !== undefined);
   return (
     <li
@@ -338,19 +344,19 @@ function DeviceRow({
             {d.asleep > 0.5 && (
               <span
                 className="flex items-center gap-1 text-xs text-muted-foreground"
-                title="In power save for most of the last second"
+                title={tr('In power save for most of the last second')}
               >
                 <MoonIcon className="size-3" aria-hidden />
-                asleep
+                {tr('asleep')}
               </span>
             )}
             {held !== undefined && d.held > 0.5 && (
               <span
                 className="flex items-center gap-1 text-xs text-muted-foreground"
-                title="Its traffic waited for most of the last second, so that devices with a good link could use the air"
+                title={tr('Its traffic waited for most of the last second, so that devices with a good link could use the air')}
               >
                 <HourglassIcon className="size-3" aria-hidden />
-                held back
+                {tr('held back')}
               </span>
             )}
           </div>
@@ -358,11 +364,16 @@ function DeviceRow({
             className="text-xs text-muted-foreground tabular"
             title={
               d.rate > 0
-                ? `The router sends to it at ${mbit(d.rate)} and ${formatPercent(d.delivery)} of what it sends gets a frame through, which is worth ${mbit(d.useful)}.`
+                ? tr(
+                    'The router sends to it at {0} and {1} of what it sends gets a frame through, which is worth {2}.',
+                    mbit(d.rate),
+                    formatPercent(d.delivery),
+                    mbit(d.useful),
+                  )
                 : undefined
             }
           >
-            {d.rate > 0 ? `${mbit(d.rate)} · ${mbit(d.useful)} useful` : 'Rate not known yet'}
+            {d.rate > 0 ? tr('{0} · {1} useful', mbit(d.rate), mbit(d.useful)) : tr('Rate not known yet')}
           </p>
           {(signal !== undefined || link.length > 0) && (
             // each part stays whole and keeps its dot behind it, so a line that wraps never starts with one
@@ -393,12 +404,12 @@ function DeviceRow({
       <div className="order-3 col-span-2 flex flex-col gap-1 @min-[36rem]:order-none @min-[36rem]:col-span-1">
         <div
           role="meter"
-          aria-label={`Share of the air for ${d.name ?? d.mac}`}
+          aria-label={tr('Share of the air for {0}', d.name ?? d.mac)}
           aria-valuemin={0}
           aria-valuemax={AIRTIME_FULL_WEIGHT}
           aria-valuenow={d.weight}
           aria-valuetext={words}
-          title={`Airtime weight ${String(d.weight)} of ${String(AIRTIME_FULL_WEIGHT)}`}
+          title={tr('Airtime weight {0} of {1}', String(d.weight), String(AIRTIME_FULL_WEIGHT))}
           className={cn('h-1.5 overflow-hidden rounded-full', applied ? track[d.class] : 'bg-muted')}
         >
           <div
@@ -413,7 +424,7 @@ function DeviceRow({
       </div>
       <div className="order-2 flex flex-col items-end @min-[36rem]:order-none">
         <span className="text-sm font-semibold tabular">{percent(airtimeShare(d))}</span>
-        <span className="text-xs leading-tight text-muted-foreground">of the air</span>
+        <span className="text-xs leading-tight text-muted-foreground">{tr('of the air')}</span>
       </div>
     </li>
   );
@@ -471,19 +482,24 @@ function LastMinute({ band, history, now }: { band: string; history: AirtimeRadi
   if (idle)
     return (
       <div className="flex flex-col gap-1.5">
-        <h5 className={heading}>The last minute</h5>
-        <p className="text-sm text-muted-foreground">No traffic on this band in the last minute.</p>
+        <h5 className={heading}>{tr('The last minute')}</h5>
+        <p className="text-sm text-muted-foreground">{tr('No traffic on this band in the last minute.')}</p>
       </div>
     );
   return (
     <div className="flex flex-col gap-1.5">
-      <h5 className={heading}>The last minute</h5>
+      <h5 className={heading}>{tr('The last minute')}</h5>
       <div className="flex gap-1.5">
         <StripMarks side="left" />
         <div className="relative min-w-0 flex-1">
           <div
             role="img"
-            aria-label={`The air on ${band} in each of the last ${String(SECONDS)} seconds, on a scale of all of it: this band’s devices by class, then other networks and noise. The most this band’s devices took in one second: ${percent(peak)}.`}
+            aria-label={tr(
+              'The air on {0} in each of the last {1} seconds, on a scale of all of it: this band’s devices by class, then other networks and noise. The most this band’s devices took in one second: {2}.',
+              band,
+              String(SECONDS),
+              percent(peak),
+            )}
             className="relative flex h-28 gap-px overflow-hidden rounded-md bg-muted/60"
             onPointerLeave={() => {
               setPointed(undefined);
@@ -531,7 +547,7 @@ function LastMinute({ band, history, now }: { band: string; history: AirtimeRadi
               style={{ left: `${String(along)}%`, transform: `translateX(-${String(along)}%)` }}
             >
               <p className="font-medium">{airtimeAgo(airtimeColumnAgo(column.t, now, newest))}</p>
-              {gap && <p className="text-muted-foreground">Not measured</p>}
+              {gap && <p className="text-muted-foreground">{tr('Not measured')}</p>}
               <ul className="mt-1 flex flex-col gap-0.5 empty:hidden">
                 {parts.map((part) => (
                   <li key={part.key} className="flex items-center gap-1.5">
@@ -547,7 +563,7 @@ function LastMinute({ band, history, now }: { band: string; history: AirtimeRadi
                       className="ml-auto pl-4 tabular"
                       title={
                         part.share === null
-                          ? 'The channel wasn’t measured that second: it’s only measured while this page is open.'
+                          ? tr('The channel wasn’t measured that second: it’s only measured while this page is open.')
                           : undefined
                       }
                     >
@@ -563,8 +579,8 @@ function LastMinute({ band, history, now }: { band: string; history: AirtimeRadi
       </div>
       {/* in line with the strip: past each side's marks and the gap to them */}
       <div className="flex justify-between px-[2.375rem] text-xs text-muted-foreground">
-        <span>A minute ago</span>
-        <span>Now</span>
+        <span>{tr('A minute ago')}</span>
+        <span>{tr('Now')}</span>
       </div>
     </div>
   );
@@ -608,26 +624,30 @@ function RadioPanel({ radio, now }: { radio: AirtimeRadio; now: number }): React
         </div>
         {state === 'watching' && (
           <p className="text-xs text-muted-foreground">
-            The policy is off on this band, so the router’s own airtime fairness applies: an equal share for every busy device,
-            however slow its link. Each device’s class is what the policy would make of its link.
+            {tr(
+              'The policy is off on this band, so the router’s own airtime fairness applies: an equal share for every busy device, however slow its link. Each device’s class is what the policy would make of its link.',
+            )}
           </p>
         )}
         {state === 'unsupported' && (
           <p className="text-xs text-muted-foreground">
-            The policy is on for this band, but this radio’s driver doesn’t share the air by weight, so there is nothing for it to
-            set. Each device’s class is what the policy makes of its link.
+            {tr(
+              'The policy is on for this band, but this radio’s driver doesn’t share the air by weight, so there is nothing for it to set. Each device’s class is what the policy makes of its link.',
+            )}
           </p>
         )}
       </div>
 
-      {radio.devices.length === 0 && <p className="text-sm text-muted-foreground">No devices connected on this band.</p>}
+      {radio.devices.length === 0 && <p className="text-sm text-muted-foreground">{tr('No devices connected on this band.')}</p>}
 
       {(radio.devices.length > 0 || radio.busy !== null) && (
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
-            <h5 className={heading}>The air right now</h5>
+            <h5 className={heading}>{tr('The air right now')}</h5>
             <span className="text-xs text-muted-foreground tabular">
-              {radio.busy === null ? `${percent(Math.min(1, ours))} used by this band’s devices` : `${percent(1 - free)} in use`}
+              {radio.busy === null
+                ? tr('{0} used by this band’s devices', percent(Math.min(1, ours)))
+                : tr('{0} in use', percent(1 - free))}
             </span>
           </div>
           <AirBar band={band} segments={segments} active={active} onActive={setActive} />
@@ -637,7 +657,7 @@ function RadioPanel({ radio, now }: { radio: AirtimeRadio; now: number }): React
 
       {radio.devices.length > 0 && (
         <div className="flex flex-col gap-1">
-          <h5 className={heading}>Devices, most airtime first</h5>
+          <h5 className={heading}>{tr('Devices, most airtime first')}</h5>
           <ul className="flex flex-col divide-y">
             {listed.map((d) => (
               <DeviceRow
@@ -662,7 +682,7 @@ function RadioPanel({ radio, now }: { radio: AirtimeRadio; now: number }): React
                 setAll((a) => !a);
               }}
             >
-              {all ? 'Show fewer' : `Show all ${String(sorted.length)}`}
+              {all ? tr('Show fewer') : tr('Show all {0}', String(sorted.length))}
             </Button>
           )}
         </div>
@@ -688,20 +708,20 @@ export function AirtimeLive(): ReactElement {
   return (
     <div className="@container flex flex-col gap-4">
       {wed.on && (
-        <WedNotice title="Hardware offloading (WED) passes most of this by">
-          The Wi-Fi chip sends the connections WED forwards its own way: a device’s share, queue limit, tries and pacing reach
-          only what still goes through the router’s software. With WED on the policy also can’t tell delivered frames from failed
-          ones, so it judges a link by its rate alone.
+        <WedNotice title={tr('Hardware offloading (WED) passes most of this by')}>
+          {tr(
+            'The Wi-Fi chip sends the connections WED forwards its own way: a device’s share, queue limit, tries and pacing reach only what still goes through the router’s software. With WED on the policy also can’t tell delivered frames from failed ones, so it judges a link by its rate alone.',
+          )}
         </WedNotice>
       )}
       {data === undefined ? (
-        <p className="text-sm text-muted-foreground">Reading the air…</p>
+        <p className="text-sm text-muted-foreground">{tr('Reading the air…')}</p>
       ) : !data.running ? (
         <p className="text-sm text-muted-foreground">
-          Nothing to show yet: the measuring has only just started, or the airtime service isn’t running.
+          {tr('Nothing to show yet: the measuring has only just started, or the airtime service isn’t running.')}
         </p>
       ) : radios.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No band is on air.</p>
+        <p className="text-sm text-muted-foreground">{tr('No band is on air.')}</p>
       ) : (
         <div className="flex flex-col divide-y">
           {radios.map((r) => (

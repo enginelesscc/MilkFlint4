@@ -6,6 +6,7 @@
 // includes, helpers) are never touched. fw4's own defaults are mirrored
 // here: a zone's policies fall back to the global ones, which fall back to
 // drop; rules and port forwards are TCP and UDP unless they say otherwise.
+import { tr } from '@/lib/i18n';
 import { devctlPart } from '../device-control/names';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { INTERCEPT_SECTIONS } from '../dns/intercept';
@@ -374,7 +375,16 @@ export function lanZone(cfg: FirewallConfig): Zone | undefined {
   return cfg.zones.find((z) => z.name === 'lan') ?? cfg.zones.find((z) => z.networks.includes('lan'));
 }
 
-const zoneTitles: Record<string, string> = { wan: 'Internet', lan: 'Home network', [SERVER]: 'Remote access', [CLIENT]: 'VPN' };
+const zoneTitles: Record<string, string> = {
+  wan: 'Internet',
+  get lan(): string {
+    return tr('Home network');
+  },
+  get [SERVER](): string {
+    return tr('Remote access');
+  },
+  [CLIENT]: 'VPN',
+};
 
 /** "Internet", "Home network", a guest network's label ("Guests", "Smart home"), or the zone's own name. */
 export function zoneTitle(name: string, cfg: FirewallConfig): string {
@@ -383,13 +393,13 @@ export function zoneTitle(name: string, cfg: FirewallConfig): string {
 
 /** The zone as part of a sentence: "the internet", "your home network". */
 export function zonePhrase(name: string | undefined, end: 'src' | 'dest', cfg: FirewallConfig): string {
-  if (name === undefined) return 'the router';
-  if (name === '*') return end === 'src' ? 'anywhere' : 'any network';
-  if (name === 'wan') return 'the internet';
-  if (name === 'lan') return 'your home network';
+  if (name === undefined) return tr('the router');
+  if (name === '*') return end === 'src' ? 'anywhere' : tr('any network');
+  if (name === 'wan') return tr('the internet');
+  if (name === 'lan') return tr('your home network');
   if (isGuestNetwork(name)) return zoneTitle(name, cfg);
-  if (name === SERVER) return 'devices on remote access';
-  if (name === CLIENT) return 'the VPN';
+  if (name === SERVER) return tr('devices on remote access');
+  if (name === CLIENT) return tr('the VPN');
   return `zone “${name}”`;
 }
 
@@ -397,17 +407,37 @@ export function zonePhrase(name: string | undefined, end: 'src' | 'dest', cfg: F
 
 /** OpenWrt's own rules, what each is for. */
 export const builtInRules: Record<string, string> = {
-  'Allow-DHCP-Renew': 'Lets your internet provider give the router its IPv4 address (DHCP).',
-  'Allow-Ping': 'Answers pings from the internet (IPv4). MilkFlint turns it off, so the router stays quiet.',
-  'Allow-IGMP': 'Lets the router join multicast streams on the internet side, which some providers use for TV.',
-  'Allow-DHCPv6': 'Lets your provider give the router its IPv6 address and your network’s IPv6 prefix (DHCPv6).',
-  'Allow-MLD': 'IPv6 multicast listening on the internet side (MLD), from the provider’s link only.',
-  'Allow-ICMPv6-Input':
-    'The control messages IPv6 needs to work (neighbour discovery, “packet too big”, errors), rate-limited. Pings only with echo-request listed: MilkFlint takes it out.',
-  'Allow-ICMPv6-Forward':
-    'The same IPv6 control messages on to your devices, rate-limited. Pings only with echo-request listed: MilkFlint takes it out.',
-  'Allow-IPSec-ESP': 'Lets IPsec VPN traffic from the internet reach a VPN server on your home network.',
-  'Allow-ISAKMP': 'Lets IPsec VPNs from the internet set up their connection to your home network (UDP 500).',
+  get 'Allow-DHCP-Renew'(): string {
+    return tr('Lets your internet provider give the router its IPv4 address (DHCP).');
+  },
+  get 'Allow-Ping'(): string {
+    return tr('Answers pings from the internet (IPv4). MilkFlint turns it off, so the router stays quiet.');
+  },
+  get 'Allow-IGMP'(): string {
+    return tr('Lets the router join multicast streams on the internet side, which some providers use for TV.');
+  },
+  get 'Allow-DHCPv6'(): string {
+    return tr('Lets your provider give the router its IPv6 address and your network’s IPv6 prefix (DHCPv6).');
+  },
+  get 'Allow-MLD'(): string {
+    return tr('IPv6 multicast listening on the internet side (MLD), from the provider’s link only.');
+  },
+  get 'Allow-ICMPv6-Input'(): string {
+    return tr(
+      'The control messages IPv6 needs to work (neighbour discovery, “packet too big”, errors), rate-limited. Pings only with echo-request listed: MilkFlint takes it out.',
+    );
+  },
+  get 'Allow-ICMPv6-Forward'(): string {
+    return tr(
+      'The same IPv6 control messages on to your devices, rate-limited. Pings only with echo-request listed: MilkFlint takes it out.',
+    );
+  },
+  get 'Allow-IPSec-ESP'(): string {
+    return tr('Lets IPsec VPN traffic from the internet reach a VPN server on your home network.');
+  },
+  get 'Allow-ISAKMP'(): string {
+    return tr('Lets IPsec VPNs from the internet set up their connection to your home network (UDP 500).');
+  },
 };
 
 export function isBuiltIn(r: Rule): boolean {
@@ -418,13 +448,13 @@ export function isBuiltIn(r: Rule): boolean {
 export const managedBy: Record<string, { page: FeatureId; title: string }> = {
   // every guest network's zone, forwarding and rules
   ...Object.fromEntries(
-    GUEST_IDS.flatMap(guestFirewallSections).map((section) => [section, { page: 'wifi-guest', title: 'Guest Wi-Fi' }]),
+    GUEST_IDS.flatMap(guestFirewallSections).map((section) => [section, { page: 'wifi-guest', title: tr('Guest Wi-Fi') }]),
   ),
   // the DNS page's intercept, one per zone
   ...Object.fromEntries(INTERCEPT_SECTIONS.map((section) => [section, { page: 'dns', title: 'DNS' }])),
   // the VPN pages' zones, open port, forwardings, marks and kill switch
-  ...Object.fromEntries(SERVER_FIREWALL.map((section) => [section, { page: 'remote-access', title: 'Remote access' }])),
-  ...Object.fromEntries(CLIENT_FIREWALL.map((section) => [section, { page: 'vpn-client', title: 'Send through a VPN' }])),
+  ...Object.fromEntries(SERVER_FIREWALL.map((section) => [section, { page: 'remote-access', title: tr('Remote access') }])),
+  ...Object.fromEntries(CLIENT_FIREWALL.map((section) => [section, { page: 'vpn-client', title: tr('Send through a VPN') }])),
 };
 
 /**
@@ -434,7 +464,8 @@ export const managedBy: Record<string, { page: FeatureId; title: string }> = {
  */
 export function managerOf(section: string): { page: FeatureId; title: string } | undefined {
   return (
-    managedBy[section] ?? (devctlPart(section) === undefined ? undefined : { page: 'device-control', title: 'Device control' })
+    managedBy[section] ??
+    (devctlPart(section) === undefined ? undefined : { page: 'device-control', title: tr('Device control') })
   );
 }
 
@@ -447,19 +478,19 @@ export interface Names {
 export function ruleVerb(target: string): { verb: string; tone: 'allow' | 'block' | 'other' } {
   switch (target) {
     case 'ACCEPT':
-      return { verb: 'Allow', tone: 'allow' };
+      return { verb: tr('Allow'), tone: 'allow' };
     case 'REJECT':
-      return { verb: 'Block', tone: 'block' };
+      return { verb: tr('Block'), tone: 'block' };
     case 'DROP':
-      return { verb: 'Silently block', tone: 'block' };
+      return { verb: tr('Silently block'), tone: 'block' };
     case 'NOTRACK':
-      return { verb: 'Don’t track', tone: 'other' };
+      return { verb: tr('Don’t track'), tone: 'other' };
     case 'MARK':
-      return { verb: 'Mark', tone: 'other' };
+      return { verb: tr('Mark'), tone: 'other' };
     case 'DSCP':
-      return { verb: 'Set DSCP on', tone: 'other' };
+      return { verb: tr('Set DSCP on'), tone: 'other' };
     case 'HELPER':
-      return { verb: 'Use a helper on', tone: 'other' };
+      return { verb: tr('Use a helper on'), tone: 'other' };
     default:
       return { verb: target, tone: 'other' };
   }
@@ -477,16 +508,16 @@ const protoNames: Record<string, string> = {
 };
 
 export function protoText(proto: readonly string[]): string {
-  if (proto.includes('all')) return 'all traffic';
-  return proto.map((p) => protoNames[p] ?? p.toUpperCase()).join(' and ');
+  if (proto.includes('all')) return tr('all traffic');
+  return proto.map((p) => protoNames[p] ?? p.toUpperCase()).join(' ' + tr('and') + ' ');
 }
 
 /** "port 80", "ports 80, 443 and 8000–8010" */
 export function portsText(ports: readonly string[]): string {
   const shown = ports.map((p) => p.replace(/[-:]/, '–'));
   const plural = shown.length > 1 || shown.some((p) => p.includes('–'));
-  const joined = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1) ?? ''}` : (shown[0] ?? '');
-  return `${plural ? 'ports' : 'port'} ${joined}`;
+  const joined = shown.length > 1 ? tr('{0} and {1}', shown.slice(0, -1).join(', '), shown.at(-1) ?? '') : (shown[0] ?? '');
+  return `${plural ? tr('ports') : tr('port')} ${joined}`;
 }
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
@@ -506,9 +537,9 @@ export function scheduleText(s: Schedule | undefined): string | undefined {
   const days = s.weekdays.map((d) => (d.startsWith('!') ? undefined : normalizeDay(d))).filter((d) => d !== undefined);
   const dayText =
     days.length === 0 || days.length === 7
-      ? 'every day'
+      ? tr('every day')
       : days.join(' ') === 'Mon Tue Wed Thu Fri'
-        ? 'Mon–Fri'
+        ? tr('Mon–Fri')
         : days.join(' ') === 'Sat Sun'
           ? 'weekends'
           : days.join(', ');
@@ -516,10 +547,10 @@ export function scheduleText(s: Schedule | undefined): string | undefined {
     s.start !== undefined && s.stop !== undefined
       ? `${hhmm(s.start)}–${hhmm(s.stop)}`
       : s.start !== undefined
-        ? `from ${hhmm(s.start)}`
+        ? tr('from {0}', hhmm(s.start))
         : s.stop !== undefined
-          ? `until ${hhmm(s.stop)}`
-          : 'all day';
+          ? tr('until {0}', hhmm(s.stop))
+          : tr('all day');
   return `${time}, ${dayText}`;
 }
 
@@ -628,15 +659,15 @@ export function synRateText(value: string | undefined): string {
 /** The rule in a few words for the zones table: "200/s per address", or what's set if it's in other units. */
 export function synRateLabel(value: string | undefined): string {
   const n = synRatePerSecond(value ?? String(SYN_RATE_FW4));
-  return n !== undefined && Number.isInteger(n) ? `${String(n)}/s per address` : `${value ?? ''} per address`;
+  return n !== undefined && Number.isInteger(n) ? tr('{0}/s per address', String(n)) : tr('{0} per address', value ?? '');
 }
 
 /** Why the field's text isn't a rate the page can set; '' (fw4's own) is one. */
 export function synRateError(text: string): string | undefined {
   if (text === '') return undefined;
-  if (!/^\d+$/.test(text)) return 'A whole number of new connections a second.';
+  if (!/^\d+$/.test(text)) return tr('A whole number of new connections a second.');
   const n = Number(text);
-  return n < 1 || n > SYN_RATE_MAX ? `From 1 to ${String(SYN_RATE_MAX)} a second.` : undefined;
+  return n < 1 || n > SYN_RATE_MAX ? tr('From 1 to {0} a second.', String(SYN_RATE_MAX)) : undefined;
 }
 
 /** The options for the field's text: N a second and 2N at once, or both unset (fw4's own). */
@@ -688,7 +719,7 @@ export function isMac(v: string): boolean {
 /** A port or range (8000-8010, as fw4 also takes 8000:8010); undefined when fine. */
 export function portError(value: string): string | undefined {
   const m = /^(\d{1,5})(?:[-:](\d{1,5}))?$/.exec(value);
-  const message = 'A port (1–65535) or a range like 8000-8010.';
+  const message = tr('A port (1–65535) or a range like 8000-8010.');
   if (m === null) return message;
   const a = Number(m[1]);
   const b = m[2] === undefined ? a : Number(m[2]);
@@ -746,8 +777,9 @@ export function logPrefixError(log: string, name: string): string | undefined {
       : v;
   if (prefix.includes('$'))
     return prefix === v
-      ? 'No “$”: nftables can’t log with one.'
-      : 'The name has a “$”, which nftables can’t log with: type a prefix instead.';
-  if (/\p{Cc}/u.test(prefix) || bytes(prefix) > 127) return 'Up to 127 characters (accents and symbols count as two or more).';
+      ? tr('No “$”: nftables can’t log with one.')
+      : tr('The name has a “$”, which nftables can’t log with: type a prefix instead.');
+  if (/\p{Cc}/u.test(prefix) || bytes(prefix) > 127)
+    return tr('Up to 127 characters (accents and symbols count as two or more).');
   return undefined;
 }

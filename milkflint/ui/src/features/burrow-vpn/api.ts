@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
 
@@ -136,7 +137,7 @@ export function burrowError(res: { ok?: boolean | undefined; error?: unknown }):
   if (typeof res.error === 'object' && res.error !== null && 'message' in res.error && typeof res.error.message === 'string') {
     return res.error.message;
   }
-  return 'Burrow rejected the request.';
+  return tr('Burrow rejected the request.');
 }
 
 async function execBurrow(method: string, params: Record<string, unknown> = {}): Promise<void> {

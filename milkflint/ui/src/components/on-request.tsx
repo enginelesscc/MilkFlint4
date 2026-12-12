@@ -3,6 +3,7 @@
 // hint moves behind a "?" beside the title or label it belongs to: pressed,
 // it opens below; never on hover. Live state, errors and warnings are not
 // explanations: they go in a component's `status`, which always shows.
+import { tr } from '@/lib/i18n';
 import type { ReactElement, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -23,7 +24,7 @@ export function AskButton({
   return (
     <button
       type="button"
-      aria-label={`About ${about}`}
+      aria-label={tr('About {0}', about)}
       aria-expanded={open}
       aria-controls={controls}
       onClick={onToggle}

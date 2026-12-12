@@ -4,6 +4,12 @@ import type { Feature } from '../types';
 
 export const feature = {
   ...logs,
+  get title(): string {
+    return logs.title;
+  },
+  get description(): string {
+    return logs.description;
+  },
   id: 'tuning',
   inMenu: false,
 } satisfies Feature;

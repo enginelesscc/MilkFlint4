@@ -4,6 +4,7 @@
 // it leaves those channels for 30 minutes. What it has heard and done, from
 // hostapd's radar events (the router's radar-log service keeps them on its
 // storage), and the radar channels' state now.
+import { locale, tr, trNodes } from '@/lib/i18n';
 import { CheckCircle2Icon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -65,7 +66,7 @@ function blockOfEvent(ev: RadarEvent): { block: number[]; width: number } | unde
 
 function where(ev: RadarEvent): string {
   const b = blockOfEvent(ev);
-  if (b === undefined) return 'the channel';
+  if (b === undefined) return tr('the channel');
   return `${describeChannels(b.block)}${b.width > 20 ? ` (${String(b.width)} MHz)` : ''}`;
 }
 
@@ -76,7 +77,7 @@ function where(ev: RadarEvent): string {
  */
 function offLimits(ev: RadarEvent, dfs: ReadonlySet<number>): string {
   const hit = (blockOfEvent(ev)?.block ?? []).filter((c) => dfs.has(c));
-  return hit.length > 0 ? describeChannels(hit) : 'its radar channels';
+  return hit.length > 0 ? describeChannels(hit) : tr('its radar channels');
 }
 
 interface Row {
@@ -104,21 +105,25 @@ function rowsOf(events: readonly RadarEvent[], dfs: ReadonlySet<number>): Row[] 
         rows.push({
           ms: ev.ms,
           kind: 'info',
-          text: `Radar check started on ${where(ev)}${f.cac_time === undefined ? '' : `, ${f.cac_time.replace(/s$/, ' s')}`}`,
+          text: tr(
+            'Radar check started on {0}{1}',
+            where(ev),
+            f.cac_time === undefined ? '' : `, ${f.cac_time.replace(/s$/, ' s')}`,
+          ),
         });
         break;
       case 'CAC-COMPLETED':
-        if (f.success === '1') rows.push({ ms: ev.ms, kind: 'ok', text: `No radar heard: ${where(ev)} in use` });
+        if (f.success === '1') rows.push({ ms: ev.ms, kind: 'ok', text: tr('No radar heard: {0} in use', where(ev)) });
         else if (f.radar_detected === '1')
-          rows.push({ ms: ev.ms, kind: 'radar', text: `Radar heard during the check of ${where(ev)}` });
-        else rows.push({ ms: ev.ms, kind: 'stopped', text: `The radar check of ${where(ev)} didn’t finish` });
+          rows.push({ ms: ev.ms, kind: 'radar', text: tr('Radar heard during the check of {0}', where(ev)) });
+        else rows.push({ ms: ev.ms, kind: 'stopped', text: tr('The radar check of {0} didn’t finish', where(ev)) });
         break;
       case 'LEFT':
         if (f.state !== 'ENABLED' && prev === 'CAC-START')
           rows.push({
             ms: ev.ms,
             kind: 'stopped',
-            text: 'The radar check stopped before it finished: the settings were reloaded, or the network stopped',
+            text: tr('The radar check stopped before it finished: the settings were reloaded, or the network stopped'),
           });
         break;
       case 'RADAR-DETECTED':
@@ -127,43 +132,64 @@ function rowsOf(events: readonly RadarEvent[], dfs: ReadonlySet<number>): Row[] 
           kind: 'radar',
           text:
             f.scan === '1'
-              ? `Radar heard during a radar scan of ${where(ev)}, ${f.after ?? '?'} s in: ${offLimits(ev, dfs)} off limits for 30 minutes`
-              : `Radar heard while on ${where(ev)}: ${offLimits(ev, dfs)} off limits for 30 minutes`,
+              ? tr(
+                  'Radar heard during a radar scan of {0}, {1} s in: {2} off limits for 30 minutes',
+                  where(ev),
+                  f.after ?? '?',
+                  offLimits(ev, dfs),
+                )
+              : tr('Radar heard while on {0}: {1} off limits for 30 minutes', where(ev), offLimits(ev, dfs)),
         });
         break;
       case 'SCAN-START':
         rows.push({
           ms: ev.ms,
           kind: 'info',
-          text: `Radar scan of ${where(ev)} started, ${f.seconds ?? '?'} s (5 GHz off meanwhile)`,
+          text: tr('Radar scan of {0} started, {1} s (5 GHz off meanwhile)', where(ev), f.seconds ?? '?'),
         });
         break;
       case 'SCAN-END':
         if (f.reason === 'watchdog')
-          rows.push({ ms: ev.ms, kind: 'stopped', text: 'The radar scan stopped unexpectedly; its watchdog brought 5 GHz back' });
+          rows.push({
+            ms: ev.ms,
+            kind: 'stopped',
+            text: tr('The radar scan stopped unexpectedly; its watchdog brought 5 GHz back'),
+          });
         else if (f.result === 'clear')
-          rows.push({ ms: ev.ms, kind: 'ok', text: `Radar scan of ${where(ev)}: no radar heard in ${f.listened ?? '?'} s` });
+          rows.push({
+            ms: ev.ms,
+            kind: 'ok',
+            text: tr('Radar scan of {0}: no radar heard in {1} s', where(ev), f.listened ?? '?'),
+          });
         else if (f.result === 'stopped')
-          rows.push({ ms: ev.ms, kind: 'stopped', text: `Radar scan of ${where(ev)} stopped after ${f.listened ?? '?'} s` });
+          rows.push({
+            ms: ev.ms,
+            kind: 'stopped',
+            text: tr('Radar scan of {0} stopped after {1} s', where(ev), f.listened ?? '?'),
+          });
         break;
       case 'NEW-CHANNEL':
-        rows.push({ ms: ev.ms, kind: 'info', text: `Moved the network to channel ${f.chan ?? '?'}` });
+        rows.push({ ms: ev.ms, kind: 'info', text: tr('Moved the network to channel {0}', f.chan ?? '?') });
         break;
       case 'NOP-FINISHED': {
         const chans = blockOfEvent(ev)?.block ?? [];
         if (nop !== undefined && ev.ms - nop.ms < 5000) {
           nop.channels.push(...chans);
           nop.ms = ev.ms;
-          nop.row.text = `${describeChannels(nop.channels)} usable again, 30 minutes after radar`;
+          nop.row.text = tr('{0} usable again, 30 minutes after radar', describeChannels(nop.channels));
         } else {
-          const row: Row = { ms: ev.ms, kind: 'ok', text: `${describeChannels(chans)} usable again, 30 minutes after radar` };
+          const row: Row = {
+            ms: ev.ms,
+            kind: 'ok',
+            text: tr('{0} usable again, 30 minutes after radar', describeChannels(chans)),
+          };
           rows.push(row);
           nop = { row, channels: [...chans], ms: ev.ms };
         }
         break;
       }
       case 'PRE-CAC-EXPIRED':
-        rows.push({ ms: ev.ms, kind: 'info', text: `The earlier radar check of ${where(ev)} expired` });
+        rows.push({ ms: ev.ms, kind: 'info', text: tr('The earlier radar check of {0} expired', where(ev)) });
         break;
       default:
         rows.push({ ms: ev.ms, kind: 'info', text: ev.event });
@@ -174,7 +200,7 @@ function rowsOf(events: readonly RadarEvent[], dfs: ReadonlySet<number>): Row[] 
 }
 
 function time(ms: number): string {
-  return new Date(ms).toLocaleString(undefined, {
+  return new Date(ms).toLocaleString(locale, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -210,30 +236,41 @@ function Status({ radar }: { radar: Radar }): ReactElement {
   return (
     <div className="flex flex-col gap-3">
       {blocked.length > 0 && (
-        <Note tone="warning" icon={<TriangleAlertIcon />} title={`Radar heard${heard === undefined ? '' : ` ${time(heard.ms)}`}`}>
-          {capitalize(describeChannels(blocked.map((c) => c.channel)))} {blocked.length === 1 ? 'is' : 'are'} off limits for about{' '}
-          {String(Math.max(1, Math.ceil(left / 60)))} more minutes.
+        <Note
+          tone="warning"
+          icon={<TriangleAlertIcon />}
+          title={tr('Radar heard{0}', heard === undefined ? '' : ` ${time(heard.ms)}`)}
+        >
+          {trNodes(
+            '{0} {1} off limits for about {2} more minutes.',
+            capitalize(describeChannels(blocked.map((c) => c.channel))),
+            blocked.length === 1 ? tr('is') : tr('are'),
+            String(Math.max(1, Math.ceil(left / 60))),
+          )}
         </Note>
       )}
       {checking !== undefined && (
-        <Note tone="info" icon={<LoaderCircleIcon className="motion-safe:animate-spin" />} title="Listening for radar">
-          Checking {where(checking)}: about {String(Math.max(1, Math.ceil((checking.ms + cacS * 1000 - now) / 1000)))} s left. The
-          5 GHz network is off until it&apos;s done.
+        <Note tone="info" icon={<LoaderCircleIcon className="motion-safe:animate-spin" />} title={tr('Listening for radar')}>
+          {trNodes(
+            "Checking {0}: about {1} s left. The 5 GHz network is off until it's done.",
+            where(checking),
+            String(Math.max(1, Math.ceil((checking.ms + cacS * 1000 - now) / 1000))),
+          )}
         </Note>
       )}
       {blocked.length === 0 && checking === undefined && (
         <Note
           tone="success"
           icon={<CheckCircle2Icon />}
-          title={heard === undefined ? 'No radar heard' : `Last radar heard ${time(heard.ms)}`}
+          title={heard === undefined ? tr('No radar heard') : tr('Last radar heard {0}', time(heard.ms))}
         >
           {heard === undefined
             ? first === undefined
               ? radar.logging === false
-                ? 'Nothing logged: the radar log is off.'
-                : 'Nothing logged yet: the router keeps its radar events from now on.'
-              : `Since ${time(first.ms)}, when the log starts.`
-            : `While on ${where(heard)}. Its radar channels were off limits for 30 minutes and are usable again.`}
+                ? tr('Nothing logged: the radar log is off.')
+                : tr('Nothing logged yet: the router keeps its radar events from now on.')
+              : tr('Since {0}, when the log starts.', time(first.ms))
+            : tr('While on {0}. Its radar channels were off limits for 30 minutes and are usable again.', where(heard))}
         </Note>
       )}
     </div>
@@ -243,9 +280,9 @@ function Status({ radar }: { radar: Radar }): ReactElement {
 /** The radar channels by state now. */
 function Channels({ radar }: { radar: Radar }): ReactElement | null {
   const groups = [
-    { state: 'available', label: 'Checked, usable at once' },
-    { state: 'usable', label: 'Need a radar check first' },
-    { state: 'unavailable', label: 'Off limits after radar' },
+    { state: 'available', label: tr('Checked, usable at once') },
+    { state: 'usable', label: tr('Need a radar check first') },
+    { state: 'unavailable', label: tr('Off limits after radar') },
   ]
     .map((g) => ({ ...g, channels: radar.channels.filter((c) => c.state === g.state).map((c) => c.channel) }))
     .filter((g) => g.channels.length > 0);
@@ -275,14 +312,16 @@ function Log({ radar }: { radar: Radar }): ReactElement {
   const off =
     radar.logging === false ? (
       <p className="text-sm text-muted-foreground">
-        The radar log is off, so new radar checks and radar aren&apos;t kept. Turn it on on the{' '}
-        <a href="#/logs/radar" className="font-medium text-foreground underline underline-offset-2">
-          Logs
-        </a>{' '}
-        page.
+        {trNodes(
+          "The radar log is off, so new radar checks and radar aren't kept. Turn it on on the {0} page.",
+          <a href="#/logs/radar" className="font-medium text-foreground underline underline-offset-2">
+            {tr('Logs')}
+          </a>,
+        )}
       </p>
     ) : undefined;
-  if (rows.length === 0) return off ?? <p className="text-sm text-muted-foreground">No radar checks or radar logged yet.</p>;
+  if (rows.length === 0)
+    return off ?? <p className="text-sm text-muted-foreground">{tr('No radar checks or radar logged yet.')}</p>;
   const shown = all ? rows : rows.slice(0, SHOWN);
   return (
     <div className="flex flex-col gap-2">
@@ -305,7 +344,7 @@ function Log({ radar }: { radar: Radar }): ReactElement {
             setAll((a) => !a);
           }}
         >
-          {all ? 'Show fewer' : `Show all ${String(rows.length)}`}
+          {all ? tr('Show fewer') : tr('Show all {0}', String(rows.length))}
         </Button>
       )}
     </div>
@@ -319,14 +358,16 @@ export function RadarCard({ id, className }: { id?: string; className?: string }
   return (
     <Card id={id} className={cn('scroll-mt-20', className)}>
       <CardHeading
-        title="Radar detection"
-        description="On some 5 GHz channels, the router must check for radar before transmitting. If it detects radar, it switches channels and avoids the affected frequencies for at least 30 minutes."
+        title={tr('Radar detection')}
+        description={tr(
+          'On some 5 GHz channels, the router must check for radar before transmitting. If it detects radar, it switches channels and avoids the affected frequencies for at least 30 minutes.',
+        )}
       />
       <CardContent className="flex flex-col gap-4">
         {bands.map((b) =>
           b.radar === undefined ? (
             <p key={b.radio} className="text-sm text-muted-foreground">
-              Unknown: this firmware doesn’t report it.
+              {tr('Unknown: this firmware doesn’t report it.')}
             </p>
           ) : (
             <div key={b.radio} className="flex flex-col gap-4">

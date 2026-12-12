@@ -17,6 +17,7 @@
 // travel in one flow, one queue in Smart Queue's upload CAKE, where the ACK
 // filter can't thin them. Loads from two members (one down, one up) keep
 // the directions apart.
+import { tr } from '@/lib/i18n';
 import type { Clock } from './clock';
 import type { RunRecord } from './member';
 
@@ -64,7 +65,7 @@ export const STALL_MS = 5000;
 /** A stream given up for moving nothing; its error names how long. */
 class Stalled extends Error {
   constructor(what: string, ms: number) {
-    super(`${what}: nothing moved for ${String(ms / 1000)} s; a new stream opened`);
+    super(tr('{0}: nothing moved for {1} s; a new stream opened', what, String(ms / 1000)));
   }
 }
 
@@ -197,7 +198,7 @@ export async function download(
       const res = await fetch(url, { signal: chunk.signal, cache: 'no-store', credentials: 'omit' });
       if (!res.ok || res.body === null) {
         const t = clock.router();
-        if (t !== undefined) record(['err', Math.round(t), `download: the server answered ${String(res.status)}`]);
+        if (t !== undefined) record(['err', Math.round(t), tr('download: the server answered {0}', String(res.status))]);
         await pause(1000, signal);
         continue;
       }
@@ -263,7 +264,7 @@ function uploadOnce(url: string, meter: Meter, signal: AbortSignal, stallMs: num
     };
     xhr.onerror = () => {
       done();
-      reject(new Error('the upload failed'));
+      reject(new Error(tr('the upload failed')));
     };
     xhr.onabort = () => {
       done();
@@ -291,7 +292,7 @@ export async function upload(
       if (aborted(signal)) return;
       if (status < 200 || status >= 300) {
         const t = clock.router();
-        if (t !== undefined) record(['err', Math.round(t), `upload: the server answered ${String(status)}`]);
+        if (t !== undefined) record(['err', Math.round(t), tr('upload: the server answered {0}', String(status))]);
         await pause(1000, signal);
         continue;
       }

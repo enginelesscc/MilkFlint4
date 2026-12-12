@@ -5,6 +5,7 @@
 // waiting to start. The driver's knobs (airtime, wake times,
 // spatial reuse…) are on the Wi-Fi driver page under Advanced, which each
 // band's card links to.
+import { tr } from '@/lib/i18n';
 import { WifiIcon, WifiOffIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useMemo, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -52,16 +53,16 @@ function WifiOffNotice({ forms, onTurnOn }: { forms: readonly RadioForm[]; onTur
   return (
     <Alert variant="info">
       <WifiOffIcon />
-      <AlertTitle>{turningOn ? 'Wi-Fi turns on when you save' : 'Wi-Fi is off'}</AlertTitle>
+      <AlertTitle>{turningOn ? tr('Wi-Fi turns on when you save') : tr('Wi-Fi is off')}</AlertTitle>
       <AlertDescription className="gap-3">
         {turningOn ? (
-          <p>Check the network name and password for each band before saving.</p>
+          <p>{tr('Check the network name and password for each band before saving.')}</p>
         ) : (
           <>
-            <p>All Wi-Fi networks are off. Turn on Wi-Fi, set a network name and password for each band, then save.</p>
+            <p>{tr('All Wi-Fi networks are off. Turn on Wi-Fi, set a network name and password for each band, then save.')}</p>
             <Button size="sm" onClick={onTurnOn}>
               <WifiIcon />
-              Turn on Wi-Fi
+              {tr('Turn on Wi-Fi')}
             </Button>
           </>
         )}
@@ -133,15 +134,19 @@ export function WifiPage(): ReactElement {
       ? undefined
       : allOff
         ? {
-            title: 'Turn off Wi-Fi?',
-            description:
+            title: tr('Turn off Wi-Fi?'),
+            description: tr(
               'Saving turns off Wi-Fi on every band and disconnects all wireless devices. Use an Ethernet cable to reconnect.',
-            action: 'Turn off Wi-Fi',
+            ),
+            action: tr('Turn off Wi-Fi'),
           }
         : {
-            title: `Turn off ${turningOff.join(' and ')}?`,
-            description: `Devices using ${turningOff.join(' and ')} will disconnect. To reconnect, use another active band or Ethernet.`,
-            action: `Turn off ${turningOff.join(' and ')}`,
+            title: tr('Turn off {0}?', turningOff.join(' ' + tr('and') + ' ')),
+            description: tr(
+              'Devices using {0} will disconnect. To reconnect, use another active band or Ethernet.',
+              turningOff.join(' ' + tr('and') + ' '),
+            ),
+            action: tr('Turn off {0}', turningOff.join(' ' + tr('and') + ' ')),
           };
 
   const save = (): void => {
@@ -183,7 +188,10 @@ export function WifiPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Networks & radios" description="Set the network name, security and radio options for each band." />
+      <PageHeader
+        title={tr('Networks & radios')}
+        description={tr('Set the network name, security and radio options for each band.')}
+      />
       <div className="flex flex-col gap-4">
         {data !== undefined && data.forms.length > 0 && data.forms.every((f) => !f.enabled) && !data.mlo.enabled && (
           <WifiOffNotice

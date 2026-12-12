@@ -12,6 +12,7 @@
  * set to its value), or something else set outside this page, which the page
  * shows and leaves alone.
  */
+import { tr } from '@/lib/i18n';
 export type HoldBack = 'short' | 'openwrt' | 'custom';
 
 /** The radio's options, one per kind of traffic: best effort, background, video, voice */
@@ -43,9 +44,15 @@ export function holdBackValues(choice: HoldBack): Record<string, string | undefi
 }
 
 export const HOLD_BACK_LABELS: Record<HoldBack, string> = {
-  short: 'Shortest (8 ms)',
-  openwrt: 'OpenWrt’s default (2 seconds)',
-  custom: 'Custom (set elsewhere)',
+  get short(): string {
+    return tr('Shortest (8 ms)');
+  },
+  get openwrt(): string {
+    return tr('OpenWrt’s default (2 seconds)');
+  },
+  get custom(): string {
+    return tr('Custom (set elsewhere)');
+  },
 };
 
 /** The choices offered: the two, and what's set now if it is neither */
@@ -61,14 +68,14 @@ export const HOLD_BACK_WHAT =
 export function holdBackChoiceHint(choice: HoldBack): string {
   switch (choice) {
     case 'short':
-      return 'A short interval can reduce delays on busy networks.';
+      return tr('A short interval can reduce delays on busy networks.');
     case 'openwrt':
-      return 'A longer interval may delay transmissions when the router is busy.';
+      return tr('A longer interval may delay transmissions when the router is busy.');
     case 'custom':
-      return 'This radio uses a custom interval. It will stay unchanged unless you select another option.';
+      return tr('This radio uses a custom interval. It will stay unchanged unless you select another option.');
   }
 }
 
 export function holdBackHint(choice: HoldBack): string {
-  return `${HOLD_BACK_WHAT} ${holdBackChoiceHint(choice)} Changing it restarts this band’s network.`;
+  return tr('{0} {1} Changing it restarts this band’s network.', tr(HOLD_BACK_WHAT), holdBackChoiceHint(choice));
 }

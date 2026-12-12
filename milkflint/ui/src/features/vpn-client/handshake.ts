@@ -3,6 +3,7 @@
 // stopped answering (or never did).
 
 /** Seconds without a handshake before the peer counts as not answering. */
+import { tr } from '@/lib/i18n';
 export const HANDSHAKE_STALE_SECONDS = 180;
 
 type PeerHandshake = { latest_handshake: number } | undefined;
@@ -45,11 +46,11 @@ export function deadTunnelEffect(enabled: boolean, killSwitch: boolean, stale: b
 export function deadTunnelCopy(killSwitch: boolean): { headline: string; text: string } {
   return killSwitch
     ? {
-        headline: 'VPN server isn’t answering',
-        text: 'With the kill switch on, its devices have no internet or DNS until the server answers again.',
+        headline: tr('VPN server isn’t answering'),
+        text: tr('With the kill switch on, its devices have no internet or DNS until the server answers again.'),
       }
     : {
-        headline: 'VPN server isn’t answering',
-        text: 'With the kill switch off, its devices go out directly until the server answers again.',
+        headline: tr('VPN server isn’t answering'),
+        text: tr('With the kill switch off, its devices go out directly until the server answers again.'),
       };
 }

@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { CrownIcon, WifiOffIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -74,54 +75,58 @@ function BenchAnswer({
   const name = shown ? schedule?.name : undefined;
   const runText = !on ? (
     run?.state === 'done' || run?.state === 'collecting' ? (
-      `${name ?? 'The last run'}: its report is ${shown ? 'below' : 'under Past runs'}.`
+      tr('{0}: its report is {1}.', name ?? tr('The last run'), shown ? 'below' : tr('under Past runs'))
     ) : isCoordinator ? (
-      'Pick a plan below and press Start. Nothing runs until then.'
+      tr('Pick a plan below and press Start. Nothing runs until then.')
     ) : (
-      'Nothing runs until the coordinator presses Start.'
+      tr('Nothing runs until the coordinator presses Start.')
     )
   ) : phase !== undefined ? (
     <>
-      {name ?? 'The run'}: <Arrowed text={phase.label ?? phaseStyle[phase.kind].name} /> now. Any device can stop it.
+      {name ?? tr('The run')}: <Arrowed text={phase.label ?? phaseStyle[phase.kind].name} /> {tr('now. Any device can stop it.')}
     </>
   ) : (
-    `${name ?? 'The run'}. Any device can stop it.`
+    tr('{0}. Any device can stop it.', name ?? tr('The run'))
   );
   return (
     <Card className="gap-0 py-0">
       <div className="grid divide-y md:grid-cols-3 md:divide-x md:divide-y-0">
-        <Cell title="Devices" status={<Badge variant={devices.tone}>{devices.text}</Badge>}>
+        <Cell title={tr('Devices')} status={<Badge variant={devices.tone}>{devices.text}</Badge>}>
           {members.length === 0
             ? isCoordinator
-              ? 'Add your other devices with the QR code or the code.'
-              : 'No devices yet.'
-            : `${namesText(members.map((m) => m.name))} ${members.length === 1 ? 'has' : 'have'} joined.`}
+              ? tr('Add your other devices with the QR code or the code.')
+              : tr('No devices yet.')
+            : tr('{0} {1} joined.', namesText(members.map((m) => m.name)), members.length === 1 ? tr('has') : tr('have'))}
         </Cell>
-        <Cell title="Run" status={<Badge variant={status.tone}>{status.text}</Badge>}>
+        <Cell title={tr('Run')} status={<Badge variant={status.tone}>{status.text}</Badge>}>
           {runText}
         </Cell>
         <Cell
-          title="Coordinator"
+          title={tr('Coordinator')}
           status={
             coordinatorName === undefined ? (
-              <Badge variant="warning">Nobody</Badge>
+              <Badge variant="warning">{tr('Nobody')}</Badge>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-sm font-medium">
                 <CrownIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-                {isCoordinator ? `You (${coordinatorName})` : coordinatorName}
+                {isCoordinator ? tr('You ({0})', coordinatorName) : coordinatorName}
               </span>
             )
           }
           action={
             !isCoordinator && admin !== undefined ? (
               <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => void admin.onTakeOver()}>
-                <CrownIcon /> Coordinate from here
+                <CrownIcon /> {tr('Coordinate from here')}
               </Button>
             ) : undefined
           }
         >
-          {coordinatorName === undefined ? 'Nobody picks the plan or starts runs right now.' : 'Picks the plan and starts runs.'}{' '}
-          Any device can stop a run.
+          {trNodes(
+            '{0} Any device can stop a run.',
+            coordinatorName === undefined
+              ? tr('Nobody picks the plan or starts runs right now.')
+              : tr('Picks the plan and starts runs.'),
+          )}
         </Cell>
       </div>
     </Card>
@@ -181,9 +186,12 @@ export function BenchView({
       {state.pollError !== undefined && (
         <Alert variant="warning">
           <WifiOffIcon />
-          <AlertTitle>Can&apos;t reach the router</AlertTitle>
+          <AlertTitle>{tr("Can't reach the router")}</AlertTitle>
           <AlertDescription>
-            {state.pollError}. Trying again every second; a run this device is in stops its part after a few seconds.
+            {trNodes(
+              '{0}. Trying again every second; a run this device is in stops its part after a few seconds.',
+              state.pollError,
+            )}
           </AlertDescription>
         </Alert>
       )}
@@ -194,14 +202,14 @@ export function BenchView({
       <div className={inviting ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]' : 'flex flex-col gap-4'}>
         <Card className="gap-0 overflow-hidden pb-0">
           <CardHeading
-            title={`Devices · ${String(members.length)}`}
-            description="Devices in this test and their connection types"
+            title={tr('Devices · {0}', String(members.length))}
+            description={tr('Devices in this test and their connection types')}
           />
           <div className="mt-4">
             {members.length === 0 ? (
               <p className="border-t px-5 py-4 text-sm text-muted-foreground">
-                No devices yet
-                {inviting ? ': scan the QR code with another device, or type the code on the router’s sign-in page.' : '.'}
+                {tr('No devices yet')}
+                {inviting ? tr(': scan the QR code with another device, or type the code on the router’s sign-in page.') : '.'}
               </p>
             ) : (
               <MemberList entries={entries} />

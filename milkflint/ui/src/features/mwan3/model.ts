@@ -1,13 +1,39 @@
+import { tr } from '@/lib/i18n';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 
 export type Mwan3Tab = 'overview' | 'interfaces' | 'members' | 'policies' | 'rules';
 
 export const MWAN3_TABS: readonly { id: Mwan3Tab; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'interfaces', label: 'WAN interfaces' },
-  { id: 'members', label: 'Members' },
-  { id: 'policies', label: 'Policies' },
-  { id: 'rules', label: 'Traffic rules' },
+  {
+    id: 'overview',
+    get label(): string {
+      return tr('Overview');
+    },
+  },
+  {
+    id: 'interfaces',
+    get label(): string {
+      return tr('WAN interfaces');
+    },
+  },
+  {
+    id: 'members',
+    get label(): string {
+      return tr('Members');
+    },
+  },
+  {
+    id: 'policies',
+    get label(): string {
+      return tr('Policies');
+    },
+  },
+  {
+    id: 'rules',
+    get label(): string {
+      return tr('Traffic rules');
+    },
+  },
 ];
 
 export interface Mwan3Interface {
@@ -216,19 +242,19 @@ export function validateMwan3Interface(
 ): Partial<Record<keyof Mwan3InterfaceDraft, string>> {
   const e: Partial<Record<keyof Mwan3InterfaceDraft, string>> = {};
   const name = d.name.trim();
-  if (!SECTION_NAME_RE.test(name)) e.name = 'Use 1–15 letters, digits, or underscores.';
-  else if (d.isNew && existingNames.has(name)) e.name = 'An entry with this interface name already exists.';
+  if (!SECTION_NAME_RE.test(name)) e.name = tr('Use 1–15 letters, digits, or underscores.');
+  else if (d.isNew && existingNames.has(name)) e.name = tr('An entry with this interface name already exists.');
   const ips = splitTrackIps(d.trackIpsText);
-  if (d.enabled && ips.length === 0) e.trackIpsText = 'Enter at least one tracking host IP.';
-  if (!isPositiveInt(d.reliability, 1, 100)) e.reliability = 'Enter 1–100.';
+  if (d.enabled && ips.length === 0) e.trackIpsText = tr('Enter at least one tracking host IP.');
+  if (!isPositiveInt(d.reliability, 1, 100)) e.reliability = tr('Enter 1–100.');
   else if (ips.length > 0 && Number(d.reliability) > ips.length) {
-    e.reliability = `Cannot exceed ${String(ips.length)} tracking IP(s).`;
+    e.reliability = tr('Cannot exceed {0} tracking IP(s).', String(ips.length));
   }
-  if (!isPositiveInt(d.count, 1, 10)) e.count = 'Enter 1–10.';
-  if (!isPositiveInt(d.timeout, 1, 60)) e.timeout = 'Enter 1–60 seconds.';
-  if (!isPositiveInt(d.interval, 1, 3600)) e.interval = 'Enter 1–3600 seconds.';
-  if (!isPositiveInt(d.down, 1, 100)) e.down = 'Enter 1–100.';
-  if (!isPositiveInt(d.up, 1, 100)) e.up = 'Enter 1–100.';
+  if (!isPositiveInt(d.count, 1, 10)) e.count = tr('Enter 1–10.');
+  if (!isPositiveInt(d.timeout, 1, 60)) e.timeout = tr('Enter 1–60 seconds.');
+  if (!isPositiveInt(d.interval, 1, 3600)) e.interval = tr('Enter 1–3600 seconds.');
+  if (!isPositiveInt(d.down, 1, 100)) e.down = tr('Enter 1–100.');
+  if (!isPositiveInt(d.up, 1, 100)) e.up = tr('Enter 1–100.');
   return e;
 }
 
@@ -270,11 +296,11 @@ export function validateMwan3Member(
 ): Partial<Record<keyof Mwan3MemberDraft, string>> {
   const e: Partial<Record<keyof Mwan3MemberDraft, string>> = {};
   const name = d.name.trim();
-  if (!SECTION_NAME_RE.test(name)) e.name = 'Use 1–15 letters, digits, or underscores.';
-  else if (d.isNew && existingNames.has(name)) e.name = 'A member with this name already exists.';
-  if (d.iface.trim() === '') e.iface = 'Select a tracked WAN interface.';
-  if (!isPositiveInt(d.metric, 1, 1000)) e.metric = 'Enter 1–1000.';
-  if (!isPositiveInt(d.weight, 1, 1000)) e.weight = 'Enter 1–1000.';
+  if (!SECTION_NAME_RE.test(name)) e.name = tr('Use 1–15 letters, digits, or underscores.');
+  else if (d.isNew && existingNames.has(name)) e.name = tr('A member with this name already exists.');
+  if (d.iface.trim() === '') e.iface = tr('Select a tracked WAN interface.');
+  if (!isPositiveInt(d.metric, 1, 1000)) e.metric = tr('Enter 1–1000.');
+  if (!isPositiveInt(d.weight, 1, 1000)) e.weight = tr('Enter 1–1000.');
   return e;
 }
 
@@ -304,9 +330,9 @@ export function validateMwan3Policy(
 ): Partial<Record<keyof Mwan3PolicyDraft, string>> {
   const e: Partial<Record<keyof Mwan3PolicyDraft, string>> = {};
   const name = d.name.trim();
-  if (!SECTION_NAME_RE.test(name)) e.name = 'Use 1–15 letters, digits, or underscores.';
-  else if (d.isNew && existingNames.has(name)) e.name = 'A policy with this name already exists.';
-  if (d.useMembers.length === 0) e.useMembers = 'Select at least one member.';
+  if (!SECTION_NAME_RE.test(name)) e.name = tr('Use 1–15 letters, digits, or underscores.');
+  else if (d.isNew && existingNames.has(name)) e.name = tr('A policy with this name already exists.');
+  if (d.useMembers.length === 0) e.useMembers = tr('Select at least one member.');
   return e;
 }
 
@@ -347,17 +373,17 @@ export function validateMwan3Rule(
 ): Partial<Record<keyof Mwan3RuleDraft, string>> {
   const e: Partial<Record<keyof Mwan3RuleDraft, string>> = {};
   const name = d.name.trim();
-  if (!SECTION_NAME_RE.test(name)) e.name = 'Use 1–15 letters, digits, or underscores.';
-  else if (d.isNew && existingNames.has(name)) e.name = 'A rule with this name already exists.';
-  if (d.usePolicy.trim() === '') e.usePolicy = 'Select a target policy.';
+  if (!SECTION_NAME_RE.test(name)) e.name = tr('Use 1–15 letters, digits, or underscores.');
+  else if (d.isNew && existingNames.has(name)) e.name = tr('A rule with this name already exists.');
+  if (d.usePolicy.trim() === '') e.usePolicy = tr('Select a target policy.');
   if (d.srcPort.trim() !== '' && !PORT_LIST_RE.test(d.srcPort.trim())) {
-    e.srcPort = 'Use ports or ranges like 80,443 or 8000:8100.';
+    e.srcPort = tr('Use ports or ranges like 80,443 or 8000:8100.');
   }
   if (d.destPort.trim() !== '' && !PORT_LIST_RE.test(d.destPort.trim())) {
-    e.destPort = 'Use ports or ranges like 443 or 8000:8100.';
+    e.destPort = tr('Use ports or ranges like 443 or 8000:8100.');
   }
   if (d.timeout.trim() !== '' && !isPositiveInt(d.timeout, 1, 86400)) {
-    e.timeout = 'Enter 1–86400 seconds.';
+    e.timeout = tr('Enter 1–86400 seconds.');
   }
   return e;
 }

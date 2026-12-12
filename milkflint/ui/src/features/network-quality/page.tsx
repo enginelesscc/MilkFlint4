@@ -2,6 +2,7 @@
 // internet ping, its jitter and loss, each probe's typical time), then the
 // latency and route charts with their tables, loss strip and CSV, then what
 // to measure. Its on/off sits in the page header, as on Smart Queue.
+import { tr, trNodes } from '@/lib/i18n';
 import { type ReactElement, type ReactNode, useCallback, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
@@ -47,15 +48,42 @@ const dnsColor = (l: DnsLine, order: readonly string[]): string =>
 // probe's minute history merged into `step`-second buckets. `csvStep` is
 // the CSV's: finer than the chart where the router can read it quickly.
 const spans = [
-  { key: '1h', label: '1 hour', seconds: 3600, step: undefined, csvStep: undefined, spanLabel: '1 h' },
-  { key: '24h', label: '24 hours', seconds: 86400, step: 120, csvStep: 60, spanLabel: '24 h' },
-  { key: '7d', label: '7 days', seconds: 7 * 86400, step: 900, csvStep: 900, spanLabel: '7 d' },
+  {
+    key: '1h',
+    get label(): string {
+      return tr('1 hour');
+    },
+    seconds: 3600,
+    step: undefined,
+    csvStep: undefined,
+    spanLabel: '1 h',
+  },
+  {
+    key: '24h',
+    get label(): string {
+      return tr('24 hours');
+    },
+    seconds: 86400,
+    step: 120,
+    csvStep: 60,
+    spanLabel: '24 h',
+  },
+  {
+    key: '7d',
+    get label(): string {
+      return tr('7 days');
+    },
+    seconds: 7 * 86400,
+    step: 900,
+    csvStep: 900,
+    spanLabel: '7 d',
+  },
 ] as const;
 type Span = (typeof spans)[number];
 
 function SpanPicker({ span, onChange }: { span: Span; onChange: (s: Span) => void }): ReactElement {
   return (
-    <div role="group" aria-label="Time shown" className="inline-flex w-fit gap-0.5 rounded-md border p-0.5">
+    <div role="group" aria-label={tr('Time shown')} className="inline-flex w-fit gap-0.5 rounded-md border p-0.5">
       {spans.map((s) => (
         <Button
           key={s.key}
@@ -157,21 +185,25 @@ function liveChart(samples: readonly Sample[], interval: number, now: number): C
     start: now - 3600,
     end: now,
     spanLabel: '1 h',
-    description: `One measurement every ${String(interval)} seconds`,
+    description: tr('One measurement every {0} seconds', String(interval)),
     source: { samples },
   };
 }
 
 function historyChart(span: Span, history: History | undefined, loading: boolean, now: number, interval: number): ChartData {
   const step = (span.step ?? 60) / 60;
-  const description = `Measured every ${String(interval)} s. Each point covers ${String(step)} min: the line is the typical time, the shading reaches the slowest.`;
+  const description = tr(
+    'Measured every {0} s. Each point covers {1} min: the line is the typical time, the shading reaches the slowest.',
+    String(interval),
+    String(step),
+  );
   if (history === undefined) {
     return {
       start: now - span.seconds,
       end: now,
       spanLabel: span.spanLabel,
       description,
-      note: loading ? 'Loading history…' : 'History unavailable.',
+      note: loading ? tr('Loading history…') : tr('History unavailable.'),
     };
   }
   return {
@@ -182,9 +214,9 @@ function historyChart(span: Span, history: History | undefined, loading: boolean
     source: { history },
     note:
       history.days === 0
-        ? 'History is off (milkflint.netquality.history_days).'
+        ? tr('History is off (milkflint.netquality.history_days).')
         : history.buckets.length === 0
-          ? `No history yet: a point is added every ${history.step % 900 === 0 ? '15 minutes' : 'minute'}.`
+          ? tr('No history yet: a point is added every {0}.', history.step % 900 === 0 ? tr('15 minutes') : tr('minute'))
           : undefined,
   };
 }
@@ -211,20 +243,20 @@ function Routes({
   return (
     <Card>
       <CardHeading
-        title="Routes"
-        description="The router pings three regional servers once a minute. These results do not affect the score."
+        title={tr('Routes')}
+        description={tr('The router pings three regional servers once a minute. These results do not affect the score.')}
         action={<div className="hidden sm:block">{picker}</div>}
       />
       <CardContent>
         <div className="pb-3 sm:hidden">{picker}</div>
         <p className="pb-3 text-xs text-muted-foreground">
-          If all three get slower together, it&apos;s your line; if only the far ones do, it&apos;s the route there.
+          {tr("If all three get slower together, it's your line; if only the far ones do, it's the route there.")}
         </p>
         {chart.note !== undefined || chart.source === undefined ? (
           <ChartNote>{chart.note}</ChartNote>
         ) : (
           <LatencyChart
-            label="Route latency"
+            label={tr('Route latency')}
             lines={routeLines(routes, chart.source)}
             start={chart.start}
             end={chart.end}
@@ -281,7 +313,7 @@ function Results({ live }: { live: Live }): ReactElement {
         <>
           <Card>
             <CardHeading
-              title="Latency"
+              title={tr('Latency')}
               description={chart.description}
               action={<div className="hidden sm:block">{picker}</div>}
             />
@@ -291,7 +323,7 @@ function Results({ live }: { live: Live }): ReactElement {
                 <ChartNote>{chart.note}</ChartNote>
               ) : (
                 <LatencyChart
-                  label="Latency"
+                  label={tr('Latency')}
                   lines={latencyLines(chart.source, dnsOrder, gatewayAnswers)}
                   start={chart.start}
                   end={chart.end}
@@ -360,11 +392,11 @@ export function NetworkQualityPage(): ReactElement {
   };
 
   const errors: Partial<Record<keyof QualityForm, string>> = {};
-  if (form?.pingTarget === 'custom' && !HOST.test(form.customTarget)) errors.customTarget = 'An IP address or host name.';
+  if (form?.pingTarget === 'custom' && !HOST.test(form.customTarget)) errors.customTarget = tr('An IP address or host name.');
   if (form !== undefined && !/^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(form.dnsDomain))
-    errors.dnsDomain = 'A domain name, e.g. openwrt.org.';
+    errors.dnsDomain = tr('A domain name, e.g. openwrt.org.');
   if (form !== undefined && form.dnsServer !== '' && !DNS_SERVER.test(form.dnsServer))
-    errors.dnsServer = 'An IPv4 address, with #port when it isn’t 53, e.g. 127.0.0.1#5354.';
+    errors.dnsServer = tr('An IPv4 address, with #port when it isn’t 53, e.g. 127.0.0.1#5354.');
   const dirty = edit !== undefined && JSON.stringify(edit) !== JSON.stringify(data);
 
   const toChanges = (f: QualityForm): Change[] => [
@@ -389,12 +421,12 @@ export function NetworkQualityPage(): ReactElement {
   return (
     <>
       <PageHeader
-        title="Network quality"
-        description="Track latency to your gateway, internet destinations and DNS servers."
+        title={tr('Network quality')}
+        description={tr('Track latency to your gateway, internet destinations and DNS servers.')}
         actions={
           form !== undefined && (
             <PowerSwitch
-              name="Network quality"
+              name={tr('Network quality')}
               on={form.enabled}
               saved={data?.enabled}
               onChange={(v) => {
@@ -422,13 +454,15 @@ export function NetworkQualityPage(): ReactElement {
           <LoadError error={error} retry={reload} />
         ) : loading || form === undefined ? null : (
           <Card>
-            <CardHeading title="Settings" description="Choose the tests and how often to run them." />
+            <CardHeading title={tr('Settings')} description={tr('Choose the tests and how often to run them.')} />
             <CardContent className="divide-y">
               <Field
                 id="nq-target"
-                label="Internet target"
-                hint="Pinged every round."
-                why="An IP address avoids timing a DNS lookup as well as the ping. Saved as milkflint.netquality.ping_target."
+                label={tr('Internet target')}
+                hint={tr('Pinged every round.')}
+                why={tr(
+                  'An IP address avoids timing a DNS lookup as well as the ping. Saved as milkflint.netquality.ping_target.',
+                )}
               >
                 <Select
                   value={form.pingTarget}
@@ -445,12 +479,12 @@ export function NetworkQualityPage(): ReactElement {
                         {p.label}
                       </SelectItem>
                     ))}
-                    <SelectItem value="custom">Custom</SelectItem>
+                    <SelectItem value="custom">{tr('Custom')}</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
               {form.pingTarget === 'custom' && (
-                <Field id="nq-custom" label="Custom target" error={errors.customTarget}>
+                <Field id="nq-custom" label={tr('Custom target')} error={errors.customTarget}>
                   <Input
                     id="nq-custom"
                     className="font-mono"
@@ -464,9 +498,11 @@ export function NetworkQualityPage(): ReactElement {
               )}
               <Field
                 id="nq-dns"
-                label="DNS test domain"
-                hint="Looked up at each DNS server your devices’ lookups go to."
-                why="The DNS page’s servers, your internet provider’s when DNS is Automatic, or a DNS program on the router set up outside MilkFlint (ctrld, AdGuard Home, Unbound…). Saved as milkflint.netquality.dns_domain."
+                label={tr('DNS test domain')}
+                hint={tr('Looked up at each DNS server your devices’ lookups go to.')}
+                why={tr(
+                  'The DNS page’s servers, your internet provider’s when DNS is Automatic, or a DNS program on the router set up outside MilkFlint (ctrld, AdGuard Home, Unbound…). Saved as milkflint.netquality.dns_domain.',
+                )}
                 error={errors.dnsDomain}
               >
                 <Input
@@ -481,15 +517,17 @@ export function NetworkQualityPage(): ReactElement {
               </Field>
               <Field
                 id="nq-dns-server"
-                label="DNS server to test"
-                hint="Leave empty to test the servers your devices’ lookups go to."
-                why="For a setup the router can’t follow by itself. An IPv4 address, with #port when it isn’t 53: 127.0.0.1#5354 for a program on the router. Saved as milkflint.netquality.dns_server."
+                label={tr('DNS server to test')}
+                hint={tr('Leave empty to test the servers your devices’ lookups go to.')}
+                why={tr(
+                  'For a setup the router can’t follow by itself. An IPv4 address, with #port when it isn’t 53: 127.0.0.1#5354 for a program on the router. Saved as milkflint.netquality.dns_server.',
+                )}
                 error={errors.dnsServer}
               >
                 <Input
                   id="nq-dns-server"
                   className="font-mono"
-                  placeholder="Automatic"
+                  placeholder={tr('Automatic')}
                   value={form.dnsServer}
                   aria-invalid={errors.dnsServer !== undefined}
                   onChange={(e) => {
@@ -499,9 +537,9 @@ export function NetworkQualityPage(): ReactElement {
               </Field>
               <Field
                 id="nq-interval"
-                label="Measure every"
-                hint="How often a round of measurements runs."
-                why="Saved as milkflint.netquality.interval."
+                label={tr('Measure every')}
+                hint={tr('How often a round of measurements runs.')}
+                why={tr('Saved as milkflint.netquality.interval.')}
               >
                 <Select
                   value={form.interval}
@@ -515,20 +553,20 @@ export function NetworkQualityPage(): ReactElement {
                   <SelectContent>
                     {['2', '5', '10', '30'].map((s) => (
                       <SelectItem key={s} value={s}>
-                        {s} seconds
+                        {trNodes('{0} seconds', s)}
                       </SelectItem>
                     ))}
                     {!['2', '5', '10', '30'].includes(form.interval) && (
-                      <SelectItem value={form.interval}>{form.interval} seconds</SelectItem>
+                      <SelectItem value={form.interval}>{trNodes('{0} seconds', form.interval)}</SelectItem>
                     )}
                   </SelectContent>
                 </Select>
               </Field>
               <Field
                 id="nq-routes"
-                label="Compare routes"
-                hint="Once a minute, one ping each to test servers in London, Frankfurt and New Jersey."
-                why="Vultr’s, made for latency tests. They’re not part of the score. Saved as milkflint.netquality.routes."
+                label={tr('Compare routes')}
+                hint={tr('Once a minute, one ping each to test servers in London, Frankfurt and New Jersey.')}
+                why={tr('Vultr’s, made for latency tests. They’re not part of the score. Saved as milkflint.netquality.routes.')}
               >
                 <Switch
                   id="nq-routes"

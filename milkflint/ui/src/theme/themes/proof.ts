@@ -4,6 +4,7 @@
 // menu along the top and Home's widgets in another order (every one of them,
 // with the Path at the foot as on the other themes). Built as a proof, now
 // one of the Themes page's choices.
+import { tr } from '../../lib/i18n.ts';
 import type { Theme } from '../contract.ts';
 import { solidCharts, standardPresentation } from '../defaults.ts';
 import { amber, fonts, green, logo, ramp, red, series, sky } from '../primitives.ts';
@@ -43,7 +44,9 @@ const flat = { 'shadow-xs': 'none', 'shadow-sm': 'none', 'shadow-md': 'none', 's
 export const proof = {
   id: 'moss',
   name: 'Moss',
-  description: 'Stone and moss green, square corners and a dark menu bar along the top.',
+  get description(): string {
+    return tr('Stone and moss green, square corners and a dark menu bar along the top.');
+  },
   schemes: {
     light: {
       color: {

@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import {
   BugOffIcon,
   DownloadIcon,
@@ -26,25 +27,95 @@ import { getLogStatus, type LogKind, type LogStatus, readLog } from './api';
 import { LogSettingsCard } from './settings';
 
 const kinds: { id: LogKind; label: string; title: string }[] = [
-  { id: 'system', label: 'System', title: 'System log' },
-  { id: 'kernel', label: 'Kernel', title: 'Kernel log' },
-  { id: 'wifi', label: 'Wi-Fi', title: 'Wi-Fi log' },
-  { id: 'radar', label: 'Radar', title: 'Radar log' },
-  { id: 'debug', label: 'Debug', title: 'Debug log' },
-  { id: 'dns', label: 'DNS', title: 'DNS log' },
-  { id: 'banip', label: 'banIP', title: 'banIP log' },
-  { id: 'crash', label: 'Crashes', title: 'Crash reports' },
+  {
+    id: 'system',
+    label: 'System',
+    get title(): string {
+      return tr('System log');
+    },
+  },
+  {
+    id: 'kernel',
+    label: 'Kernel',
+    get title(): string {
+      return tr('Kernel log');
+    },
+  },
+  {
+    id: 'wifi',
+    get label(): string {
+      return tr('Wi-Fi');
+    },
+    get title(): string {
+      return tr('Wi-Fi log');
+    },
+  },
+  {
+    id: 'radar',
+    label: 'Radar',
+    get title(): string {
+      return tr('Radar log');
+    },
+  },
+  {
+    id: 'debug',
+    get label(): string {
+      return tr('Debug');
+    },
+    get title(): string {
+      return tr('Debug log');
+    },
+  },
+  {
+    id: 'dns',
+    label: 'DNS',
+    get title(): string {
+      return tr('DNS log');
+    },
+  },
+  {
+    id: 'banip',
+    label: 'banIP',
+    get title(): string {
+      return tr('banIP log');
+    },
+  },
+  {
+    id: 'crash',
+    get label(): string {
+      return tr('Crashes');
+    },
+    get title(): string {
+      return tr('Crash reports');
+    },
+  },
 ];
 
 const placeholders: Record<LogKind, string> = {
-  system: 'Filter by service or message',
-  kernel: 'Filter by service or message',
-  wifi: 'Filter by device or Wi-Fi event',
-  radar: 'Filter by radar event or channel',
-  debug: 'Filter by counter, queue or service',
-  dns: 'Filter by domain or device',
-  banip: 'Filter by list name or message',
-  crash: 'Filter by driver or error',
+  get system(): string {
+    return tr('Filter by service or message');
+  },
+  get kernel(): string {
+    return tr('Filter by service or message');
+  },
+  get wifi(): string {
+    return tr('Filter by device or Wi-Fi event');
+  },
+  get radar(): string {
+    return tr('Filter by radar event or channel');
+  },
+  get debug(): string {
+    return tr('Filter by counter, queue or service');
+  },
+  get dns(): string {
+    return tr('Filter by domain or device');
+  },
+  get banip(): string {
+    return tr('Filter by list name or message');
+  },
+  get crash(): string {
+    return tr('Filter by driver or error');
+  },
 };
 
 function severity(line: string): 'error' | 'warning' | undefined {
@@ -66,13 +137,19 @@ function source(kind: LogKind, status: LogStatus | undefined): string {
   if (kind === 'radar') {
     if (status.radar === false) return 'off';
     const bytes = status.radar_bytes ?? null;
-    return `kept across restarts${bytes === null ? '' : `, ${formatBytes(bytes)} saved`}`;
+    return tr('kept across restarts{0}', bytes === null ? '' : tr(', {0} saved', formatBytes(bytes)));
   }
   if (kind === 'banip')
-    return `banIP activity${status.persist ? ', kept across restarts' : ', since the last restart'} · See banIP for blocked traffic`;
+    return tr(
+      'banIP activity{0} · See banIP for blocked traffic',
+      status.persist ? tr(', kept across restarts') : tr(', since the last restart'),
+    );
   if (kind === 'crash') {
-    if (status.kfence_active !== true) return 'Crash history clears when the router loses power.';
-    return `Crash history clears on power loss. Memory errors ${status.persist ? 'are saved across restarts.' : 'are available for the current boot.'}`;
+    if (status.kfence_active !== true) return tr('Crash history clears when the router loses power.');
+    return tr(
+      'Crash history clears on power loss. Memory errors {0}',
+      status.persist ? tr('are saved across restarts.') : tr('are available for the current boot.'),
+    );
   }
   const bytes =
     kind === 'wifi'
@@ -82,37 +159,37 @@ function source(kind: LogKind, status: LogStatus | undefined): string {
         : kind === 'dns'
           ? (status.dns_bytes ?? null)
           : status.system_bytes;
-  if (status.persist) return `kept across restarts${bytes === null ? '' : `, ${formatBytes(bytes)} saved`}`;
-  return 'since the last restart';
+  if (status.persist) return tr('kept across restarts{0}', bytes === null ? '' : tr(', {0} saved', formatBytes(bytes)));
+  return tr('since the last restart');
 }
 
 /** Why the log shown is quiet, and where to turn it on. */
 function OffNote({ kind, status, empty }: { kind: LogKind; status: LogStatus | undefined; empty: boolean }): ReactElement | null {
   if (kind === 'wifi' && status?.wifi === false) {
     return (
-      <Note tone="info" icon={<WifiOffIcon />} title="The Wi-Fi log is off">
-        Enable it in Log settings below. Existing entries remain visible.
+      <Note tone="info" icon={<WifiOffIcon />} title={tr('The Wi-Fi log is off')}>
+        {tr('Enable it in Log settings below. Existing entries remain visible.')}
       </Note>
     );
   }
   if (kind === 'radar' && status?.radar === false) {
     return (
-      <Note tone="info" icon={<SatelliteDishIcon />} title="The radar log is off">
-        Enable it in Log settings below. Existing entries remain visible.
+      <Note tone="info" icon={<SatelliteDishIcon />} title={tr('The radar log is off')}>
+        {tr('Enable it in Log settings below. Existing entries remain visible.')}
       </Note>
     );
   }
   if (kind === 'debug' && status !== undefined && !debugOn(status)) {
     return (
-      <Note tone="info" icon={<BugOffIcon />} title="The debug log is off">
-        Enable counters or snapshots in Diagnostics below. Existing entries remain visible.
+      <Note tone="info" icon={<BugOffIcon />} title={tr('The debug log is off')}>
+        {tr('Enable counters or snapshots in Diagnostics below. Existing entries remain visible.')}
       </Note>
     );
   }
   if (kind === 'dns' && status !== undefined && status.dns !== true) {
     return (
-      <Note tone="info" icon={<ServerOffIcon />} title="The DNS log is off">
-        Enable it in Log settings below to record slow or failed DNS lookups. Existing entries remain visible.
+      <Note tone="info" icon={<ServerOffIcon />} title={tr('The DNS log is off')}>
+        {tr('Enable it in Log settings below to record slow or failed DNS lookups. Existing entries remain visible.')}
       </Note>
     );
   }
@@ -120,13 +197,13 @@ function OffNote({ kind, status, empty }: { kind: LogKind; status: LogStatus | u
     return (
       <div className="flex flex-col gap-3">
         {empty && (
-          <Note tone="success" icon={<ShieldCheckIcon />} title="No crash reports">
-            The router can recover kernel messages after a crash and restart. A power loss clears this crash history.
+          <Note tone="success" icon={<ShieldCheckIcon />} title={tr('No crash reports')}>
+            {tr('The router can recover kernel messages after a crash and restart. A power loss clears this crash history.')}
           </Note>
         )}
         {status?.kfence_active === false && (
-          <Note tone="info" icon={<ShieldOffIcon />} title="The memory error checker is off">
-            Enable KFENCE in Diagnostics below to include kernel memory errors. Crash reports are available either way.
+          <Note tone="info" icon={<ShieldOffIcon />} title={tr('The memory error checker is off')}>
+            {tr('Enable KFENCE in Diagnostics below to include kernel memory errors. Crash reports are available either way.')}
           </Note>
         )}
       </div>
@@ -197,19 +274,19 @@ export function LogsPage(): ReactElement {
     refreshStatus();
     refresh();
   }, [refreshStatus, refresh]);
-  const title = kinds.find((k) => k.id === kind)?.title ?? 'Log';
+  const title = kinds.find((k) => k.id === kind)?.title ?? tr('Log');
 
   return (
     <>
       <PageHeader
-        title="Logs"
-        description="New entries appear at the bottom. Scroll up to read older entries without losing your place."
+        title={tr('Logs')}
+        description={tr('New entries appear at the bottom. Scroll up to read older entries without losing your place.')}
       />
       <div className="flex flex-col gap-4">
         <Card className="gap-0 pt-4 pb-5">
           <div className="px-5">
             <Tabs
-              label="Log"
+              label={tr('Log')}
               prefix="logs"
               value={kind}
               onChange={setKind}
@@ -221,7 +298,7 @@ export function LogsPage(): ReactElement {
                       {k.label}
                       <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive-subtle px-1.5 text-xs font-medium text-destructive tabular">
                         {String(reports)}
-                        <span className="sr-only"> reports</span>
+                        <span className="sr-only"> {tr('reports')}</span>
                       </span>
                     </span>
                   ) : (
@@ -236,8 +313,14 @@ export function LogsPage(): ReactElement {
                 <h2 className="text-base font-semibold">{title}</h2>
                 <p className="text-sm text-muted-foreground tabular">
                   {data === undefined
-                    ? 'Loading…'
-                    : `${String(shown.length)} of ${String(data.lines.length)} lines${data.truncated === true ? ' · Older entries omitted due to size' : ''}${where === '' ? '' : ` · ${where}`}`}
+                    ? tr('Loading…')
+                    : tr(
+                        '{0} of {1} lines{2}{3}',
+                        String(shown.length),
+                        String(data.lines.length),
+                        data.truncated === true ? ' ' + tr('· Older entries omitted due to size') : '',
+                        where === '' ? '' : ` · ${where}`,
+                      )}
                 </p>
               </div>
               <OffNote kind={kind} status={status} empty={data?.lines.length === 0} />
@@ -248,7 +331,7 @@ export function LogsPage(): ReactElement {
                     aria-hidden
                   />
                   <Input
-                    aria-label="Filter lines"
+                    aria-label={tr('Filter lines')}
                     placeholder={placeholders[kind]}
                     className="pl-9"
                     value={query}
@@ -258,13 +341,13 @@ export function LogsPage(): ReactElement {
                   />
                 </div>
                 <Select value={lines} onValueChange={setLines}>
-                  <SelectTrigger className="w-40" aria-label="Lines">
+                  <SelectTrigger className="w-40" aria-label={tr('Lines')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {['200', '500', '2000', '5000'].map((n) => (
                       <SelectItem key={n} value={n}>
-                        Last {n} lines
+                        {trNodes('Last {0} lines', n)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -277,7 +360,7 @@ export function LogsPage(): ReactElement {
                   }}
                 >
                   {follow ? <PauseIcon /> : <PlayIcon />}
-                  {follow ? 'Pause' : 'Follow'}
+                  {follow ? 'Pause' : tr('Follow')}
                 </Button>
                 <Button variant="outline" onClick={download} disabled={data === undefined}>
                   <DownloadIcon /> Download
@@ -291,7 +374,7 @@ export function LogsPage(): ReactElement {
                   onScroll={({ currentTarget: el }) => {
                     atBottom.current = el.scrollHeight - el.clientHeight - el.scrollTop <= 1;
                   }}
-                  aria-label={`${title}, ${String(shown.length)} lines`}
+                  aria-label={tr('{0}, {1} lines', title, String(shown.length))}
                   className="h-[60vh] overflow-auto rounded-lg border bg-background p-3 font-mono text-xs leading-relaxed [overflow-anchor:none]"
                 >
                   {shown.map((item, i) => (
@@ -301,7 +384,7 @@ export function LogsPage(): ReactElement {
                   ))}
                   {data !== undefined && shown.length === 0 && (
                     <div className="text-muted-foreground">
-                      {data.lines.length === 0 ? 'No entries yet.' : 'No entries match this filter.'}
+                      {data.lines.length === 0 ? tr('No entries yet.') : tr('No entries match this filter.')}
                     </div>
                   )}
                 </pre>

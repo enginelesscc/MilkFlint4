@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { ChevronDownIcon, LogOutIcon, RefreshCwIcon } from 'lucide-react';
 import { type ComponentProps, type ReactElement, useEffect, useId, useState } from 'react';
 import { menuBands, menuFor, type MenuGroup } from '@/features';
@@ -100,7 +101,9 @@ export function NavLink({
       {!nested && icons && (
         <Icon className={cn('size-4 text-sidebar-muted-foreground', active && 'text-sidebar-primary-foreground')} />
       )}
-      <span className="truncate">{feature.title}</span>
+      <span className="truncate" title={feature.title}>
+        {feature.title}
+      </span>
     </a>
   );
 }
@@ -215,7 +218,7 @@ export function Sidebar({
       </div>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <nav ref={navRef} aria-label="Main" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3">
+        <nav ref={navRef} aria-label={tr('Main')} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3">
           {bands.map(({ band, entries }, i) => (
             <div key={band} className={cn('flex flex-col gap-0.5', i > 0 && 'mt-3 border-t border-sidebar-border pt-3')}>
               {entries.map((entry) =>
@@ -261,10 +264,10 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => {
-              if (window.confirm('Restart the router? Your network will be briefly unavailable.')) void reboot();
+              if (window.confirm(tr('Restart the router? Your network will be briefly unavailable.'))) void reboot();
             }}
-            aria-label="Reboot router"
-            title="Reboot router"
+            aria-label={tr('Reboot router')}
+            title={tr('Reboot router')}
             className={cn(itemClass, 'px-2.5')}
           >
             <RefreshCwIcon className="size-4 text-sidebar-muted-foreground" />
@@ -272,8 +275,8 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => void logout()}
-            aria-label="Log out"
-            title="Log out"
+            aria-label={tr('Log out')}
+            title={tr('Log out')}
             className={cn(itemClass, 'px-2.5')}
           >
             <LogOutIcon className="size-4 text-sidebar-muted-foreground" />

@@ -4,6 +4,7 @@
 // is open: once, again a second later (CPU use needs two readings), then
 // every 3 s; never while it's paused or the tab is hidden. A row opens to
 // its command line, parent, state, threads and age.
+import { tr, trNodes } from '@/lib/i18n';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -113,9 +114,24 @@ function useProcesses(paused: boolean): { snap: Snapshot | undefined; error: unk
 }
 
 const views: readonly { value: ProcessView; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'programs', label: 'Programs' },
-  { value: 'kernel', label: 'Kernel threads' },
+  {
+    value: 'all',
+    get label(): string {
+      return tr('All');
+    },
+  },
+  {
+    value: 'programs',
+    get label(): string {
+      return tr('Programs');
+    },
+  },
+  {
+    value: 'kernel',
+    get label(): string {
+      return tr('Kernel threads');
+    },
+  },
 ];
 
 function SortHead({
@@ -203,7 +219,7 @@ function Details({
     try {
       const res = await signalProcess(p.pid, sig);
       if (!res.ok) {
-        setSigErr(res.error ?? `Failed to send SIG${sig}.`);
+        setSigErr(res.error ?? tr('Failed to send SIG{0}.', sig));
         return;
       }
       setConfirmSig(undefined);
@@ -219,34 +235,34 @@ function Details({
     <tr id={id}>
       <td colSpan={5} className="border-b bg-muted/50 px-5 py-3">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-          <Detail label="Command" wide>
+          <Detail label={tr('Command')} wide>
             {p.kernel ? (
-              <span className="text-muted-foreground">Kernel threads do not have a command line.</span>
+              <span className="text-muted-foreground">{tr('Kernel threads do not have a command line.')}</span>
             ) : (
               <span className="font-mono text-xs break-all whitespace-pre-wrap">{p.cmd === '' ? p.name : p.cmd}</span>
             )}
           </Detail>
-          <Detail label="User">{p.user}</Detail>
-          <Detail label="Process ID">
+          <Detail label={tr('User')}>{p.user}</Detail>
+          <Detail label={tr('Process ID')}>
             <span className="tabular">{p.pid}</span>
           </Detail>
-          <Detail label="Started by">
+          <Detail label={tr('Started by')}>
             {p.ppid === 0 ? (
-              <span className="text-muted-foreground">The kernel, at boot</span>
+              <span className="text-muted-foreground">{tr('The kernel, at boot')}</span>
             ) : (
               <span className="tabular">
-                {parent ?? 'A process that has ended'} <span className="text-muted-foreground">({p.ppid})</span>
+                {parent ?? tr('A process that has ended')} <span className="text-muted-foreground">({p.ppid})</span>
               </span>
             )}
           </Detail>
-          <Detail label="State">{stateLabel(p.state)}</Detail>
+          <Detail label={tr('State')}>{stateLabel(p.state)}</Detail>
           <Detail label="Threads">
             <span className="tabular">{formatNumber(p.threads)}</span>
           </Detail>
-          <Detail label="Started">
-            <span className="tabular">{age < 1 ? 'Just now' : `${formatDuration(age)} ago`}</span>
+          <Detail label={tr('Started')}>
+            <span className="tabular">{age < 1 ? tr('Just now') : tr('{0} ago', formatDuration(age))}</span>
           </Detail>
-          <Detail label="CPU time so far">
+          <Detail label={tr('CPU time so far')}>
             <span className="tabular">{formatDuration(p.ticks / CLOCK_TICKS)}</span>
           </Detail>
         </dl>
@@ -255,7 +271,7 @@ function Details({
             {confirmSig !== undefined ? (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-foreground">
-                  Send <code>SIG{confirmSig}</code> to <span className="font-medium">{r.name}</span> (PID{' '}
+                  {tr('Send')} <code>SIG{confirmSig}</code> {tr('to')} <span className="font-medium">{r.name}</span> (PID{' '}
                   <span className="tabular">{p.pid}</span>)?
                 </span>
                 <div className="flex items-center gap-2">
@@ -268,7 +284,7 @@ function Details({
                       setConfirmSig(undefined);
                     }}
                   >
-                    Cancel
+                    {tr('Cancel')}
                   </Button>
                   <Button
                     type="button"
@@ -279,13 +295,13 @@ function Details({
                       void send(confirmSig);
                     }}
                   >
-                    {sending === confirmSig ? 'Sending…' : `Confirm ${confirmSig}`}
+                    {sending === confirmSig ? tr('Sending…') : tr('Confirm {0}', confirmSig)}
                   </Button>
                 </div>
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-xs text-muted-foreground">Signals</span>
+                <span className="mr-1 text-xs text-muted-foreground">{tr('Signals')}</span>
                 <Button
                   type="button"
                   variant="outline"
@@ -295,7 +311,7 @@ function Details({
                     void send('HUP');
                   }}
                 >
-                  {sending === 'HUP' ? 'Sending…' : 'Reload (HUP)'}
+                  {sending === 'HUP' ? tr('Sending…') : tr('Reload (HUP)')}
                 </Button>
                 <Button
                   type="button"
@@ -306,7 +322,7 @@ function Details({
                     setConfirmSig('TERM');
                   }}
                 >
-                  Terminate (TERM)
+                  {tr('Terminate (TERM)')}
                 </Button>
                 <Button
                   type="button"
@@ -317,7 +333,7 @@ function Details({
                     setConfirmSig('KILL');
                   }}
                 >
-                  Kill (KILL)
+                  {tr('Kill (KILL)')}
                 </Button>
               </div>
             )}
@@ -364,10 +380,10 @@ function Row({
               <span className="truncate font-medium">{r.name}</span>
               {/* wide: the command line; a phone, which has no User or PID column: those */}
               <span className="hidden truncate text-xs text-muted-foreground sm:block">
-                {p.kernel ? 'Kernel thread' : <span className="font-mono">{p.cmd === '' ? p.name : p.cmd}</span>}
+                {p.kernel ? tr('Kernel thread') : <span className="font-mono">{p.cmd === '' ? p.name : p.cmd}</span>}
               </span>
               <span className="truncate text-xs text-muted-foreground tabular sm:hidden">
-                {p.kernel ? 'Kernel thread' : p.user} · {p.pid}
+                {p.kernel ? tr('Kernel thread') : p.user} · {p.pid}
               </span>
             </span>
           </button>
@@ -415,23 +431,23 @@ function Body(): ReactElement {
   return (
     <>
       <div className="flex flex-col gap-1 border-b px-5 py-4 pr-12">
-        <SheetTitle>Processes</SheetTitle>
-        <SheetDescription>Running processes refresh every three seconds while this panel is open.</SheetDescription>
+        <SheetTitle>{tr('Processes')}</SheetTitle>
+        <SheetDescription>{tr('Running processes refresh every three seconds while this panel is open.')}</SheetDescription>
       </div>
 
       <div className="flex flex-col gap-3 border-b px-5 py-3">
         {/* the same overall figures as Home's, then top's count */}
         <dl className="flex flex-wrap gap-x-6 gap-y-2">
-          <Figure label="CPU in use">{snap?.cpu === undefined ? '—' : formatPercent(snap.cpu)}</Figure>
-          <Figure label="Memory in use">{snap === undefined ? '—' : formatPercent(snap.memory)}</Figure>
-          <Figure label="Processes">
+          <Figure label={tr('CPU in use')}>{snap?.cpu === undefined ? '—' : formatPercent(snap.cpu)}</Figure>
+          <Figure label={tr('Memory in use')}>{snap === undefined ? '—' : formatPercent(snap.memory)}</Figure>
+          <Figure label={tr('Processes')}>
             {snap === undefined ? (
               '—'
             ) : (
               <>
                 {formatNumber(snap.rows.length)}
                 <span className="ml-1.5 hidden text-sm font-normal text-muted-foreground sm:inline">
-                  {formatNumber(snap.rows.length - kernel)} programs · {formatNumber(kernel)} kernel threads
+                  {trNodes('{0} programs · {1} kernel threads', formatNumber(snap.rows.length - kernel), formatNumber(kernel))}
                 </span>
               </>
             )}
@@ -439,10 +455,10 @@ function Body(): ReactElement {
         </dl>
         {/* wide: one row; a phone: the kind and Pause, then the search under them */}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <Segmented label="Show" value={view} options={views} onChange={setView} />
+          <Segmented label={tr('Show')} value={view} options={views} onChange={setView} />
           <div className="flex items-center gap-3 sm:order-last">
             <span aria-live="polite" className="text-sm text-muted-foreground">
-              {paused ? 'Paused' : ''}
+              {paused ? tr('Paused') : ''}
             </span>
             <Button
               type="button"
@@ -454,7 +470,7 @@ function Body(): ReactElement {
               }}
             >
               {paused ? <PlayIcon aria-hidden /> : <PauseIcon aria-hidden />}
-              {paused ? 'Resume' : 'Pause'}
+              {paused ? tr('Resume') : 'Pause'}
             </Button>
           </div>
           <div className="relative w-full sm:w-auto sm:min-w-40 sm:flex-1">
@@ -465,8 +481,8 @@ function Body(): ReactElement {
             <Input
               type="search"
               value={query}
-              placeholder="Find a process"
-              aria-label="Find a process by name, command, user or process ID"
+              placeholder={tr('Find a process')}
+              aria-label={tr('Find a process by name, command, user or process ID')}
               className="pl-9"
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -476,7 +492,7 @@ function Body(): ReactElement {
         </div>
         {error !== undefined && snap !== undefined && (
           <Note tone="warning" icon={<TriangleAlertIcon />}>
-            Couldn’t refresh the process list ({errorMessage(error)}). Showing the last results while we retry.
+            {trNodes('Couldn’t refresh the process list ({0}). Showing the last results while we retry.', errorMessage(error))}
           </Note>
         )}
       </div>
@@ -485,36 +501,43 @@ function Body(): ReactElement {
         {snap === undefined ? (
           error === undefined ? (
             <div role="status" className="flex flex-col gap-3 px-5 py-4">
-              <span className="sr-only">Reading the process list…</span>
+              <span className="sr-only">{tr('Reading the process list…')}</span>
               {Array.from({ length: 8 }, (_, i) => (
                 <Skeleton key={i} className="h-9" />
               ))}
             </div>
           ) : unsupported(error) ? (
             <Note tone="info" icon={<TriangleAlertIcon />} className="px-5 py-4">
-              This firmware does not provide a process list.{' '}
-              <a href={href('upgrade')} className="font-medium link">
-                Upgrade
-              </a>
+              {trNodes(
+                'This firmware does not provide a process list. {0}',
+                <a href={href('upgrade')} className="font-medium link">
+                  {tr('Upgrade')}
+                </a>,
+              )}
             </Note>
           ) : (
-            <Note tone="destructive" icon={<TriangleAlertIcon />} title="Couldn’t load the process list" className="px-5 py-4">
+            <Note
+              tone="destructive"
+              icon={<TriangleAlertIcon />}
+              title={tr('Couldn’t load the process list')}
+              className="px-5 py-4"
+            >
               {errorMessage(error)}
               <Button variant="outline" size="sm" onClick={retry} className="mt-2 flex">
-                Try again
+                {tr('Try again')}
               </Button>
             </Note>
           )
         ) : (
           <table className="w-full border-separate border-spacing-0 text-sm">
-            <caption className="sr-only">Processes</caption>
+            <caption className="sr-only">{tr('Processes')}</caption>
             <thead>
               <tr>
                 <SortHead label="Name" sortKey="name" sort={sort} onSort={onSort} className="w-full first:pl-11" />
-                <SortHead label="User" sortKey="user" sort={sort} onSort={onSort} className="hidden sm:table-cell" />
+                <SortHead label={tr('User')} sortKey="user" sort={sort} onSort={onSort} className="hidden sm:table-cell" />
                 <SortHead label="PID" sortKey="pid" sort={sort} onSort={onSort} className="hidden text-right sm:table-cell" />
                 <SortHead label="CPU" sortKey="cpu" sort={sort} onSort={onSort} className="text-right" />
-                <SortHead label="Memory" sortKey="memory" sort={sort} onSort={onSort} className="text-right" />
+                <SortHead label={tr('Memory')} sortKey="memory" sort={sort} onSort={onSort} className="text-right" />
               </tr>
             </thead>
             <tbody>
@@ -533,7 +556,7 @@ function Body(): ReactElement {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">
-                    No matching processes.
+                    {tr('No matching processes.')}
                   </td>
                 </tr>
               )}
@@ -545,9 +568,13 @@ function Body(): ReactElement {
       {snap !== undefined && (
         <p className="border-t px-5 py-3 text-xs text-muted-foreground">
           {snap.cores > 1
-            ? `CPU usage includes all ${formatNumber(snap.cores)} cores. One fully used core accounts for ${formatShare(1 / snap.cores)}.`
+            ? tr(
+                'CPU usage includes all {0} cores. One fully used core accounts for {1}.',
+                formatNumber(snap.cores),
+                formatShare(1 / snap.cores),
+              )
             : ''}
-          Memory shows the RAM used by each process. Kernel threads share the kernel’s memory.
+          {tr('Memory shows the RAM used by each process. Kernel threads share the kernel’s memory.')}
         </p>
       )}
     </>
@@ -580,13 +607,13 @@ export function ProcessesButton({ look }: { look: 'widget' | 'card' }): ReactEle
           onClick={show}
           className="inline-flex min-h-6 cursor-pointer items-center gap-0.5 text-sm font-medium link"
         >
-          Processes
+          {tr('Processes')}
           <ChevronRightIcon className="size-4" aria-hidden="true" />
         </button>
       ) : (
         <Button type="button" variant="outline" size="sm" onClick={show}>
           <ListIcon aria-hidden />
-          Processes
+          {tr('Processes')}
         </Button>
       )}
       <ProcessesSheet open={open} onOpenChange={setOpen} />

@@ -1,5 +1,6 @@
 // milkflint.vpn profiles: named WireGuard configs kept in
 // /etc/milkflint/vpn-profiles.json.
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
 import { migrateFromConfig, type ProfileFields, type ProfileStore, type VpnProfile } from './profiles';
@@ -85,7 +86,7 @@ export async function saveProfiles(store: ProfileStore): Promise<ProfileStore> {
     },
     storeSchema,
   );
-  if (r.error !== undefined) throw new Error(`Couldn’t save VPN profiles (${r.error}).`);
+  if (r.error !== undefined) throw new Error(tr('Couldn’t save VPN profiles ({0}).', r.error));
   return fromReply(r);
 }
 

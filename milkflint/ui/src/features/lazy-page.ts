@@ -3,7 +3,7 @@ import { type ComponentType, lazy, type LazyExoticComponent } from 'react';
 const RELOADED = 'milkflint.reloaded-for-update';
 
 /**
- * A page component loaded on first visit (its own bundle chunk). If the chunk
+ * A page component loaded on first visit (a separate module in development). If the module
  * is gone because the router was updated while this tab was open, reload once
  * to pick up the new version instead of failing.
  */

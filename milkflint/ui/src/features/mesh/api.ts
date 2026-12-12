@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
 
@@ -34,7 +35,7 @@ export function getMeshStatus(): Promise<MeshStatus> {
     installed: false,
     running: false,
     peers: [],
-    error: 'status unavailable',
+    error: tr('status unavailable'),
   }));
 }
 

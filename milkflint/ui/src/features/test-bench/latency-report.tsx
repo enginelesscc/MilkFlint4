@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { CircleXIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { niceCeil } from '@/components/charts/path';
@@ -10,12 +11,24 @@ import type { LatencyRow, LatencyTarget } from './latency';
 const ms = (v: number | undefined): string => (v === undefined ? '—' : formatNumber(v, v < 10 ? 1 : 0));
 
 const targetName: Record<LatencyTarget, string> = {
-  router: 'to the router',
-  internet: 'to the internet',
-  peers: 'to its peers',
-  ping: 'router’s pings to it',
-  wan: 'to its gateway',
-  far: 'to the internet',
+  get router(): string {
+    return tr('to the router');
+  },
+  get internet(): string {
+    return tr('to the internet');
+  },
+  get peers(): string {
+    return tr('to its peers');
+  },
+  get ping(): string {
+    return tr('router’s pings to it');
+  },
+  get wan(): string {
+    return tr('to its gateway');
+  },
+  get far(): string {
+    return tr('to the internet');
+  },
 };
 
 const tones = {
@@ -54,7 +67,7 @@ function Row({ r, name, scale, t }: { r: LatencyRow; name: string; scale: number
         <div className="truncate text-xs text-muted-foreground">{targetName[r.target]}</div>
       </div>
       {r.silent ? (
-        <span className="col-span-2 text-sm text-muted-foreground">no ping reply (its firewall)</span>
+        <span className="col-span-2 text-sm text-muted-foreground">{tr('no ping reply (its firewall)')}</span>
       ) : (
         <>
           <div className="relative h-2.5 rounded-full bg-muted" aria-hidden="true">
@@ -92,10 +105,18 @@ function Row({ r, name, scale, t }: { r: LatencyRow; name: string; scale: number
             {r.added === undefined ? '—' : `${r.added >= 0 ? '+' : '−'}${ms(Math.abs(r.added))} ms`}
           </div>
           <div className="col-span-3 text-xs text-muted-foreground tabular sm:col-span-2 sm:col-start-2">
-            idle {ms(r.idle.median)} · under load {ms(r.loaded.median)} / {ms(r.loaded.p95)} / {ms(r.loaded.p99)} · at most{' '}
-            {ms(r.loaded.max)} ms
-            {r.loaded.jitter !== undefined && ` · jitter ${ms(r.loaded.jitter)} ms`}
-            {r.loaded.lost > 0 && <span className="text-warning"> · {formatNumber(r.loaded.lost)} unanswered</span>}
+            {trNodes(
+              'idle {0} · under load {1} / {2} / {3} · at most {4} ms{5}{6}',
+              ms(r.idle.median),
+              ms(r.loaded.median),
+              ms(r.loaded.p95),
+              ms(r.loaded.p99),
+              ms(r.loaded.max),
+              r.loaded.jitter !== undefined && ' ' + tr('· jitter {0} ms', ms(r.loaded.jitter)),
+              r.loaded.lost > 0 && (
+                <span className="text-warning"> {trNodes('· {0} unanswered', formatNumber(r.loaded.lost))}</span>
+              ),
+            )}
           </div>
         </>
       )}
@@ -122,23 +143,23 @@ export function LatencyReport({
   );
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold">Latency, idle and under load</h3>
+      <h3 className="text-sm font-semibold">{tr('Latency, idle and under load')}</h3>
       <div className="flex flex-col divide-y">
         {shown.map((r) => (
           <Row
             key={`${r.member ?? 'router'}-${r.target}`}
             r={r}
-            name={r.member === null ? 'The router' : (names.get(r.member) ?? r.member)}
+            name={r.member === null ? tr('The router') : (names.get(r.member) ?? r.member)}
             scale={scale}
             t={thresholds}
           />
         ))}
       </div>
       <p className="max-w-prose text-xs text-muted-foreground">
-        The grey bar is the idle median; the coloured one runs from the typical figure under load to its 95th percentile, and the
-        tick is the 99th, all on a scale to {formatNumber(scale)} ms. On the right, what load added: its 95th percentile less the
-        idle median. Under load means the phases that load the network (downloads, uploads, device to device, the busy household),
-        with their first seconds left out.
+        {trNodes(
+          'The grey bar is the idle median; the coloured one runs from the typical figure under load to its 95th percentile, and the tick is the 99th, all on a scale to {0} ms. On the right, what load added: its 95th percentile less the idle median. Under load means the phases that load the network (downloads, uploads, device to device, the busy household), with their first seconds left out.',
+          formatNumber(scale),
+        )}
       </p>
     </section>
   );

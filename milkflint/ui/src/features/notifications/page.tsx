@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { BellRingIcon, CheckCircle2Icon, CircleAlertIcon, SendIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -69,7 +70,7 @@ export function NotificationsPage(): ReactElement {
       const saved = await getNotificationSettings();
       setForm(fromSettings(saved));
       loadedSettings.reload();
-      setResult({ ok: true, text: 'Notification settings saved.' });
+      setResult({ ok: true, text: tr('Notification settings saved.') });
     } catch (error) {
       setResult({ ok: false, text: errorMessage(error) });
     } finally {
@@ -82,7 +83,7 @@ export function NotificationsPage(): ReactElement {
     setResult(undefined);
     try {
       await sendTestNotification();
-      setResult({ ok: true, text: 'Test notification sent.' });
+      setResult({ ok: true, text: tr('Test notification sent.') });
     } catch (error) {
       setResult({ ok: false, text: errorMessage(error) });
     } finally {
@@ -96,8 +97,8 @@ export function NotificationsPage(): ReactElement {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Notifications"
-        description="Send selected router events to an ntfy server you control or trust."
+        title={tr('Notifications')}
+        description={tr('Send selected router events to an ntfy server you control or trust.')}
         actions={
           <Button
             variant="outline"
@@ -107,17 +108,20 @@ export function NotificationsPage(): ReactElement {
             }}
           >
             <SendIcon />
-            Send test
+            {tr('Send test')}
           </Button>
         }
       />
       <Card>
-        <CardHeading title="ntfy connection" status="Credentials stay on the router and are never returned to the browser." />
+        <CardHeading
+          title={tr('ntfy connection')}
+          status={tr('Credentials stay on the router and are never returned to the browser.')}
+        />
         <CardContent className="flex flex-col gap-5 pt-4">
           <Field
             id="notifications-enabled"
-            label="Send event notifications"
-            hint="When off, no event messages are sent. The connection can still be tested."
+            label={tr('Send event notifications')}
+            hint={tr('When off, no event messages are sent. The connection can still be tested.')}
           >
             <Switch
               id="notifications-enabled"
@@ -129,8 +133,8 @@ export function NotificationsPage(): ReactElement {
           </Field>
           <Field
             id="notifications-server"
-            label="ntfy server URL"
-            hint="Use https://ntfy.sh or the base URL of your self hosted ntfy server. Do not include the topic here."
+            label={tr('ntfy server URL')}
+            hint={tr('Use https://ntfy.sh or the base URL of your self hosted ntfy server. Do not include the topic here.')}
           >
             <Input
               id="notifications-server"
@@ -144,8 +148,8 @@ export function NotificationsPage(): ReactElement {
           </Field>
           <Field
             id="notifications-topic"
-            label="Topic"
-            hint="Choose a private, hard to guess topic name. Anyone who knows a public ntfy topic can subscribe to it."
+            label={tr('Topic')}
+            hint={tr('Choose a private, hard to guess topic name. Anyone who knows a public ntfy topic can subscribe to it.')}
           >
             <Input
               id="notifications-topic"
@@ -160,11 +164,11 @@ export function NotificationsPage(): ReactElement {
           </Field>
           <Field
             id="notifications-token"
-            label="Access token"
+            label={tr('Access token')}
             hint={
               form.token_set
-                ? 'A token is saved. Leave this blank to keep it, or enter a new token to replace it.'
-                : 'Optional for public topics; required by many private servers.'
+                ? tr('A token is saved. Leave this blank to keep it, or enter a new token to replace it.')
+                : tr('Optional for public topics; required by many private servers.')
             }
           >
             <Input
@@ -172,7 +176,7 @@ export function NotificationsPage(): ReactElement {
               type="password"
               value={form.token}
               autoComplete="new-password"
-              placeholder={form.token_set ? 'Saved on router' : 'Optional bearer token'}
+              placeholder={form.token_set ? tr('Saved on router') : tr('Optional bearer token')}
               onChange={(event) => {
                 update('token', event.target.value);
               }}
@@ -181,8 +185,8 @@ export function NotificationsPage(): ReactElement {
           {form.token_set && (
             <Field
               id="notifications-clear-token"
-              label="Remove the saved token"
-              hint="Use this if you changed to a public topic or revoked the token."
+              label={tr('Remove the saved token')}
+              hint={tr('Use this if you changed to a public topic or revoked the token.')}
             >
               <Switch
                 id="notifications-clear-token"
@@ -197,12 +201,12 @@ export function NotificationsPage(): ReactElement {
       </Card>
 
       <Card>
-        <CardHeading title="Events" status="Choose which events may include router or device details in a message." />
+        <CardHeading title={tr('Events')} status={tr('Choose which events may include router or device details in a message.')} />
         <CardContent className="flex flex-col gap-5 pt-4">
           <Field
             id="notifications-new-device"
-            label="A device gets a new DHCP lease"
-            hint="Sends its hostname, local IP address, and MAC address to your ntfy server. Lease renewals are not sent."
+            label={tr('A device gets a new DHCP lease')}
+            hint={tr('Sends its hostname, local IP address, and MAC address to your ntfy server. Lease renewals are not sent.')}
           >
             <Switch
               id="notifications-new-device"
@@ -214,8 +218,8 @@ export function NotificationsPage(): ReactElement {
           </Field>
           <Field
             id="notifications-interface-down"
-            label="A network interface goes down"
-            hint="Sends the interface name. Planned restarts can also generate this event."
+            label={tr('A network interface goes down')}
+            hint={tr('Sends the interface name. Planned restarts can also generate this event.')}
           >
             <Switch
               id="notifications-interface-down"
@@ -226,7 +230,7 @@ export function NotificationsPage(): ReactElement {
             />
           </Field>
           <Note tone="info" icon={<BellRingIcon />}>
-            Test delivery before enabling events. Keep the token private and use HTTPS whenever the server supports it.
+            {tr('Test delivery before enabling events. Keep the token private and use HTTPS whenever the server supports it.')}
           </Note>
           {result !== undefined && (
             <Note tone={result.ok ? 'success' : 'warning'} icon={result.ok ? <CheckCircle2Icon /> : <CircleAlertIcon />}>
@@ -240,7 +244,7 @@ export function NotificationsPage(): ReactElement {
                 void save();
               }}
             >
-              {saving ? 'Saving…' : 'Save notifications'}
+              {saving ? tr('Saving…') : tr('Save notifications')}
             </Button>
           </div>
         </CardContent>

@@ -7,6 +7,7 @@
 // Remote access pages make one for a zone they set up, and their Remove
 // takes it out with the rest of the zone. Those zones' own rules already let
 // DNS through to the router.
+import { tr } from '@/lib/i18n';
 import { bool, type Change, type Section } from '@/lib/api/uci';
 import { SERVER } from '../remote-access/sections';
 import { GUEST_IDS, type GuestId } from '../wifi-guest/guest';
@@ -32,7 +33,8 @@ export function interceptOn(firewall: readonly Section[]): boolean {
 
 export function addIntercept(zone: InterceptZone): Change {
   // Intercept DNS (MilkFlint), Intercept DNS Guest2 (MilkFlint), Intercept DNS Remote access (MilkFlint)…
-  const which = zone === 'lan' ? '' : zone === SERVER ? ' Remote access' : ` ${zone.charAt(0).toUpperCase()}${zone.slice(1)}`;
+  const which =
+    zone === 'lan' ? '' : zone === SERVER ? ' ' + tr('Remote access') : ` ${zone.charAt(0).toUpperCase()}${zone.slice(1)}`;
   return {
     op: 'add',
     config: 'firewall',

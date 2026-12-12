@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { KeyRoundIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { href } from '@/lib/router';
@@ -14,15 +15,15 @@ export function PasswordBar({ password }: { password: 'none' | 'old-default' }):
       <KeyRoundIcon aria-hidden="true" className="size-4 shrink-0 text-warning" />
       <p className="min-w-0 flex-1 truncate sm:whitespace-normal">
         <span className="font-semibold">
-          {password === 'none' ? 'No admin password set.' : 'The default admin password is still in use.'}
+          {password === 'none' ? tr('No admin password set.') : tr('The default admin password is still in use.')}
         </span>
-        <span className="hidden sm:inline"> Anyone on your network can change these settings.</span>
+        <span className="hidden sm:inline"> {tr('Anyone on your network can change these settings.')}</span>
       </p>
       <a
         href={href('admin-password')}
         className="shrink-0 font-semibold text-foreground underline underline-offset-2 hover:no-underline"
       >
-        {password === 'none' ? 'Set one' : 'Change it'}
+        {password === 'none' ? tr('Set one') : tr('Change it')}
       </a>
     </div>
   );
