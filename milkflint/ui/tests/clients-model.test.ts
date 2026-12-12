@@ -62,7 +62,7 @@ const device = (over: Partial<Device>): Device => ({
   up: undefined,
   ...over,
 });
-const wifi = (band: string | undefined, ssid = 'home'): Device['wifi'] => ({
+const wifi = (band: string | undefined, ssid = 'home'): NonNullable<Device['wifi']> => ({
   band,
   ssid,
   signal: -50,
@@ -92,6 +92,14 @@ test('the answer counts online devices, on Wi-Fi by band (lowest first) and wire
     ],
   });
   assert.deepEqual(deviceCounts([]), { known: 0, online: 0, wifi: 0, wired: 0, bands: [] });
+});
+
+test('the overview counts each Multi-Link device once, regardless of association order', () => {
+  const links = (band: string, linkFrequencies: number[]) => device({ online: true, wifi: { ...wifi(band), linkFrequencies } });
+  assert.deepEqual(
+    deviceCounts([links('Multi-Link · 5 GHz + 6 GHz', [5180, 6135]), links('Multi-Link · 6 GHz + 5 GHz', [6135, 5180])]).bands,
+    [{ band: 'Multi-Link', count: 2 }],
+  );
 });
 
 test('how a device is connected, in words', () => {
