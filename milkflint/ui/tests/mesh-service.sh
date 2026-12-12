@@ -43,6 +43,8 @@ expected=enabled,enable
 check boot
 expected=enabled,enable,running,start
 check save
+auto=2
+check save
 mode=mesh auto=0 running=1 boot=1
 expected=enabled,running,restart
 check save

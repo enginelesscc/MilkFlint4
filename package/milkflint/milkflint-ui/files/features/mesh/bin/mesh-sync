@@ -6,7 +6,8 @@ service=/etc/init.d/mesh11sd
 
 enabled=$(uci -q get mesh11sd.setup.enabled)
 if [ "$enabled" = 1 ]; then
-	if [ "$(uci -q get mesh11sd.setup.auto_config)" != 1 ] &&
+	auto=$(uci -q get mesh11sd.setup.auto_config)
+	if [ "$auto" != 1 ] && [ "$auto" != 2 ] &&
 		! uci -q show wireless | grep -q "\.mode='mesh'"; then
 		enabled=0
 		uci set mesh11sd.setup.enabled=0 && uci commit mesh11sd || exit 1
