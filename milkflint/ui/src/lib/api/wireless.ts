@@ -99,6 +99,7 @@ const rate = z
 const station = z
   .object({
     mac: z.string(),
+    associationFrequency: z.number().optional(),
     linkFrequencies: z.array(z.number()).optional(),
     signal: z.number().optional(),
     signal_avg: z.number().optional(),
@@ -124,17 +125,22 @@ const associations = z.object({
 });
 
 /** Only accepted links for this station. The AP's top-level freq can belong to a different client. */
-export function stationFrequencies({ clients }: z.input<typeof associations>): Map<string, number[]> {
-  const result = new Map<string, number[]>();
+export function stationFrequencies({
+  clients,
+}: z.input<typeof associations>): Map<string, Pick<Station, 'associationFrequency' | 'linkFrequencies'>> {
+  const result = new Map<string, Pick<Station, 'associationFrequency' | 'linkFrequencies'>>();
   for (const [mac, client] of Object.entries(clients)) {
     const links = client.links ?? [];
     const frequencies = new Set<number>();
     for (const freq of [client.freq, ...links.map((link) => link.freq)]) {
       if (freq !== undefined && freq >= 2400 && freq <= 7125) frequencies.add(freq);
     }
-    const list = [...frequencies];
-    result.set(mac.toLowerCase(), list);
-    for (const link of links) if (link.address !== undefined) result.set(link.address.toLowerCase(), list);
+    const details = {
+      associationFrequency: client.freq !== undefined && frequencies.has(client.freq) ? client.freq : undefined,
+      linkFrequencies: [...frequencies],
+    };
+    result.set(mac.toLowerCase(), details);
+    for (const link of links) if (link.address !== undefined) result.set(link.address.toLowerCase(), details);
   }
   return result;
 }
@@ -149,7 +155,7 @@ export async function getStations(device: string, mlo = false): Promise<Station[
       : undefined,
   ]);
   if (frequencies === undefined) return reply.results;
-  return reply.results.map((s) => ({ ...s, linkFrequencies: frequencies.get(s.mac.toLowerCase()) }));
+  return reply.results.map((s) => ({ ...s, ...frequencies.get(s.mac.toLowerCase()) }));
 }
 
 /** The Wi-Fi generation a rate was sent at: 7, 6, 5, 4, or 0 for the older ones (a/b/g). */

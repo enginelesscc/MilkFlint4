@@ -270,9 +270,14 @@ test('the association frequency comes first, with only the other links negotiate
     'AA:01': { freq: 6135, links: [{ freq: 5180, address: 'BB:01' }, { freq: 6135 }, { freq: 0 }] },
     'AA:02': { freq: 5180 },
     'AA:03': {},
+    'AA:05': { freq: 0, links: [{ freq: 2412 }] },
   };
   const frequencies = stationFrequencies({ clients });
-  const band = (mac: string) => apBand(ap, { mac, linkFrequencies: frequencies.get(mac) });
+  const band = (mac: string) => apBand(ap, { mac, ...frequencies.get(mac) });
+  assert.equal(frequencies.get('aa:01')?.associationFrequency, 6135);
+  assert.deepEqual(frequencies.get('bb:01')?.linkFrequencies, [6135, 5180]);
+  assert.equal(frequencies.get('aa:05')?.associationFrequency, undefined);
+  assert.equal(band('aa:05'), 'Multi-Link · 2.4 GHz');
   assert.equal(band('aa:01'), 'Multi-Link · 6 GHz + 5 GHz');
   assert.equal(band('bb:01'), band('aa:01'));
   assert.equal(band('aa:02'), 'Multi-Link · 5 GHz');

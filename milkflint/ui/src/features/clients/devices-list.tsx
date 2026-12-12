@@ -52,7 +52,16 @@ function Connection({ d }: { d: Device }): ReactElement {
         aria-hidden="true"
         className={cn('size-2 shrink-0 rounded-full', d.online ? 'bg-success' : 'border border-muted-foreground')}
       />
-      <span className="truncate">{connectionText(d)}</span>
+      {d.wifi?.linkFrequencies !== undefined && d.wifi.linkFrequencies.length > 0 ? (
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span>{d.wifi.band}</span>
+          {d.wifi.ssid !== undefined && d.wifi.ssid !== '' && (
+            <span className="text-xs wrap-anywhere text-muted-foreground">{d.wifi.ssid}</span>
+          )}
+        </span>
+      ) : (
+        <span className="truncate">{connectionText(d)}</span>
+      )}
     </span>
   );
 }

@@ -17,6 +17,8 @@ export interface Device {
   wifi:
     | {
         band: string | undefined;
+        associationFrequency?: number | undefined;
+        linkFrequencies?: number[] | undefined;
         ssid: string | undefined;
         signal: number | undefined;
         snr: number | undefined;
@@ -112,6 +114,8 @@ export async function loadClients(prev?: ClientsCounters): Promise<{ data: Clien
       d.online = true;
       const link = {
         band: apBand(ap, s),
+        associationFrequency: s.associationFrequency,
+        linkFrequencies: s.linkFrequencies,
         ssid: ap.ssid,
         signal: s.signal_avg ?? s.signal,
         snr: stationSnr(s, ap.info?.noise),

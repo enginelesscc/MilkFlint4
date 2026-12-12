@@ -5,6 +5,7 @@
 // Data usage, Home).
 import { inSubnet } from '@/lib/api/network';
 import { type Change, type Section, str } from '@/lib/api/uci';
+import { MLO_BAND } from '@/lib/api/wireless';
 import type { Device } from './api';
 
 /** What a device without a name is called, wherever devices are listed; its address goes beside or under it. */
@@ -57,7 +58,8 @@ export function deviceCounts(devices: readonly Pick<Device, 'online' | 'wifi'>[]
     online += 1;
     if (d.wifi === undefined) continue;
     wifi += 1;
-    const band = d.wifi.band ?? 'Wi-Fi';
+    // Different association orders still belong to the same Multi-Link network type.
+    const band = d.wifi.linkFrequencies !== undefined ? MLO_BAND : (d.wifi.band ?? 'Wi-Fi');
     bands.set(band, (bands.get(band) ?? 0) + 1);
   }
   const rank = (b: string): number => {
