@@ -6,6 +6,7 @@
 // all of them unset: OpenWrt's default, the firmware deciding for the radio and
 // beacons telling devices not to.
 
+import { tr } from '@/lib/i18n';
 export type SprMode = 'auto' | 'devices' | 'fixed' | 'off';
 
 export interface SprSetting {
@@ -21,10 +22,18 @@ export const SPR_THRESHOLDS = [-77, -72, -67, -62] as const;
 export const SPR_DEFAULT_THRESHOLD = -72;
 
 export const SPR_MODE_LABELS: Record<SprMode, string> = {
-  auto: 'Automatic',
-  devices: 'Automatic with device support',
-  fixed: 'Fixed threshold with device support',
-  off: 'Off',
+  get auto(): string {
+    return tr('Automatic');
+  },
+  get devices(): string {
+    return tr('Automatic with device support');
+  },
+  get fixed(): string {
+    return tr('Fixed threshold with device support');
+  },
+  get off(): string {
+    return tr('Off');
+  },
 };
 
 /** The modes to offer: only a driver with the setting can have a fixed threshold, or none. */
@@ -35,15 +44,15 @@ export function sprModes(driverHasModes: boolean): SprMode[] {
 export function sprHint(mode: SprMode | 'custom'): string {
   switch (mode) {
     case 'auto':
-      return 'The radio adjusts spatial reuse automatically. Connected devices do not use it.';
+      return tr('The radio adjusts spatial reuse automatically. Connected devices do not use it.');
     case 'devices':
-      return 'The radio adjusts spatial reuse automatically. Compatible devices can transmit up to the selected threshold.';
+      return tr('The radio adjusts spatial reuse automatically. Compatible devices can transmit up to the selected threshold.');
     case 'fixed':
-      return 'The radio and compatible devices use the selected threshold.';
+      return tr('The radio and compatible devices use the selected threshold.');
     case 'off':
-      return 'Disable spatial reuse on the radio and connected devices.';
+      return tr('Disable spatial reuse on the radio and connected devices.');
     case 'custom':
-      return 'This radio uses a custom he_spr_sr_control value. Select a different option to replace it.';
+      return tr('This radio uses a custom he_spr_sr_control value. Select a different option to replace it.');
   }
 }
 
@@ -91,22 +100,22 @@ export function sprNow(
   now: { running: boolean; mode: string | null; control: number | null; offset: number | null } | undefined,
 ): string {
   if (now?.running !== true) return '';
-  const radio = now.mode === 'fixed' ? 'a fixed threshold' : now.mode === 'off' ? 'off' : 'the firmware’s choice';
+  const radio = now.mode === 'fixed' ? tr('a fixed threshold') : now.mode === 'off' ? tr('off') : tr('the firmware’s choice');
   // he_spr_sr_control bit 1: reuse by threshold not allowed; with no element in the beacons at all, it's up to them
   const devices =
     now.control === null
-      ? 'free to choose'
+      ? tr('free to choose')
       : (now.control & 2) !== 0
-        ? 'not allowed'
+        ? tr('not allowed')
         : now.offset === null
-          ? 'allowed'
-          : `allowed up to ${String(PD_MIN_DBM + now.offset)} dBm`;
-  return `In use now: radio ${radio}, devices ${devices}.`;
+          ? tr('allowed')
+          : tr('allowed up to {0} dBm', String(PD_MIN_DBM + now.offset));
+  return tr('In use now: radio {0}, devices {1}.', radio, devices);
 }
 
 /** "-72 dBm", with what each end of the choices means */
 export function sprThresholdLabel(dbm: number): string {
   const note =
-    dbm === SPR_THRESHOLDS[0] ? ' (cautious)' : dbm === SPR_THRESHOLDS[SPR_THRESHOLDS.length - 1] ? ' (most reuse)' : '';
+    dbm === SPR_THRESHOLDS[0] ? ' (cautious)' : dbm === SPR_THRESHOLDS[SPR_THRESHOLDS.length - 1] ? ' ' + tr('(most reuse)') : '';
   return `${String(dbm)} dBm${note}`;
 }

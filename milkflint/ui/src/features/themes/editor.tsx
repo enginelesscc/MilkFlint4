@@ -2,6 +2,7 @@
 // go with it) or every colour one at a time, for light and dark, with the
 // draft drawn beside it and checked against WCAG 2.2 AA as you go. Saved on
 // the router as a custom theme (src/theme/custom.ts); a new one is put in use.
+import { tr, trNodes } from '@/lib/i18n';
 import { ArrowLeftIcon, CheckCircle2Icon, RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import { Field } from '@/components/field';
@@ -82,7 +83,7 @@ function ColorRow({
       <div className="flex min-w-0 flex-col">
         <label htmlFor={id} className="text-sm font-medium">
           {label}
-          {changed && <span className="ml-2 text-xs font-normal text-muted-foreground">changed</span>}
+          {changed && <span className="ml-2 text-xs font-normal text-muted-foreground">{tr('changed')}</span>}
         </label>
         {hint !== undefined && <span className="text-xs text-muted-foreground">{hint}</span>}
       </div>
@@ -90,7 +91,7 @@ function ColorRow({
         <input
           type="color"
           value={value}
-          aria-label={`${label}: pick a colour`}
+          aria-label={tr('{0}: pick a colour', label)}
           onChange={(e) => {
             onPick(e.target.value);
           }}
@@ -101,7 +102,7 @@ function ColorRow({
           value={text}
           spellCheck={false}
           maxLength={7}
-          aria-label={`${label}: hex value`}
+          aria-label={tr('{0}: hex value', label)}
           onChange={(e) => {
             setText(e.target.value);
             if (HEX.test(e.target.value.trim())) commit(e.target.value);
@@ -114,8 +115,8 @@ function ColorRow({
         <Button
           size="icon"
           variant="ghost"
-          aria-label={`Put ${label} back`}
-          title="Put back"
+          aria-label={tr('Put {0} back', label)}
+          title={tr('Put back')}
           disabled={!changed}
           onClick={onReset}
           className={cn('size-8', !changed && 'invisible')}
@@ -138,20 +139,23 @@ function Contrast({
   return (
     <section aria-labelledby="theme-contrast" className="flex flex-col gap-2">
       <h3 id="theme-contrast" className="text-sm font-semibold">
-        Contrast
+        {tr('Contrast')}
       </h3>
       {total === 0 ? (
         <p className="flex items-start gap-2 text-sm">
           <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-          Every pair meets WCAG 2.2 AA, in light and in dark.
+          {tr('Every pair meets WCAG 2.2 AA, in light and in dark.')}
         </p>
       ) : (
         <>
           <p className="flex items-start gap-2 text-sm">
             <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
             <span>
-              {total} {total === 1 ? 'pair is' : 'pairs are'} below WCAG 2.2 AA: text needs 4.5:1, form borders, focus rings and
-              chart lines 3:1.
+              {trNodes(
+                '{0} {1} below WCAG 2.2 AA: text needs 4.5:1, form borders, focus rings and chart lines 3:1.',
+                total,
+                total === 1 ? tr('pair is') : tr('pairs are'),
+              )}
             </span>
           </p>
           <ul className="flex flex-col divide-y text-sm">
@@ -159,9 +163,9 @@ function Contrast({
               failures[s].map((f) => (
                 <li key={`${s}-${f.fg}-${f.bg}`} className="flex items-center gap-3 py-1.5">
                   <span className="min-w-0 flex-1">
-                    {TOKEN_LABELS[f.fg]} on {TOKEN_LABELS[f.bg].toLowerCase()}
+                    {TOKEN_LABELS[f.fg]} {tr('on')} {TOKEN_LABELS[f.bg].toLowerCase()}
                     <span className="block text-xs text-muted-foreground tabular">
-                      {s === 'light' ? 'Light' : 'Dark'}: {f.ratio.toFixed(1)}:1, needs {f.min}:1
+                      {trNodes('{0}: {1}:1, needs {2}:1', s === 'light' ? tr('Light') : tr('Dark'), f.ratio.toFixed(1), f.min)}
                     </span>
                   </span>
                   <Button
@@ -171,7 +175,7 @@ function Contrast({
                       onShow(s, f.fg);
                     }}
                   >
-                    Change
+                    {tr('Change')}
                   </Button>
                 </li>
               )),
@@ -227,7 +231,7 @@ export function ThemeEditor({
   );
   const total = failures.light.length + failures.dark.length;
   const trimmed = name.trim();
-  const nameError = trimmed === '' ? 'Give it a name.' : undefined;
+  const nameError = trimmed === '' ? tr('Give it a name.') : undefined;
   const dirty = !editing || trimmed !== source.name || JSON.stringify(changes) !== JSON.stringify(source.colors);
 
   const setScheme1 = (next: ColorChanges): void => {
@@ -254,13 +258,13 @@ export function ThemeEditor({
     try {
       if (source.id !== undefined) {
         await saveCustomTheme({ id: source.id, name: trimmed, base: base.id, colors: changes });
-        onStatus({ phase: 'done', nothingChanged: false, note: `${trimmed} is saved.` });
+        onStatus({ phase: 'done', nothingChanged: false, note: tr('{0} is saved.', trimmed) });
       } else {
         await saveCustomTheme(
           { id: newCustomId(trimmed, takenIds), name: trimmed, base: base.id, colors: changes },
           { use: true },
         );
-        onStatus({ phase: 'done', nothingChanged: false, note: `${trimmed} is saved and in use.` });
+        onStatus({ phase: 'done', nothingChanged: false, note: tr('{0} is saved and in use.', trimmed) });
       }
       window.location.hash = '#/themes';
     } catch (e) {
@@ -294,13 +298,13 @@ export function ThemeEditor({
   return (
     <>
       <PageHeader
-        title={editing ? `Edit ${source.name}` : `Customise ${base.name}`}
-        description="Adjust light and dark colours and see the results in the preview."
+        title={editing ? tr('Edit {0}', source.name) : tr('Customise {0}', base.name)}
+        description={tr('Adjust light and dark colours and see the results in the preview.')}
         actions={
           <Button variant="outline" asChild>
             <a href="#/themes">
               <ArrowLeftIcon />
-              All themes
+              {tr('All themes')}
             </a>
           </Button>
         }
@@ -313,7 +317,7 @@ export function ThemeEditor({
               id="theme-name"
               label="Name"
               className="py-0"
-              hint={`From ${base.name}. Light or dark stays each device’s own choice.`}
+              hint={tr('From {0}. Light or dark stays each device’s own choice.', base.name)}
               error={nameError}
             >
               <Input
@@ -332,7 +336,7 @@ export function ThemeEditor({
         <div className="flex flex-col gap-4 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <Card>
             <CardContent className="flex flex-col gap-4">
-              <CardTitle>{scheme === 'light' ? 'Preview, light' : 'Preview, dark'}</CardTitle>
+              <CardTitle>{scheme === 'light' ? tr('Preview, light') : tr('Preview, dark')}</CardTitle>
               <ThemeSample
                 themeId={DRAFT_ID}
                 dark={scheme === 'dark'}
@@ -345,37 +349,37 @@ export function ThemeEditor({
         <Card className="lg:col-start-1">
           <CardContent className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>{scheme === 'light' ? 'Light colours' : 'Dark colours'}</CardTitle>
+              <CardTitle>{scheme === 'light' ? tr('Light colours') : tr('Dark colours')}</CardTitle>
               <Segmented
-                label="Colours changed"
+                label={tr('Colours changed')}
                 value={scheme}
                 options={[
-                  { value: 'light', label: 'Light' },
-                  { value: 'dark', label: 'Dark' },
+                  { value: 'light', label: tr('Light') },
+                  { value: 'dark', label: tr('Dark') },
                 ]}
                 onChange={setScheme}
               />
             </div>
             <Tabs
-              label="Which colours"
+              label={tr('Which colours')}
               prefix="theme-colors"
               items={[
-                { id: 'main', label: 'Main colours' },
-                { id: 'all', label: 'Every colour' },
+                { id: 'main', label: tr('Main colours') },
+                { id: 'all', label: tr('Every colour') },
               ]}
               value={tab}
               onChange={setTab}
             />
             <TabPanel prefix="theme-colors" id="main" value={tab} className="flex flex-col gap-4">
               <p className="text-xs text-muted-foreground">
-                Each also sets the colours that go with it: a new accent brings its hover, tints and focus rings.
+                {tr('Each also sets the colours that go with it: a new accent brings its hover, tints and focus rings.')}
               </p>
               {mainRows(MAIN_COLORS)}
-              <h3 className="pt-2 text-sm font-semibold">States</h3>
+              <h3 className="pt-2 text-sm font-semibold">{tr('States')}</h3>
               {mainRows(STATUS_COLORS)}
             </TabPanel>
             <TabPanel prefix="theme-colors" id="all" value={tab} className="flex flex-col gap-4">
-              <p className="text-xs text-muted-foreground">One colour at a time, nothing else moves with it.</p>
+              <p className="text-xs text-muted-foreground">{tr('One colour at a time, nothing else moves with it.')}</p>
               {TOKEN_GROUPS.map((g) => (
                 <section key={g.title} aria-label={g.title} className="flex flex-col">
                   <h3 className="text-sm font-semibold">{g.title}</h3>
@@ -410,10 +414,14 @@ export function ThemeEditor({
           total === 0
             ? []
             : [
-                `${String(total)} colour ${total === 1 ? 'pair is' : 'pairs are'} below WCAG 2.2 AA (see Contrast). It saves anyway.`,
+                tr(
+                  '{0} colour {1} below WCAG 2.2 AA (see Contrast). It saves anyway.',
+                  String(total),
+                  total === 1 ? tr('pair is') : tr('pairs are'),
+                ),
               ]
         }
-        warningTitle="Some text or lines are hard to see"
+        warningTitle={tr('Some text or lines are hard to see')}
         confirm={undefined}
         onSave={() => {
           void save();

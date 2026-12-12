@@ -2,6 +2,7 @@
 // Queue's limits while it shapes), the router's addresses on it, how long
 // it's been connected and how. In access point mode, the link to the main
 // router instead.
+import { tr, trNodes } from '@/lib/i18n';
 import type { ReactElement, ReactNode } from 'react';
 import { Progress } from '@/components/ui/progress';
 import { ipv4, wanIpv6 } from '@/lib/api/network';
@@ -33,17 +34,19 @@ function Rate({ dir, rate, limit }: { dir: 'down' | 'up'; rate: number | undefin
       {/* in one column the figures go under the label, each whole */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
         <span className="whitespace-nowrap text-muted-foreground">
-          <Way dir={dir} /> {dir === 'down' ? 'Download' : 'Upload'} now
+          <Way dir={dir} /> {dir === 'down' ? 'Download' : 'Upload'} {tr('now')}
         </span>
         <span className="ml-auto font-medium whitespace-nowrap tabular narrow:ml-0">
           {rate === undefined ? '—' : formatBitrate(rate)}
-          {limit !== undefined && <span className="font-normal text-muted-foreground"> of {formatBitrate(limit)}</span>}
+          {limit !== undefined && (
+            <span className="font-normal text-muted-foreground"> {trNodes('of {0}', formatBitrate(limit))}</span>
+          )}
         </span>
       </div>
       {limit !== undefined && (
         <Progress
           value={rate === undefined ? 0 : (rate / limit) * 100}
-          aria-label={`${dir === 'down' ? 'Download' : 'Upload'}, share of Smart Queue’s limit`}
+          aria-label={tr('{0}, share of Smart Queue’s limit', dir === 'down' ? 'Download' : 'Upload')}
           indicatorClassName={dir === 'down' ? 'bg-chart-2' : 'bg-chart-1'}
         />
       )}
@@ -54,7 +57,15 @@ function Rate({ dir, rate, limit }: { dir: 'down' | 'up'; rate: number | undefin
 /** A line between the rows that show (a row that doesn't fit is hidden, and takes no line with it). */
 const ROWS = 'flex flex-col [&>*:not(:first-child)]:border-t';
 
-const protoName: Record<string, string> = { dhcp: 'Automatic (DHCP)', pppoe: 'PPPoE', static: 'Static IP' };
+const protoName: Record<string, string> = {
+  get dhcp(): string {
+    return tr('Automatic (DHCP)');
+  },
+  pppoe: 'PPPoE',
+  get static(): string {
+    return tr('Static IP');
+  },
+};
 
 export function InternetDetailsCard({ d, ap }: { d: Dashboard; ap: boolean }): ReactElement {
   const latest = d.history[d.history.length - 1];
@@ -65,18 +76,18 @@ export function InternetDetailsCard({ d, ap }: { d: Dashboard; ap: boolean }): R
     const online = d.lan?.up === true && gateway !== undefined;
     return (
       <Widget
-        title="Main router"
+        title={tr('Main router')}
         aside={
           <>
-            <StateBadge tone={online ? 'success' : 'destructive'}>{online ? 'Connected' : 'Not connected'}</StateBadge>
-            <WidgetLink href={href('mode')}>Operating mode</WidgetLink>
+            <StateBadge tone={online ? 'success' : 'destructive'}>{online ? tr('Connected') : tr('Not connected')}</StateBadge>
+            <WidgetLink href={href('mode')}>{tr('Operating mode')}</WidgetLink>
           </>
         }
       >
         <dl className={cn(ROWS, 'px-5')}>
-          <Row label="Main router">{gateway ?? '—'}</Row>
-          <Row label="This router">{ipv4(d.lan)?.split('/')[0] ?? 'No IPv4 address'}</Row>
-          {d.lan?.uptime !== undefined && <Row label="Connected for">{formatDuration(d.lan.uptime)}</Row>}
+          <Row label={tr('Main router')}>{gateway ?? '—'}</Row>
+          <Row label={tr('This router')}>{ipv4(d.lan)?.split('/')[0] ?? tr('No IPv4 address')}</Row>
+          {d.lan?.uptime !== undefined && <Row label={tr('Connected for')}>{formatDuration(d.lan.uptime)}</Row>}
         </dl>
       </Widget>
     );
@@ -99,7 +110,7 @@ export function InternetDetailsCard({ d, ap }: { d: Dashboard; ap: boolean }): R
       aside={
         <>
           <StateBadge tone={wan === undefined ? 'off' : online ? 'success' : 'destructive'}>
-            {wan === undefined ? 'Not set up' : online ? 'Online' : 'Offline'}
+            {wan === undefined ? tr('Not set up') : online ? 'Online' : 'Offline'}
           </StateBadge>
           <WidgetLink href={href('internet')}>Internet</WidgetLink>
         </>
@@ -114,39 +125,42 @@ export function InternetDetailsCard({ d, ap }: { d: Dashboard; ap: boolean }): R
         )}
         {/* the details at the foot, under the rates, however tall its cell */}
         <dl className={cn(ROWS, rates && 'mt-auto')}>
-          <Row label={behind === undefined ? 'Public address' : 'WAN address'}>
-            {v4 ?? 'No IPv4 address'}
+          <Row label={behind === undefined ? tr('Public address') : tr('WAN address')}>
+            {v4 ?? tr('No IPv4 address')}
             {behind !== undefined && (
               <span className="block text-xs font-normal text-muted-foreground">
                 {behind === 'cgnat'
-                  ? 'Shared by your provider between customers (CGNAT)'
-                  : 'Private: behind another router, like your provider’s'}
+                  ? tr('Shared by your provider between customers (CGNAT)')
+                  : tr('Private: behind another router, like your provider’s')}
               </span>
             )}
           </Row>
           {/* an IPv6 address may break anywhere rather than overflow */}
           {(v6.address !== undefined || v6.range === undefined) && (
             <Row label="IPv6">
-              <span className="break-all">{v6.address?.split('/')[0] ?? 'None'}</span>
+              <span className="break-all">{v6.address?.split('/')[0] ?? tr('None')}</span>
             </Row>
           )}
           {v6.range !== undefined && (
-            <Row label="IPv6 range">
+            <Row label={tr('IPv6 range')}>
               <span className="break-all">{v6.range}</span>
             </Row>
           )}
-          {online && wan.uptime !== undefined && <Row label="Connected for">{formatDuration(wan.uptime)}</Row>}
-          {wan !== undefined && <Row label="Connection">{protoName[wan.proto] ?? wan.proto}</Row>}
+          {online && wan.uptime !== undefined && <Row label={tr('Connected for')}>{formatDuration(wan.uptime)}</Row>}
+          {wan !== undefined && <Row label={tr('Connection')}>{protoName[wan.proto] ?? wan.proto}</Row>}
           {gateway !== undefined && <Row label="Gateway">{gateway}</Row>}
           <Row label="Smart Queue">
             {d.cake.length === 0 ? (
               <a href={href('sqm')} className="link">
-                Off: set it up
+                {tr('Off: set it up')}
               </a>
             ) : (
               <>
-                {down?.bandwidth === undefined ? 'no limit' : formatBitrate(down.bandwidth)} down,{' '}
-                {up?.bandwidth === undefined ? 'no limit' : formatBitrate(up.bandwidth)} up
+                {trNodes(
+                  '{0} down, {1} up',
+                  down?.bandwidth === undefined ? tr('no limit') : formatBitrate(down.bandwidth),
+                  up?.bandwidth === undefined ? tr('no limit') : formatBitrate(up.bandwidth),
+                )}
               </>
             )}
           </Row>

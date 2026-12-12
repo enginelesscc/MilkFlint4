@@ -11,6 +11,7 @@
 // picked. Each rule skips devices given extra time (the devctl_extra set);
 // pausing puts devices in devctl_paused, which one rule blocks. Both sets are
 // filled at runtime by the router (milkflint.devicecontrol), never by a save.
+import { locale, tr } from '@/lib/i18n';
 import { type Values, type Wanted, reconcile, type Owned } from '@/lib/api/owned';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { GUEST_IDS } from '../wifi-guest/guest';
@@ -71,23 +72,59 @@ export interface Preset {
 export const PRESETS: readonly Preset[] = [
   {
     id: 'bedtime',
-    window: { start: '21:00', stop: '07:00', days: [...DAYS], label: 'Bedtime' },
-    hint: '21:00–07:00 every night',
+    window: {
+      start: '21:00',
+      stop: '07:00',
+      days: [...DAYS],
+      get label(): string {
+        return tr('Bedtime');
+      },
+    },
+    get hint(): string {
+      return tr('21:00–07:00 every night');
+    },
   },
   {
     id: 'school-nights',
-    window: { start: '21:00', stop: '07:00', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Sun'], label: 'School nights' },
-    hint: '21:00–07:00, Sunday to Thursday night',
+    window: {
+      start: '21:00',
+      stop: '07:00',
+      days: ['Mon', 'Tue', 'Wed', 'Thu', 'Sun'],
+      get label(): string {
+        return tr('School nights');
+      },
+    },
+    get hint(): string {
+      return tr('21:00–07:00, Sunday to Thursday night');
+    },
   },
   {
     id: 'school-hours',
-    window: { start: '08:30', stop: '15:30', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], label: 'School hours' },
-    hint: '08:30–15:30 on weekdays',
+    window: {
+      start: '08:30',
+      stop: '15:30',
+      days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+      get label(): string {
+        return tr('School hours');
+      },
+    },
+    get hint(): string {
+      return tr('08:30–15:30 on weekdays');
+    },
   },
   {
     id: 'weekends',
-    window: { start: '23:00', stop: '08:00', days: ['Fri', 'Sat'], label: 'Weekends' },
-    hint: '23:00–08:00 on Friday and Saturday night',
+    window: {
+      start: '23:00',
+      stop: '08:00',
+      days: ['Fri', 'Sat'],
+      get label(): string {
+        return tr('Weekends');
+      },
+    },
+    get hint(): string {
+      return tr('23:00–08:00 on Friday and Saturday night');
+    },
   },
 ];
 
@@ -104,9 +141,9 @@ export function isOvernight(w: Pick<Window, 'start' | 'stop'>): boolean {
 }
 
 export function windowError(w: Window): string | undefined {
-  if (!HHMM.test(w.start) || !HHMM.test(w.stop)) return 'Times as hh:mm, e.g. 21:00.';
-  if (w.start === w.stop) return 'It can’t start and end at the same time.';
-  if (w.days.length === 0) return 'Pick at least one day.';
+  if (!HHMM.test(w.start) || !HHMM.test(w.stop)) return tr('Times as hh:mm, e.g. 21:00.');
+  if (w.start === w.stop) return tr('It can’t start and end at the same time.');
+  if (w.days.length === 0) return tr('Pick at least one day.');
   return undefined;
 }
 
@@ -239,7 +276,7 @@ function labelOf(name: string | undefined): string {
     .replace(/, (Guest Wi-Fi|guest[23]?)$/, '')
     .replace(/ \(morning\)$/, '')
     .trim();
-  return label === '' || label === 'always off' ? DEFAULT_LABEL : label;
+  return label === '' || label === 'always off' ? tr(DEFAULT_LABEL) : label;
 }
 
 function plain(s: Section, wan: string, kind: 'person' | 'guest', person: Person | undefined, zone?: string): boolean {
@@ -826,17 +863,31 @@ function dayRange(days: readonly Day[]): string {
   const parts = runs.map((r) =>
     r.length >= 3 ? `${DAYS[r[0] ?? 0] ?? ''}–${DAYS[r.at(-1) ?? 0] ?? ''}` : r.map((i) => DAYS[i] ?? '').join(', '),
   );
-  return new Intl.ListFormat('en-GB').format(parts.join(', ').split(', '));
+  return new Intl.ListFormat(locale).format(parts.join(', ').split(', '));
 }
 
 const FULL: Record<Day, string> = {
-  Mon: 'Monday',
-  Tue: 'Tuesday',
-  Wed: 'Wednesday',
-  Thu: 'Thursday',
-  Fri: 'Friday',
-  Sat: 'Saturday',
-  Sun: 'Sunday',
+  get Mon(): string {
+    return tr('Monday');
+  },
+  get Tue(): string {
+    return tr('Tuesday');
+  },
+  get Wed(): string {
+    return tr('Wednesday');
+  },
+  get Thu(): string {
+    return tr('Thursday');
+  },
+  get Fri(): string {
+    return tr('Friday');
+  },
+  get Sat(): string {
+    return tr('Saturday');
+  },
+  get Sun(): string {
+    return tr('Sunday');
+  },
 };
 
 /** The days of a window in words: "on school nights", "on weekdays", "every night", "on Fri and Sat nights". */
@@ -844,13 +895,13 @@ export function daysText(win: Pick<Window, 'days' | 'start' | 'stop'>): string {
   const w = { ...win, days: ordered(win.days) };
   const d = w.days.join(' ');
   const night = isOvernight(w);
-  if (w.days.length === 7) return night ? 'every night' : 'every day';
-  if (night && d === 'Mon Tue Wed Thu Sun') return 'on school nights';
-  if (!night && d === 'Mon Tue Wed Thu Fri') return 'on weekdays';
-  if (!night && d === 'Sat Sun') return 'at weekends';
-  if (night && d === 'Fri Sat') return 'on Friday and Saturday nights';
-  if (w.days.length === 1) return night ? `on ${FULL[w.days[0] ?? 'Mon']} nights` : `on ${FULL[w.days[0] ?? 'Mon']}s`;
-  return night ? `on ${dayRange(w.days)} nights` : `on ${dayRange(w.days)}`;
+  if (w.days.length === 7) return night ? tr('every night') : tr('every day');
+  if (night && d === 'Mon Tue Wed Thu Sun') return tr('on school nights');
+  if (!night && d === 'Mon Tue Wed Thu Fri') return tr('on weekdays');
+  if (!night && d === 'Sat Sun') return tr('at weekends');
+  if (night && d === 'Fri Sat') return tr('on Friday and Saturday nights');
+  if (w.days.length === 1) return night ? tr('on {0} nights', FULL[w.days[0] ?? 'Mon']) : tr('on {0}s', FULL[w.days[0] ?? 'Mon']);
+  return night ? tr('on {0} nights', dayRange(w.days)) : tr('on {0}', dayRange(w.days));
 }
 
 export function windowText(w: Window): string {
@@ -859,9 +910,9 @@ export function windowText(w: Window): string {
 
 /** "Off 21:00–07:00 on school nights and 08:30–15:30 on weekdays". */
 export function scheduleSummary(windows: readonly Window[], always: boolean): string {
-  if (always) return 'Always off';
-  if (windows.length === 0) return 'No set times';
-  return `Off ${new Intl.ListFormat('en-GB').format(windows.map(windowText))}`;
+  if (always) return tr('Always off');
+  if (windows.length === 0) return tr('No set times');
+  return tr('Off {0}', new Intl.ListFormat(locale).format(windows.map(windowText)));
 }
 
 /** A time from now on the router's clock: "07:00", "Monday 07:00" past the next 24 hours. */
@@ -877,15 +928,15 @@ export function stateText(s: DeviceState, clock: Clock): string {
   const until = s.until === undefined || s.until === null ? undefined : atText(s.until, clock);
   switch (s.reason) {
     case 'paused':
-      return s.until === null ? 'Paused until you resume' : `Paused until ${until ?? ''}`;
+      return s.until === null ? tr('Paused until you resume') : tr('Paused until {0}', until ?? '');
     case 'always':
-      return 'Always off';
+      return tr('Always off');
     case 'schedule':
-      return until === undefined ? 'Off' : `Off until ${until}`;
+      return until === undefined ? tr('Off') : tr('Off until {0}', until);
     case 'extra':
-      return until === undefined ? 'Extra time' : `Extra time until ${until}`;
+      return until === undefined ? tr('Extra time') : tr('Extra time until {0}', until);
     case 'free':
-      return 'Can use the internet';
+      return tr('Can use the internet');
   }
 }
 
@@ -894,7 +945,7 @@ export function nextText(s: DeviceState, clock: Clock): string | undefined {
   if (s.until === undefined || s.until === null) return undefined;
   const at = atText(s.until, clock);
   const day = at.includes(' ');
-  return s.blocked ? `Back on ${day ? '' : 'at '}${at}` : `Off ${day ? '' : 'at '}${at}`;
+  return s.blocked ? tr('Back on {0}{1}', day ? '' : 'at ', at) : tr('Off {0}{1}', day ? '' : 'at ', at);
 }
 
 /**
@@ -903,17 +954,25 @@ export function nextText(s: DeviceState, clock: Clock): string | undefined {
  * ticked, its early morning and its evening.
  */
 export function deviceRuleText(r: DeviceRule): string {
-  if (r.start === undefined && r.stop === undefined && r.days === undefined) return 'Always off';
+  if (r.start === undefined && r.stop === undefined && r.days === undefined) return tr('Always off');
   const s = r.start === undefined ? undefined : hhmm(r.start);
   const e = r.stop === undefined ? undefined : hhmm(r.stop === END_OF_DAY ? 0 : r.stop);
   const days = r.days === undefined ? undefined : r.invertDays ? DAYS.filter((d) => !(r.days ?? []).includes(d)) : r.days;
-  const dayWords = days === undefined || days.length === 7 ? 'every day' : `on ${dayRange(days)}`;
+  const dayWords = days === undefined || days.length === 7 ? tr('every day') : tr('on {0}', dayRange(days));
   if (s !== undefined && e !== undefined && r.start !== undefined && r.stop !== undefined && r.start > r.stop) {
-    return days === undefined || days.length === 7 ? `Off ${s}–${e} every night` : `Off until ${e} and from ${s} ${dayWords}`;
+    return days === undefined || days.length === 7
+      ? tr('Off {0}–{1} every night', s, e)
+      : tr('Off until {0} and from {1} {2}', e, s, dayWords);
   }
   const time =
-    s !== undefined && e !== undefined ? `${s}–${e}` : s !== undefined ? `from ${s}` : e !== undefined ? `until ${e}` : 'all day';
-  return `Off ${time} ${dayWords}`;
+    s !== undefined && e !== undefined
+      ? `${s}–${e}`
+      : s !== undefined
+        ? tr('from {0}', s)
+        : e !== undefined
+          ? tr('until {0}', e)
+          : tr('all day');
+  return tr('Off {0} {1}', time, dayWords);
 }
 
 /** Whether an old rule means something different from what Device control would write for the same times. */
@@ -928,7 +987,7 @@ export function windowOfRule(r: DeviceRule): Window | undefined {
     start: hhmm(r.start),
     stop: r.stop === END_OF_DAY ? '00:00' : hhmm(r.stop),
     days: r.days ?? [...DAYS],
-    label: DEFAULT_LABEL,
+    label: tr(DEFAULT_LABEL),
   };
 }
 
@@ -962,8 +1021,8 @@ export function devctlRows(
         who: undefined,
         text:
           s['.name'] === PAUSE_RULE
-            ? 'Keeps devices off the internet while they’re paused on Device control.'
-            : 'Kept up by Device control for its pause and extra time.',
+            ? tr('Keeps devices off the internet while they’re paused on Device control.')
+            : tr('Kept up by Device control for its pause and extra time.'),
         byHand: false,
         href: '#/device-control',
       });
@@ -974,8 +1033,8 @@ export function devctlRows(
       who: p === undefined ? undefined : whoName(p, deviceName),
       text:
         p === undefined
-          ? 'Its group or device is gone from Device control: it’s left as it is.'
-          : 'Changed by hand: Device control leaves it as it is.',
+          ? tr('Its group or device is gone from Device control: it’s left as it is.')
+          : tr('Changed by hand: Device control leaves it as it is.'),
       byHand: true,
       href: `#/device-control/${part.person}`,
     });
@@ -987,7 +1046,10 @@ export function devctlRows(
       const onGuest = guest?.kind === 'window' && guest.guest !== undefined;
       out.set(section, {
         who,
-        text: w === 'always' ? `${who}: always off` : `${who}: off ${windowText(w)}${onGuest ? ', Guest Wi-Fi too' : ''}`,
+        text:
+          w === 'always'
+            ? tr('{0}: always off', who)
+            : tr('{0}: off {1}{2}', who, windowText(w), onGuest ? tr(', Guest Wi-Fi too') : ''),
         byHand: false,
         href: `#/device-control/${p.id}`,
       });

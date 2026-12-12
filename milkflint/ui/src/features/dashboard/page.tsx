@@ -3,6 +3,7 @@
 // is the layout (layout.ts): the theme's, until the user arranges their own
 // with the pencil at the top right, which is kept on the router for every
 // device and used in every theme. The widgets are in widgets.tsx.
+import { tr, trNodes } from '@/lib/i18n';
 import {
   ActivityIcon,
   ClockIcon,
@@ -58,7 +59,7 @@ const QUALITY_POLL_MS = 5000;
 function Live({ stale }: { stale: boolean }): ReactElement {
   return stale ? (
     <Badge variant="warning">
-      <RefreshCwIcon className="animate-spin motion-reduce:animate-none" /> Reconnecting
+      <RefreshCwIcon className="animate-spin motion-reduce:animate-none" /> {tr('Reconnecting')}
     </Badge>
   ) : (
     <Badge variant="outline" className="gap-2 text-muted-foreground">
@@ -66,7 +67,7 @@ function Live({ stale }: { stale: boolean }): ReactElement {
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden" />
         <span className="relative inline-flex size-2 rounded-full bg-success" />
       </span>
-      Live · every {POLL_MS / 1000} s
+      {tr('Live · every')} {POLL_MS / 1000} s
     </Badge>
   );
 }
@@ -82,11 +83,11 @@ function SetupNote(): ReactElement | null {
       <ClockIcon />
       <AlertDescription className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span>
-          <span className="font-medium">Name your router and choose its time zone.</span> The router uses UTC for schedules and
-          logs until you select a time zone.
+          <span className="font-medium">{tr('Name your router and choose its time zone.')}</span>{' '}
+          {tr('The router uses UTC for schedules and logs until you select a time zone.')}
         </span>
         <a href={href('time')} className="inline-flex min-h-6 items-center font-medium link">
-          Name &amp; time
+          {tr('Name & time')}
         </a>
       </AlertDescription>
     </Alert>
@@ -95,7 +96,7 @@ function SetupNote(): ReactElement | null {
 
 function Loading({ layout }: { layout: Layout }): ReactElement {
   return (
-    <div className={GRID_CONTAINER_CLASS} aria-busy="true" aria-label="Loading the router’s status">
+    <div className={GRID_CONTAINER_CLASS} aria-busy="true" aria-label={tr('Loading the router’s status')}>
       <div className={GRID_CLASS}>
         {layout.slice(0, 8).map((w) => (
           <Skeleton key={w.key} className={cn('min-h-44 rounded-xl', sizeClass(w.size))} />
@@ -212,7 +213,7 @@ export function DashboardPage(): ReactElement {
     const next = addWidget(draft.layout, id, definition(id).sizes[0]);
     added.current = next === draft.layout ? undefined : next[next.length - 1]?.key;
     setDraft({ layout: next, own: true });
-    setSaid(`${definition(id).title} added, at the end.`);
+    setSaid(tr('{0} added, at the end.', definition(id).title));
     setAdding(false);
   };
   const openCatalogue = (): void => {
@@ -226,25 +227,25 @@ export function DashboardPage(): ReactElement {
     draft !== undefined ? (
       <>
         <Button variant="outline" data-home-add onClick={openCatalogue}>
-          <PlusIcon /> Add widget
+          <PlusIcon /> {tr('Add widget')}
         </Button>
         <Button
           variant="outline"
-          aria-label="Reset to the theme’s layout"
-          title="Back to the theme’s layout"
+          aria-label={tr('Reset to the theme’s layout')}
+          title={tr('Back to the theme’s layout')}
           disabled={isThemes || saving}
           onClick={() => {
             setDraft({ layout: themeLayout, own: false });
-            setSaid('Back to the theme’s layout.');
+            setSaid(tr('Back to the theme’s layout.'));
           }}
         >
-          <RotateCcwIcon /> Reset
+          <RotateCcwIcon /> {tr('Reset')}
         </Button>
         <Button variant="outline" disabled={saving} onClick={cancel}>
-          Cancel
+          {tr('Cancel')}
         </Button>
         <Button disabled={saving} onClick={() => void done()}>
-          {saving && <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />} Done
+          {trNodes('{0} Done', saving && <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />)}
         </Button>
       </>
     ) : (
@@ -256,11 +257,11 @@ export function DashboardPage(): ReactElement {
           {home.ready && home.editable && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8" aria-label="Edit Home" onClick={start}>
+                <Button variant="ghost" size="icon" className="size-8" aria-label={tr('Edit Home')} onClick={start}>
                   <PencilIcon />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Edit Home</TooltipContent>
+              <TooltipContent>{tr('Edit Home')}</TooltipContent>
             </Tooltip>
           )}
         </>
@@ -270,11 +271,11 @@ export function DashboardPage(): ReactElement {
   return (
     <>
       <PageHeader
-        title="Home"
-        description={data === undefined ? 'Loading router status…' : undefined}
+        title={tr('Home')}
+        description={data === undefined ? tr('Loading router status…') : undefined}
         status={
           draft !== undefined
-            ? 'Select Done to save this layout for everyone who uses the dashboard.'
+            ? tr('Select Done to save this layout for everyone who uses the dashboard.')
             : data === undefined
               ? undefined
               : [data.board.hostname, data.board.model, firmwareName(data.board.release)].filter(Boolean).join(' · ')
@@ -285,11 +286,11 @@ export function DashboardPage(): ReactElement {
       {data === undefined && error !== undefined && !loading ? (
         <Alert variant="destructive">
           <ActivityIcon />
-          <AlertTitle>Couldn&apos;t load the router&apos;s status</AlertTitle>
+          <AlertTitle>{tr("Couldn't load the router's status")}</AlertTitle>
           <AlertDescription>
             {errorMessage(error)}
             <Button variant="outline" size="sm" onClick={refresh} className="mt-2">
-              Try again
+              {tr('Try again')}
             </Button>
           </AlertDescription>
         </Alert>
@@ -300,8 +301,10 @@ export function DashboardPage(): ReactElement {
           {failed !== undefined && (
             <Alert variant="destructive">
               <ActivityIcon />
-              <AlertTitle>Home wasn’t saved</AlertTitle>
-              <AlertDescription>{failed} Your changes are still here: try Done again, or Cancel.</AlertDescription>
+              <AlertTitle>{tr('Home wasn’t saved')}</AlertTitle>
+              <AlertDescription>
+                {trNodes('{0} Your changes are still here: try Done again, or Cancel.', failed)}
+              </AlertDescription>
             </Alert>
           )}
           <div className="flex flex-col gap-2 empty:hidden">
@@ -312,10 +315,12 @@ export function DashboardPage(): ReactElement {
           {layout.length === 0 ? (
             <Card className="items-center gap-2 px-5 py-10 text-center">
               <LayoutGridIcon className="size-6 text-muted-foreground" aria-hidden="true" />
-              <h2 className="font-semibold">Home has no widgets</h2>
-              <p className="max-w-prose text-sm text-muted-foreground">Add the ones you want to see when you open the router.</p>
+              <h2 className="font-semibold">{tr('Home has no widgets')}</h2>
+              <p className="max-w-prose text-sm text-muted-foreground">
+                {tr('Add the ones you want to see when you open the router.')}
+              </p>
               <Button className="mt-2" onClick={openCatalogue}>
-                <PlusIcon /> Add widget
+                <PlusIcon /> {tr('Add widget')}
               </Button>
             </Card>
           ) : (

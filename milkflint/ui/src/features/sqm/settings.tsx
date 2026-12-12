@@ -3,6 +3,7 @@
 // expert ones (multi-queue, the upload's ACK filter and memory) are in the
 // advanced sheet; the page still offers the ACK filter when the speeds call
 // for it, and one CAKE when multi-queue can't run with what's set.
+import { tr, trNodes } from '@/lib/i18n';
 import { InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -34,13 +35,15 @@ import { linkUnasked, moreSummary } from './surface';
 function gapText(gap: LinkGap, device: string): string {
   switch (gap) {
     case 'mpu':
-      return 'no smallest packet size';
+      return tr('no smallest packet size');
     case 'ptm':
-      return 'no PTM';
+      return tr('no PTM');
     case 'overhead':
-      return isPppoeDevice(device) ? 'the internet port’s overhead, short on a PPPoE session' : 'a PPPoE session’s overhead';
+      return isPppoeDevice(device)
+        ? tr('the internet port’s overhead, short on a PPPoE session')
+        : tr('a PPPoE session’s overhead');
     case 'mechanism':
-      return 'tc’s size table instead of CAKE’s own';
+      return tr('tc’s size table instead of CAKE’s own');
   }
 }
 
@@ -59,14 +62,17 @@ function Speed({
   error: string | undefined;
   set: Set;
 }): ReactElement {
-  const way = id === 'downloadMbit' ? 'download' : 'upload';
+  const way = id === 'downloadMbit' ? tr('download') : 'upload';
   return (
     <Field
       id={id}
       label={label}
       error={error}
       {...explain(
-        `Measure your connection with Smart Queue off. Start at about 90% of the measured speed. Reduce this value if latency still rises under load. This sets the SQM ${way} rate in kbit/s.`,
+        tr(
+          'Measure your connection with Smart Queue off. Start at about 90% of the measured speed. Reduce this value if latency still rises under load. This sets the SQM {0} rate in kbit/s.',
+          way,
+        ),
         [`sqm.@queue.${way}`],
       )}
     >
@@ -97,20 +103,24 @@ function ConnectionType({ form, data, set }: { form: SqmForm; data: SqmData; set
   return (
     <Field
       id="link"
-      label="Connection type"
-      hint="Select the connection type so CAKE can account for packet overhead."
+      label={tr('Connection type')}
+      hint={tr('Select the connection type so CAKE can account for packet overhead.')}
       status={
         ((!ask && form.link === 'none') || near !== undefined) && (
           <>
             {!ask && form.link === 'none' && (
               <span className="mt-1 block text-warning">
-                Without overhead compensation, packets can queue in the modem and increase latency.
+                {tr('Without overhead compensation, packets can queue in the modem and increase latency.')}
               </span>
             )}
             {near !== undefined && (
               <span className="mt-1 block text-warning">
-                {linkPresets[near.preset].label} with {near.gaps.map((g) => gapText(g, data.form.device)).join(', ')}. Select{' '}
-                {linkPresets[near.preset].label} again to apply the recommended values.
+                {trNodes(
+                  '{0} with {1}. Select {2} again to apply the recommended values.',
+                  linkPresets[near.preset].label,
+                  near.gaps.map((g) => gapText(g, data.form.device)).join(', '),
+                  linkPresets[near.preset].label,
+                )}
               </span>
             )}
           </>
@@ -118,8 +128,9 @@ function ConnectionType({ form, data, set }: { form: SqmForm; data: SqmData; set
       }
       why={
         <>
-          Framing and encapsulation add bytes to each packet. CAKE uses this information to calculate the actual bandwidth
-          consumed. You can adjust the overhead and minimum packet size in Advanced under Line.
+          {tr(
+            'Framing and encapsulation add bytes to each packet. CAKE uses this information to calculate the actual bandwidth consumed. You can adjust the overhead and minimum packet size in Advanced under Line.',
+          )}
         </>
       }
     >
@@ -130,19 +141,21 @@ function ConnectionType({ form, data, set }: { form: SqmForm; data: SqmData; set
         }}
       >
         <SelectTrigger id="link">
-          <SelectValue placeholder="Choose your connection type" />
+          <SelectValue placeholder={tr('Choose your connection type')} />
         </SelectTrigger>
         <SelectContent>
           {Object.entries(linkPresets).map(([key, p]) => (
             <SelectItem key={key} value={key}>
-              {p.linklayer === 'none' ? `${p.label} (not recommended)` : `${p.label} · ${presetOverhead(p, form.device)} bytes`}
+              {p.linklayer === 'none'
+                ? tr('{0} (not recommended)', p.label)
+                : tr('{0} · {1} bytes', p.label, presetOverhead(p, form.device))}
             </SelectItem>
           ))}
           {form.link === 'custom' && (
             <SelectItem value="custom">
               {data.linkNear === undefined
-                ? 'Custom settings in Advanced'
-                : `Custom: near ${linkPresets[data.linkNear.preset].label}`}
+                ? tr('Custom settings in Advanced')
+                : tr('Custom: near {0}', linkPresets[data.linkNear.preset].label)}
             </SelectItem>
           )}
         </SelectContent>
@@ -155,19 +168,25 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
   const unusual = moreSummary(form, data);
   const downloadsTinned = form.restoreDscp || data.squash.squash_ingress === '0';
   return (
-    <MoreSettings summary={unusual.length > 0 ? unusual.join(' · ') : 'Mode, latency target, fairness, interface'}>
+    <MoreSettings summary={unusual.length > 0 ? unusual.join(' · ') : tr('Mode, latency target, fairness, interface')}>
       <Field
         id="mode"
-        label="Mode"
+        label={tr('Mode')}
         hint={
-          form.prioritise ? 'Give calls and games priority over large transfers.' : 'Share bandwidth fairly across connections.'
+          form.prioritise
+            ? tr('Give calls and games priority over large transfers.')
+            : tr('Share bandwidth fairly across connections.')
         }
         why={
           form.prioritise
             ? downloadsTinned
-              ? 'Use DSCP marks to classify uploads and downloads with layer_cake.qos.'
-              : 'Use DSCP marks to classify uploads with layer_cake.qos. Enable Sort downloads by DSCP in Advanced to classify downloads too.'
-            : 'Share bandwidth between active connections with piece_of_cake.qos. This helps small transfers avoid long waits behind larger downloads.'
+              ? tr('Use DSCP marks to classify uploads and downloads with layer_cake.qos.')
+              : tr(
+                  'Use DSCP marks to classify uploads with layer_cake.qos. Enable Sort downloads by DSCP in Advanced to classify downloads too.',
+                )
+            : tr(
+                'Share bandwidth between active connections with piece_of_cake.qos. This helps small transfers avoid long waits behind larger downloads.',
+              )
         }
       >
         <Select
@@ -180,16 +199,18 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="simple">Simple (piece_of_cake)</SelectItem>
-            <SelectItem value="layer">Prioritise by traffic type (layer_cake)</SelectItem>
+            <SelectItem value="simple">{tr('Simple (piece_of_cake)')}</SelectItem>
+            <SelectItem value="layer">{tr('Prioritise by traffic type (layer_cake)')}</SelectItem>
           </SelectContent>
         </Select>
       </Field>
       <Field
         id="latency"
-        label="Latency target"
-        hint="Shorter delays can help calls and games when the connection is busy."
-        why="Low reduces the time packets spend in the queue, which can slightly reduce peak speeds. This changes CAKE’s round-trip time setting in both directions."
+        label={tr('Latency target')}
+        hint={tr('Shorter delays can help calls and games when the connection is busy.')}
+        why={tr(
+          'Low reduces the time packets spend in the queue, which can slightly reduce peak speeds. This changes CAKE’s round-trip time setting in both directions.',
+        )}
       >
         <Select
           value={form.latency}
@@ -206,15 +227,15 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
                 {t.label}
               </SelectItem>
             ))}
-            {form.latency === 'custom' && <SelectItem value="custom">Custom settings in Advanced</SelectItem>}
+            {form.latency === 'custom' && <SelectItem value="custom">{tr('Custom settings in Advanced')}</SelectItem>}
           </SelectContent>
         </Select>
       </Field>
       <Field
         id="perDevice"
-        label="Fair share per device"
-        hint="Prevent a single device from using all available bandwidth."
-        why="CAKE uses the NAT table to identify devices. It shares downloads by destination and uploads by source."
+        label={tr('Fair share per device')}
+        hint={tr('Prevent a single device from using all available bandwidth.')}
+        why={tr('CAKE uses the NAT table to identify devices. It shares downloads by destination and uploads by source.')}
       >
         <Switch
           id="perDevice"
@@ -226,16 +247,16 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
       </Field>
       <Field
         id="device"
-        label="Interface"
+        label={tr('Interface')}
         hint={
           data.pppoe === undefined
-            ? 'Apply traffic shaping to the internet (WAN) port.'
-            : `Apply traffic shaping to the PPPoE interface (${data.pppoe}).`
+            ? tr('Apply traffic shaping to the internet (WAN) port.')
+            : tr('Apply traffic shaping to the PPPoE interface ({0}).', data.pppoe)
         }
         why={
           data.pppoe === undefined
-            ? 'SQM creates a virtual interface for the download queue.'
-            : `CAKE can inspect the IP traffic on the PPPoE interface. On the physical port it sees only PPPoE frames.`
+            ? tr('SQM creates a virtual interface for the download queue.')
+            : tr('CAKE can inspect the IP traffic on the PPPoE interface. On the physical port it sees only PPPoE frames.')
         }
       >
         <Select
@@ -278,18 +299,18 @@ export function SettingsCard({
   return (
     <Card>
       <CardHeading
-        title="Your line"
-        description="Start with 90% of the download and upload speeds you measured with Smart Queue off."
+        title={tr('Your line')}
+        description={tr('Start with 90% of the download and upload speeds you measured with Smart Queue off.')}
       />
       <CardContent>
         <div className="divide-y">
-          <Speed id="downloadMbit" label="Download speed" value={form.downloadMbit} error={errors.downloadMbit} set={set} />
-          <Speed id="uploadMbit" label="Upload speed" value={form.uploadMbit} error={errors.uploadMbit} set={set} />
+          <Speed id="downloadMbit" label={tr('Download speed')} value={form.downloadMbit} error={errors.downloadMbit} set={set} />
+          <Speed id="uploadMbit" label={tr('Upload speed')} value={form.uploadMbit} error={errors.uploadMbit} set={set} />
           {errors.multiQueue !== undefined && (
             <Note
               tone="destructive"
               icon={<TriangleAlertIcon />}
-              title="Multi-queue is incompatible with this setting"
+              title={tr('Multi-queue is incompatible with this setting')}
               className="py-3.5"
             >
               <div className="flex flex-col items-start gap-2">
@@ -301,7 +322,7 @@ export function SettingsCard({
                     set('multiQueue', 'off');
                   }}
                 >
-                  Use one CAKE
+                  {tr('Use one CAKE')}
                 </Button>
               </div>
             </Note>
@@ -310,16 +331,18 @@ export function SettingsCard({
             <Note
               tone="info"
               icon={<InfoIcon />}
-              title={ackChanged ? 'Saving will enable the upload ACK filter' : 'Reduce upload traffic with ACK filtering'}
+              title={ackChanged ? tr('Saving will enable the upload ACK filter') : tr('Reduce upload traffic with ACK filtering')}
               className="py-3.5"
             >
               {ackChanged ? (
-                'You can change this later in Advanced under Upload.'
+                tr('You can change this later in Advanced under Upload.')
               ) : (
                 <div className="flex flex-col items-start gap-2">
                   <span>
-                    Your download is over {ACK_FILTER_RATIO} times your upload speed. TCP acknowledgements from downloads can fill
-                    the upload queue. CAKE can free up space by removing redundant acknowledgements.
+                    {trNodes(
+                      'Your download is over {0} times your upload speed. TCP acknowledgements from downloads can fill the upload queue. CAKE can free up space by removing redundant acknowledgements.',
+                      ACK_FILTER_RATIO,
+                    )}
                   </span>
                   <Button
                     size="sm"
@@ -328,7 +351,7 @@ export function SettingsCard({
                       set('ackFilter', 'on');
                     }}
                   >
-                    Enable ACK filtering
+                    {tr('Enable ACK filtering')}
                   </Button>
                 </div>
               )}

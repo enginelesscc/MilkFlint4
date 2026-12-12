@@ -2,6 +2,7 @@
 // consequences: on the Wi-Fi pages, which band's devices drop, have to join
 // again or lose Wi-Fi, this browser's device among them if it's on that band.
 // `confirm` asks first when the save may cut this device off.
+import { tr } from '@/lib/i18n';
 import { TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { SaveBar } from '@/components/save-bar';
@@ -19,7 +20,7 @@ export function SaveArea({
   busy,
   invalid,
   warnings,
-  warningTitle = 'Saving will disconnect devices',
+  warningTitle = tr('Saving will disconnect devices'),
   confirm,
   onSave,
   onRevert,
@@ -78,7 +79,7 @@ export function SaveArea({
                 setAsking(false);
               }}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               variant="destructive"

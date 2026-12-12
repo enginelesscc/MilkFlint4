@@ -4,6 +4,7 @@
 // so the meter moves as you choose), the lists' lines as banIP reads them,
 // address arithmetic for the self-lockout checks, and the drops and log
 // lines in words. Pure functions: tests/banip-model.test.ts.
+import { tr } from '@/lib/i18n';
 import type { BanipStatus, Drop, Feed, Meta } from './api';
 import { PRESETS, type PresetId, SPECIAL_FEEDS } from './feeds';
 import { effective, type OptionName, type Options } from './options';
@@ -13,25 +14,37 @@ import { effective, type OptionName, type Options } from './options';
 export type Tone = 'success' | 'warning' | 'muted' | 'info' | 'destructive';
 
 const STAGES: Record<string, string> = {
-  setup: 'setting up its table',
-  lists: 'fetching and loading the lists',
-  domains: 'looking up the domain names in your lists',
+  get setup(): string {
+    return tr('setting up its table');
+  },
+  get lists(): string {
+    return tr('fetching and loading the lists');
+  },
+  get domains(): string {
+    return tr('looking up the domain names in your lists');
+  },
 };
 
 const ERRORS: Record<string, string> = {
-  table_missing: 'Its rules aren’t loaded: something removed them.',
-  'no wan interfaces': 'It didn’t find the internet connection. Is the internet up?',
-  'no wan devices': 'It didn’t find the internet port. Is the internet up?',
+  get table_missing(): string {
+    return tr('Its rules aren’t loaded: something removed them.');
+  },
+  get 'no wan interfaces'(): string {
+    return tr('It didn’t find the internet connection. Is the internet up?');
+  },
+  get 'no wan devices'(): string {
+    return tr('It didn’t find the internet port. Is the internet up?');
+  },
 };
 
 /** banIP's error line in words (they're its own log lines) */
 export function errorWords(reason: string | null | undefined): string {
-  if (reason === null || reason === undefined || reason === '') return 'It stopped with an error.';
+  if (reason === null || reason === undefined || reason === '') return tr('It stopped with an error.');
   const known = ERRORS[reason] ?? Object.entries(ERRORS).find(([k]) => reason.includes(k))?.[1];
   if (known !== undefined) return known;
-  if (reason.includes('download utility')) return 'It found nothing to download with.';
-  if (reason.includes('terminated unexpectedly')) return 'Its service stopped unexpectedly.';
-  return `It stopped: “${reason}”.`;
+  if (reason.includes('download utility')) return tr('It found nothing to download with.');
+  if (reason.includes('terminated unexpectedly')) return tr('Its service stopped unexpectedly.');
+  return tr('It stopped: “{0}”.', reason);
 }
 
 export interface StateWords {
@@ -43,35 +56,39 @@ export interface StateWords {
 export function describeState(s: BanipStatus): StateWords {
   switch (s.state ?? 'off') {
     case 'off':
-      return { tone: 'muted', label: 'Off', text: 'Nothing is blocked. Choose how much to block below, then turn it on.' };
+      return {
+        tone: 'muted',
+        label: tr('Off'),
+        text: tr('Nothing is blocked. Choose how much to block below, then turn it on.'),
+      };
     case 'ap':
       return {
         tone: 'muted',
-        label: 'Not used',
-        text: 'In access point mode the main router faces the internet, so banIP stays off here.',
+        label: tr('Not used'),
+        text: tr('In access point mode the main router faces the internet, so banIP stays off here.'),
       };
     case 'updating': {
       const r = s.run;
       const stage = STAGES[r?.stage ?? ''] ?? 'starting';
       const n =
         r?.expected !== null && r?.expected !== undefined && r.expected > 0
-          ? ` (${String(r.done ?? 0)} of ${String(r.expected)})`
+          ? ' ' + tr('({0} of {1})', String(r.done ?? 0), String(r.expected))
           : '';
-      return { tone: 'info', label: 'Updating lists', text: `banIP is ${stage}${r?.stage === 'lists' ? n : ''}.` };
+      return { tone: 'info', label: tr('Updating lists'), text: tr('banIP is {0}{1}.', stage, r?.stage === 'lists' ? n : '') };
     }
     case 'protecting':
       return {
         tone: 'success',
-        label: 'Protecting',
-        text: 'Connections from the listed addresses, and to them where a list says so, are blocked.',
+        label: tr('Protecting'),
+        text: tr('Connections from the listed addresses, and to them where a list says so, are blocked.'),
       };
     case 'error':
       return { tone: 'destructive', label: 'Error', text: errorWords(s.reason) };
     case 'stopped':
       return {
         tone: 'warning',
-        label: 'Stopped',
-        text: 'It’s on, but its service isn’t running: nothing is blocked until it starts.',
+        label: tr('Stopped'),
+        text: tr('It’s on, but its service isn’t running: nothing is blocked until it starts.'),
       };
   }
 }
@@ -82,8 +99,12 @@ export function describeState(s: BanipStatus): StateWords {
  */
 export function turnOnText(nothingChosen: boolean): string {
   return nothingChosen
-    ? 'Turning it on downloads the Recommended lists and loads them into the router’s firewall. They use some of the router’s memory (Protection shows how much) and are downloaded again on a schedule, early in the morning by default.'
-    : 'Turning it on downloads the lists chosen under Protection and loads them into the router’s firewall. They use some of the router’s memory (shown there) and are downloaded again on the schedule under Updates.';
+    ? tr(
+        'Turning it on downloads the Recommended lists and loads them into the router’s firewall. They use some of the router’s memory (Protection shows how much) and are downloaded again on a schedule, early in the morning by default.',
+      )
+    : tr(
+        'Turning it on downloads the lists chosen under Protection and loads them into the router’s firewall. They use some of the router’s memory (shown there) and are downloaded again on the schedule under Updates.',
+      );
 }
 
 // ---- a feed's direction and port limit ---------------------------------------------------
@@ -137,7 +158,12 @@ export function portLimit(flag: string | null | undefined): PortLimit | null {
 export function limitText(l: PortLimit): string {
   const names: Record<string, string> = { '53': 'DNS', '80': 'web', '443': 'web', '853': 'DNS over TLS' };
   const known = [...new Set(l.ports.map((p) => names[p]).filter((x) => x !== undefined))];
-  return `${l.protocols.map((p) => p.toUpperCase()).join(' and ')} ports ${l.ports.join(', ')}${known.length > 0 ? ` (${known.join(', ')})` : ''}`;
+  return tr(
+    '{0} ports {1}{2}',
+    l.protocols.map((p) => p.toUpperCase()).join(' ' + tr('and') + ' '),
+    l.ports.join(', '),
+    known.length > 0 ? ` (${known.join(', ')})` : '',
+  );
 }
 
 // ---- presets --------------------------------------------------------------------------
@@ -360,10 +386,18 @@ export function parseEntry(raw: string): Entry {
 }
 
 export const ENTRY_PROBLEMS: Record<string, string> = {
-  indent: 'Starts with a space: banIP reads the entry from the first column.',
-  extra: 'More than one entry on the line (a comment starts with #).',
-  address: 'Not an address banIP takes (no leading zeros, /32 or /128 at most; not loopback, link-local or 0.0.0.0).',
-  unknown: 'Not an address, network, MAC address or domain name.',
+  get indent(): string {
+    return tr('Starts with a space: banIP reads the entry from the first column.');
+  },
+  get extra(): string {
+    return tr('More than one entry on the line (a comment starts with #).');
+  },
+  get address(): string {
+    return tr('Not an address banIP takes (no leading zeros, /32 or /128 at most; not loopback, link-local or 0.0.0.0).');
+  },
+  get unknown(): string {
+    return tr('Not an address, network, MAC address or domain name.');
+  },
 };
 
 export interface ListSummary {
@@ -481,13 +515,17 @@ const SERVICES: Record<string, string> = {
   '80': 'web',
   '123': 'time (NTP)',
   '443': 'web (HTTPS)',
-  '445': 'Windows sharing',
+  get '445'(): string {
+    return tr('Windows sharing');
+  },
   '853': 'DNS over TLS',
   '1433': 'SQL Server',
   '1900': 'UPnP',
   '3306': 'MySQL',
   '3389': 'Remote Desktop',
-  '5060': 'internet phone (SIP)',
+  get '5060'(): string {
+    return tr('internet phone (SIP)');
+  },
   '5900': 'VNC',
   '8080': 'web',
   '51820': 'WireGuard',
@@ -515,19 +553,19 @@ export interface DropWords {
 }
 
 export function describeDrop(d: Drop): DropWords {
-  if (d.dir === 'out') return { direction: 'From your network', outside: d.dst, inside: d.src, service: serviceOf(d) };
+  if (d.dir === 'out') return { direction: tr('From your network'), outside: d.dst, inside: d.src, service: serviceOf(d) };
   if (d.dir === 'pre') {
     const kinds: Record<string, string> = {
-      icmp: 'ICMP flood',
-      syn: 'SYN flood',
-      udp: 'UDP flood',
-      tcp: 'odd TCP flags',
+      icmp: tr('ICMP flood'),
+      syn: tr('SYN flood'),
+      udp: tr('UDP flood'),
+      tcp: tr('odd TCP flags'),
       ct: 'out-of-state',
     };
-    return { direction: kinds[d.kind] ?? 'Before the lists', outside: d.src, inside: null, service: serviceOf(d) };
+    return { direction: kinds[d.kind] ?? tr('Before the lists'), outside: d.src, inside: null, service: serviceOf(d) };
   }
   return {
-    direction: d.out === '' ? 'To the router' : 'To a device',
+    direction: d.out === '' ? tr('To the router') : tr('To a device'),
     outside: d.src,
     inside: d.out === '' ? null : d.dst,
     service: serviceOf(d),
@@ -578,14 +616,30 @@ export function parseLogLine(line: string): LogLine | null {
 
 /** a run's result for a set, in words */
 export const RESULTS: Record<string, string> = {
-  download: 'its download failed (the backup was used, if there is one)',
-  failed: 'couldn’t be processed',
-  empty: 'was empty',
-  load: 'couldn’t be loaded into the firewall',
-  incomplete: 'has no address or rule',
-  unknown: 'isn’t in the catalogue any more',
-  skipped: 'not needed in allowlist-only mode',
-  nokey: 'was skipped: it needs an Auth-Key',
+  get download(): string {
+    return tr('its download failed (the backup was used, if there is one)');
+  },
+  get failed(): string {
+    return tr('couldn’t be processed');
+  },
+  get empty(): string {
+    return tr('was empty');
+  },
+  get load(): string {
+    return tr('couldn’t be loaded into the firewall');
+  },
+  get incomplete(): string {
+    return tr('has no address or rule');
+  },
+  get unknown(): string {
+    return tr('isn’t in the catalogue any more');
+  },
+  get skipped(): string {
+    return tr('not needed in allowlist-only mode');
+  },
+  get nokey(): string {
+    return tr('was skipped: it needs an Auth-Key');
+  },
 };
 
 /** A list whose address needs a personal key (banIP's "{authkey}"): banIP skips it until ban_authkey is set. */
@@ -596,11 +650,36 @@ export function needsKey(f: { url_4?: string | null | undefined; url_6?: string 
 // ---- countries ------------------------------------------------------------------------------
 
 export const REGIONS: readonly { id: string; title: string }[] = [
-  { id: 'RIPE', title: 'Europe, the Middle East and Central Asia' },
-  { id: 'ARIN', title: 'North America' },
-  { id: 'LACNIC', title: 'Latin America and the Caribbean' },
-  { id: 'APNIC', title: 'Asia and the Pacific' },
-  { id: 'AFRINIC', title: 'Africa' },
+  {
+    id: 'RIPE',
+    get title(): string {
+      return tr('Europe, the Middle East and Central Asia');
+    },
+  },
+  {
+    id: 'ARIN',
+    get title(): string {
+      return tr('North America');
+    },
+  },
+  {
+    id: 'LACNIC',
+    get title(): string {
+      return tr('Latin America and the Caribbean');
+    },
+  },
+  {
+    id: 'APNIC',
+    get title(): string {
+      return tr('Asia and the Pacific');
+    },
+  },
+  {
+    id: 'AFRINIC',
+    get title(): string {
+      return tr('Africa');
+    },
+  },
 ];
 
 /** The chosen countries that are where the router is (its Wi-Fi country): blocking them blocks your own internet provider's customers and services. */
@@ -620,17 +699,17 @@ export function daySeries(values: readonly number[], slots = 288): number[] {
 }
 
 export function scheduleText(schedule: string, time: string, day: number): string {
-  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const days = [tr('Sunday'), tr('Monday'), tr('Tuesday'), tr('Wednesday'), tr('Thursday'), tr('Friday'), tr('Saturday')];
   switch (schedule) {
     case 'off':
-      return 'Not updated on a schedule';
+      return tr('Not updated on a schedule');
     case '6h':
-      return `Every 6 hours, from ${time}`;
+      return tr('Every 6 hours, from {0}', time);
     case '12h':
-      return `Twice a day, at ${time} and 12 hours later`;
+      return tr('Twice a day, at {0} and 12 hours later', time);
     case 'weekly':
-      return `${days[day] ?? 'Sunday'}s at ${time}`;
+      return tr('{0}s at {1}', days[day] ?? tr('Sunday'), time);
     default:
-      return `Every day at ${time}`;
+      return tr('Every day at {0}', time);
   }
 }

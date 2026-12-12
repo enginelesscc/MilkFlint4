@@ -3,6 +3,7 @@
 // them: how many are online and how, and what's wrong with an edit. And a
 // device's name, the same on every page that lists devices (All devices,
 // Data usage, Home).
+import { tr } from '@/lib/i18n';
 import { inSubnet } from '@/lib/api/network';
 import { type Change, type Section, str } from '@/lib/api/uci';
 import { MLO_BAND } from '@/lib/api/wireless';
@@ -12,7 +13,7 @@ import type { Device } from './api';
 export const UNNAMED_DEVICE = 'Unnamed device';
 
 /** A device's name, or that it has none. */
-export const deviceLabel = (name: string | undefined): string => name ?? UNNAMED_DEVICE;
+export const deviceLabel = (name: string | undefined): string => name ?? tr(UNNAMED_DEVICE);
 
 /**
  * A device's name, as All devices finds it: the one you gave it there (its
@@ -59,7 +60,7 @@ export function deviceCounts(devices: readonly Pick<Device, 'online' | 'wifi'>[]
     if (d.wifi === undefined) continue;
     wifi += 1;
     // Different association orders still belong to the same Multi-Link network type.
-    const band = d.wifi.linkFrequencies !== undefined ? MLO_BAND : (d.wifi.band ?? 'Wi-Fi');
+    const band = d.wifi.linkFrequencies !== undefined ? MLO_BAND : (d.wifi.band ?? tr('Wi-Fi'));
     bands.set(band, (bands.get(band) ?? 0) + 1);
   }
   const rank = (b: string): number => {
@@ -77,8 +78,9 @@ export function deviceCounts(devices: readonly Pick<Device, 'online' | 'wifi'>[]
 
 /** How it's connected now, in a few words: "5 GHz · Home", "Wired", "Offline". */
 export function connectionText(d: Pick<Device, 'online' | 'wifi'>): string {
-  if (d.wifi !== undefined) return [d.wifi.band ?? 'Wi-Fi', d.wifi.ssid].filter((x) => x !== undefined && x !== '').join(' · ');
-  return d.online ? 'Wired' : 'Offline';
+  if (d.wifi !== undefined)
+    return [d.wifi.band ?? tr('Wi-Fi'), d.wifi.ssid].filter((x) => x !== undefined && x !== '').join(' · ');
+  return d.online ? tr('Wired') : 'Offline';
 }
 
 /** Whether a device matches what's typed in the search: its name, address, MAC or Wi-Fi network. */
@@ -90,7 +92,7 @@ export function matches(d: Pick<Device, 'name' | 'ip' | 'mac' | 'wifi'>, query: 
 /** A name a device can have: it becomes its local name on the network. */
 export function nameError(name: string): string | undefined {
   return name !== '' && !/^[A-Za-z0-9-]{1,63}$/.test(name)
-    ? 'Letters, digits and hyphens only (it becomes the device’s local name).'
+    ? tr('Letters, digits and hyphens only (it becomes the device’s local name).')
     : undefined;
 }
 
@@ -101,8 +103,8 @@ export function reserveError(
   data: { devices: readonly Pick<Device, 'mac' | 'name' | 'reservation'>[]; routerIp: string; prefix: number },
 ): string | undefined {
   if (!inSubnet(ip, data.routerIp, data.prefix))
-    return `Use an address in your network (${data.routerIp}/${String(data.prefix)}).`;
-  if (ip === data.routerIp) return 'This address is already assigned to the router.';
+    return tr('Use an address in your network ({0}/{1}).', data.routerIp, String(data.prefix));
+  if (ip === data.routerIp) return tr('This address is already assigned to the router.');
   const takenBy = data.devices.find((d) => d.mac !== mac && reservedIp(d.reservation) === ip);
-  return takenBy === undefined ? undefined : `Already reserved for ${takenBy.name ?? takenBy.mac}.`;
+  return takenBy === undefined ? undefined : tr('Already reserved for {0}.', takenBy.name ?? takenBy.mac);
 }

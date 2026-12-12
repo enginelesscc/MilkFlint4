@@ -3,6 +3,7 @@
 // and says where it is and why, with the fix one click away: unblock it,
 // always allow it, block it, end its open connections, or ask its registry
 // who it belongs to.
+import { tr, trNodes } from '@/lib/i18n';
 import { BanIcon, CheckIcon, GlobeIcon, LoaderCircleIcon, SearchIcon, ShieldCheckIcon, UnplugIcon, UndoIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -23,29 +24,29 @@ import { infoOf } from './feeds';
 import { lineOwner } from './model';
 
 function direction(h: SetHit): string {
-  if (h.verdict === 'allow-only') return 'outside the allowlist';
-  if (h.inbound && h.outbound) return 'both ways';
-  if (h.outbound) return 'for your devices';
-  return 'coming in';
+  if (h.verdict === 'allow-only') return tr('outside the allowlist');
+  if (h.inbound && h.outbound) return tr('both ways');
+  if (h.outbound) return tr('for your devices');
+  return tr('coming in');
 }
 
 function HitLine({ h }: { h: SetHit }): ReactElement {
-  const feed = h.feed === 'blocklist' ? 'your blocklist' : h.feed === 'allowlist' ? 'your allowlist' : h.feed;
+  const feed = h.feed === 'blocklist' ? tr('your blocklist') : h.feed === 'allowlist' ? tr('your allowlist') : h.feed;
   const info = infoOf(h.feed);
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 text-sm">
       <span className="font-medium">{feed}</span>
       <span className="text-muted-foreground">
-        {h.feed === 'allowlist' ? 'lets it through' : `blocks it ${direction(h)}`}
-        {h.ports !== null && h.ports !== undefined ? `, ports ${h.ports}` : ''}
-        {h.element.includes('/') || h.element.includes('-') ? ', as part of ' : ''}
+        {h.feed === 'allowlist' ? tr('lets it through') : tr('blocks it {0}', direction(h))}
+        {h.ports !== null && h.ports !== undefined ? tr(', ports {0}', h.ports) : ''}
+        {h.element.includes('/') || h.element.includes('-') ? tr(', as part of') + ' ' : ''}
       </span>
       {(h.element.includes('/') || h.element.includes('-')) && <span className="font-mono text-xs">{h.element}</span>}
       {h.packets !== null && h.packets !== undefined && h.packets > 0 && (
-        <span className="text-xs text-muted-foreground tabular">({h.packets} packets so far)</span>
+        <span className="text-xs text-muted-foreground tabular">{trNodes('({0} packets so far)', h.packets)}</span>
       )}
       {h.expires !== null && h.expires !== undefined && (
-        <span className="text-xs text-muted-foreground">expires in {h.expires}</span>
+        <span className="text-xs text-muted-foreground">{trNodes('expires in {0}', h.expires)}</span>
       )}
       {info !== undefined && <span className="w-full text-xs text-muted-foreground">{info.text}</span>}
     </li>
@@ -95,11 +96,11 @@ function AddressResult({
   const spin = (what: string): ReactElement | null => (busy === what ? <LoaderCircleIcon className="animate-spin" /> : null);
   const verdict = allowed
     ? blocks.length > 0
-      ? 'Allowed: your allowlist overrides the lists below'
-      : 'Allowed'
+      ? tr('Allowed: your allowlist overrides the lists below')
+      : tr('Allowed')
     : blocks.length > 0
-      ? 'Blocked'
-      : 'Not blocked';
+      ? tr('Blocked')
+      : tr('Not blocked');
   return (
     <div className="flex flex-col gap-2 border-t pt-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -123,10 +124,10 @@ function AddressResult({
           ))}
           {r.allowlist.map((l) => (
             <li key={`a${String(l.line)}`} className="text-sm">
-              <span className="font-medium">your allowlist</span>
+              <span className="font-medium">{tr('your allowlist')}</span>
               <span className="text-muted-foreground">
                 {' '}
-                has <span className="font-mono text-xs">{l.value}</span>
+                {tr('has')} <span className="font-mono text-xs">{l.value}</span>
                 {l.comment !== null && l.comment !== undefined && l.comment !== '' ? ` (${l.comment})` : ''}
               </span>
             </li>
@@ -138,8 +139,10 @@ function AddressResult({
           {[who.org ?? who.name, who.country, who.network]
             .filter((x) => x !== null && x !== undefined && x !== '')
             .join(', ')
-            .replace(/^$/, 'The registry has no details.')}
-          {who.registry !== null && who.registry !== undefined && <span className="text-xs"> (from {who.registry})</span>}
+            .replace(/^$/, tr('The registry has no details.'))}
+          {who.registry !== null && who.registry !== undefined && (
+            <span className="text-xs"> {trNodes('(from {0})', who.registry)}</span>
+          )}
         </p>
       )}
       {note !== undefined && <p className="text-sm text-muted-foreground">{note}</p>}
@@ -153,12 +156,12 @@ function AddressResult({
               run('unblock', async () => {
                 const x = await unblock(r.address);
                 return x.still !== undefined && x.still.length > 0
-                  ? `Out of your blocklist. Still on ${x.still.join(', ')}: Always allow overrides them.`
-                  : 'Out of your blocklist.';
+                  ? tr('Out of your blocklist. Still on {0}: Always allow overrides them.', x.still.join(', '))
+                  : tr('Out of your blocklist.');
               });
             }}
           >
-            {spin('unblock') ?? <UndoIcon />} Unblock
+            {trNodes('{0} Unblock', spin('unblock') ?? <UndoIcon />)}
           </Button>
         )}
         {blocks.length > 0 && !allowed && (
@@ -169,11 +172,11 @@ function AddressResult({
             onClick={() => {
               run('allow', async () => {
                 await allowAddress(r.address);
-                return 'Allowed: in your allowlist, ahead of every list.';
+                return tr('Allowed: in your allowlist, ahead of every list.');
               });
             }}
           >
-            {spin('allow') ?? <ShieldCheckIcon />} Always allow
+            {trNodes('{0} Always allow', spin('allow') ?? <ShieldCheckIcon />)}
           </Button>
         )}
         {mineAllowed.length > 0 && (
@@ -184,11 +187,11 @@ function AddressResult({
             onClick={() => {
               run('unallow', async () => {
                 for (const l of mineAllowed) await listEntry('allowlist', 'remove', l.value);
-                return 'Out of your allowlist.';
+                return tr('Out of your allowlist.');
               });
             }}
           >
-            {spin('unallow') ?? <UndoIcon />} Stop allowing
+            {trNodes('{0} Stop allowing', spin('unallow') ?? <UndoIcon />)}
           </Button>
         )}
         {blocks.length === 0 && !allowed && (
@@ -198,12 +201,12 @@ function AddressResult({
             disabled={busy !== undefined}
             onClick={() => {
               run('block', async () => {
-                await listEntry('blocklist', 'add', r.address, 'blocked on the banIP page');
-                return 'Blocked: in your blocklist, both ways. Connections already open keep going until they end.';
+                await listEntry('blocklist', 'add', r.address, tr('blocked on the banIP page'));
+                return tr('Blocked: in your blocklist, both ways. Connections already open keep going until they end.');
               });
             }}
           >
-            {spin('block') ?? <BanIcon />} Block
+            {trNodes('{0} Block', spin('block') ?? <BanIcon />)}
           </Button>
         )}
         {blocks.length > 0 && !allowed && conntrack && (
@@ -215,12 +218,12 @@ function AddressResult({
               run('flush', async () => {
                 const x = await endConnections(r.address);
                 return x.ended === 0
-                  ? 'It had no open connections.'
-                  : `Ended ${String(x.ended)} open connection${x.ended === 1 ? '' : 's'}.`;
+                  ? tr('It had no open connections.')
+                  : tr(x.ended === 1 ? 'Ended {0} open connection.' : 'Ended {0} open connections.', String(x.ended));
               });
             }}
           >
-            {spin('flush') ?? <UnplugIcon />} End open connections
+            {trNodes('{0} End open connections', spin('flush') ?? <UnplugIcon />)}
           </Button>
         )}
         {!r.address.includes('/') && (
@@ -242,7 +245,7 @@ function AddressResult({
               );
             }}
           >
-            {spin('who') ?? <GlobeIcon />} Who is it?
+            {trNodes('{0} Who is it?', spin('who') ?? <GlobeIcon />)}
           </Button>
         )}
       </div>
@@ -267,20 +270,23 @@ export function LookupResult({
     <div className="flex flex-col gap-2">
       {result.kind === 'domain' && (
         <p className="text-sm text-muted-foreground">
-          {result.query} is{' '}
-          {results.length === 0
-            ? 'not found in DNS.'
-            : `at ${results.map((r) => r.address).join(', ')}. banIP blocks addresses, so each is looked up:`}
+          {trNodes(
+            '{0} is {1}',
+            result.query,
+            results.length === 0
+              ? tr('not found in DNS.')
+              : tr('at {0}. banIP blocks addresses, so each is looked up:', results.map((r) => r.address).join(', ')),
+          )}
         </p>
       )}
       {result.loaded === false && (
         <p className="text-sm text-muted-foreground">
-          No lists are loaded now (banIP is off or starting), so only your own lists were searched.
+          {tr('No lists are loaded now (banIP is off or starting), so only your own lists were searched.')}
         </p>
       )}
       {result.stale === true && (
         <p className="text-sm text-muted-foreground">
-          banIP’s lists changed in their last update and are being read again: look again in a moment to be sure.
+          {tr('banIP’s lists changed in their last update and are being read again: look again in a moment to be sure.')}
         </p>
       )}
       {results.map((r) => (
@@ -289,10 +295,10 @@ export function LookupResult({
       {result.kind === 'mac' && (
         <p className="text-sm text-muted-foreground">
           {(result.allowlist?.length ?? 0) + (result.blocklist?.length ?? 0) === 0
-            ? 'That device isn’t in your allowlist or blocklist.'
+            ? tr('That device isn’t in your allowlist or blocklist.')
             : [
-                ...(result.allowlist ?? []).map((l) => `In your allowlist: ${l.value}`),
-                ...(result.blocklist ?? []).map((l) => `In your blocklist (its internet is blocked): ${l.value}`),
+                ...(result.allowlist ?? []).map((l) => tr('In your allowlist: {0}', l.value)),
+                ...(result.blocklist ?? []).map((l) => tr('In your blocklist (its internet is blocked): {0}', l.value)),
               ].join('. ')}
         </p>
       )}
@@ -342,21 +348,21 @@ export function LookupBox({
         }}
       >
         <label htmlFor="banip-lookup" className="sr-only">
-          An address, network, MAC address or domain name
+          {tr('An address, network, MAC address or domain name')}
         </label>
         <Input
           id="banip-lookup"
           value={query}
           spellCheck={false}
           autoComplete="off"
-          placeholder="Is it blocked? An address, a network or a domain name"
+          placeholder={tr('Is it blocked? An address, a network or a domain name')}
           className="min-w-0 flex-1 font-mono placeholder:font-sans"
           onChange={(e) => {
             setQuery(e.target.value);
           }}
         />
         <Button type="submit" variant="outline" disabled={busy || query.trim() === ''}>
-          {busy ? <LoaderCircleIcon className="animate-spin" /> : <SearchIcon />} Look up
+          {trNodes('{0} Look up', busy ? <LoaderCircleIcon className="animate-spin" /> : <SearchIcon />)}
         </Button>
       </form>
       {failed !== undefined && <p className="text-sm text-destructive">{failed}</p>}
@@ -378,7 +384,7 @@ export function LookupBox({
               setResult(undefined);
             }}
           >
-            <CheckIcon /> Done
+            <CheckIcon /> {tr('Done')}
           </Button>
         </div>
       )}

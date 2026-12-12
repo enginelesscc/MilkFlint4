@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { ArrowDownIcon, ArrowUpIcon, EthernetPortIcon, type LucideIcon, SendIcon, ShuffleIcon, WifiIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import type { NetworkLive, QueueNow } from '@/hooks/use-network-live';
@@ -32,7 +33,7 @@ interface Chip {
 }
 
 function queueChip(q: QueueNow): Chip {
-  const name = q.number === 0 ? 'queue' : `queue ${String(q.number)}`;
+  const name = q.number === 0 ? 'queue' : tr('queue {0}', String(q.number));
   return {
     key: q.key,
     icon: q.download ? ArrowDownIcon : ArrowUpIcon,
@@ -40,7 +41,7 @@ function queueChip(q: QueueNow): Chip {
     title: `${q.download ? 'Download' : 'Upload'} ${name}`,
     detail: `${q.bits === undefined ? '—' : formatBitrate(q.bits)} · ${q.avgDelayUs === undefined ? '—' : `${formatNumber(q.avgDelayUs / 1000, 1)} ms`}`,
     idle: q.bits !== undefined && q.bits < 8_000,
-    hint: `Current CAKE throughput and average delay in the busiest traffic class on ${q.dev}.`,
+    hint: tr('Current CAKE throughput and average delay in the busiest traffic class on {0}.', q.dev),
   };
 }
 
@@ -56,10 +57,10 @@ function sharedQueues(queues: QueueNow[], download: boolean): Chip | undefined {
     key: `${only.dev} shared`,
     icon: download ? ArrowDownIcon : ArrowUpIcon,
     tone: download ? 'download' : 'upload',
-    title: `${download ? 'Download' : 'Upload'}: ${String(busy.length)} of ${String(qs.length)} queues busy`,
+    title: tr('{0}: {1} of {2} queues busy', download ? 'Download' : 'Upload', String(busy.length), String(qs.length)),
     detail: bits === undefined ? '—' : formatBitrate(bits),
     idle: busy.length === 0 && bits !== undefined,
-    hint: `Multi-queue CAKE on ${only.dev}. Each queue runs on the CPU that transmits its packets.`,
+    hint: tr('Multi-queue CAKE on {0}. Each queue runs on the CPU that transmits its packets.', only.dev),
   };
 }
 
@@ -75,7 +76,9 @@ function lanes(live: NetworkLive): { perCpu: Chip[][]; shared: Chip[]; sharedCpu
       tone: 'ring',
       title: `Ring ${String(r.ring)}`,
       ...ringSummary(r),
-      hint: 'An Ethernet receive ring: its interrupt and NAPI thread, the share of flows the RSS table sends it, interrupts a second and its thread’s CPU use. Ring 0 also gets what the hash can’t spread: the switch’s ports, and PPPoE.',
+      hint: tr(
+        'An Ethernet receive ring: its interrupt and NAPI thread, the share of flows the RSS table sends it, interrupts a second and its thread’s CPU use. Ring 0 also gets what the hash can’t spread: the switch’s ports, and PPPoE.',
+      ),
     };
     (at(r.cpu) ?? shared).push(chip);
   }
@@ -84,9 +87,9 @@ function lanes(live: NetworkLive): { perCpu: Chip[][]; shared: Chip[]; sharedCpu
       key: 'send',
       icon: SendIcon,
       tone: 'muted',
-      title: 'Ethernet send',
+      title: tr('Ethernet send'),
       detail: `${perSecond(live.send.irqRate)} · ${load(live.send.load)}`,
-      hint: 'The Ethernet transmit interrupt and the CPU thread that releases packets after transmission.',
+      hint: tr('The Ethernet transmit interrupt and the CPU thread that releases packets after transmission.'),
     });
   }
   for (const w of live.wifi.irqs) {
@@ -94,9 +97,9 @@ function lanes(live: NetworkLive): { perCpu: Chip[][]; shared: Chip[]; sharedCpu
       key: `wifi irq ${w.name}`,
       icon: WifiIcon,
       tone: 'wifi',
-      title: 'Wi-Fi interrupt',
+      title: tr('Wi-Fi interrupt'),
       detail: perSecond(w.irqRate),
-      hint: `The ${w.name} interrupt wakes the Wi-Fi driver threads.`,
+      hint: tr('The {0} interrupt wakes the Wi-Fi driver threads.', w.name),
     });
   }
   for (const q of live.queues.filter((x) => x.cpu !== undefined)) at(q.cpu)?.push(queueChip(q));
@@ -106,9 +109,9 @@ function lanes(live: NetworkLive): { perCpu: Chip[][]; shared: Chip[]; sharedCpu
       key: 'wifi threads',
       icon: WifiIcon,
       tone: 'wifi',
-      title: `Wi-Fi threads (${String(live.wifi.threads)})`,
+      title: tr('Wi-Fi threads ({0})', String(live.wifi.threads)),
       detail: live.wifi.load === undefined ? '— CPU' : `${formatNumber(live.wifi.load, 2)} CPUs`,
-      hint: `Wi-Fi receive, transmit and completion threads run on ${cpuText(live.wifi.cpus)}.`,
+      hint: tr('Wi-Fi receive, transmit and completion threads run on {0}.', cpuText(live.wifi.cpus)),
     });
   }
   const unpinned = live.queues.filter((q) => q.cpu === undefined);
@@ -121,9 +124,9 @@ function lanes(live: NetworkLive): { perCpu: Chip[][]; shared: Chip[]; sharedCpu
       key: 'rps',
       icon: ShuffleIcon,
       tone: 'muted',
-      title: 'Packet steering (RPS)',
-      detail: `to ${cpuText(live.rps)}`,
-      hint: 'Software packet steering distributes incoming Ethernet traffic across these CPUs by connection.',
+      title: tr('Packet steering (RPS)'),
+      detail: tr('to {0}', cpuText(live.rps)),
+      hint: tr('Software packet steering distributes incoming Ethernet traffic across these CPUs by connection.'),
     });
   }
   const sharedCpus = [...new Set([...live.wifi.cpus, ...live.rps])].sort((a, b) => a - b);
@@ -167,9 +170,9 @@ export function RssTable({ live }: { live: NetworkLive }): ReactElement | null {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex justify-between gap-2 text-xs text-muted-foreground">
-        <span>RSS table by receive ring</span>
+        <span>{tr('RSS table by receive ring')}</span>
         <span className="tabular">
-          {formatNumber(total)} entries{live.rss.hash === undefined ? '' : ` · ${live.rss.hash}`}
+          {trNodes('{0} entries{1}', formatNumber(total), live.rss.hash === undefined ? '' : ` · ${live.rss.hash}`)}
         </span>
       </div>
       <div className="flex h-6 gap-0.5 overflow-hidden rounded-md">
@@ -182,7 +185,7 @@ export function RssTable({ live }: { live: NetworkLive }): ReactElement | null {
                 ring === 0 ? 'bg-muted text-muted-foreground' : 'bg-chart-3/20 text-chart-3',
               )}
               style={{ flexGrow: n }}
-              title={`Ring ${String(ring)}: ${String(n)} of ${String(total)} entries`}
+              title={tr('Ring {0}: {1} of {2} entries', String(ring), String(n), String(total))}
             >
               <span className="truncate px-1">
                 Ring {ring} · {formatPercent(n / total)}
@@ -212,7 +215,7 @@ export function CpuLanes({ live }: { live: NetworkLive }): ReactElement {
           </div>
           <div className="flex min-w-0 flex-wrap gap-1.5">
             {(perCpu[i] ?? []).length === 0 ? (
-              <span className="text-xs text-muted-foreground">No network tasks assigned</span>
+              <span className="text-xs text-muted-foreground">{tr('No network tasks assigned')}</span>
             ) : (
               (perCpu[i] ?? []).map((chip) => <ChipView key={chip.key} chip={chip} />)
             )}
@@ -222,8 +225,8 @@ export function CpuLanes({ live }: { live: NetworkLive }): ReactElement {
       {shared.length > 0 && (
         <div className="grid gap-2 py-2.5 sm:grid-cols-[7.5rem_1fr] sm:items-center">
           <div className="flex flex-col text-sm">
-            <span className="font-medium">Shared</span>
-            <span className="text-xs text-muted-foreground">{sharedCpus.length > 0 ? cpuText(sharedCpus) : 'any CPU'}</span>
+            <span className="font-medium">{tr('Shared')}</span>
+            <span className="text-xs text-muted-foreground">{sharedCpus.length > 0 ? cpuText(sharedCpus) : tr('any CPU')}</span>
           </div>
           <div className="flex min-w-0 flex-wrap gap-1.5">
             {shared.map((chip) => (
@@ -234,10 +237,10 @@ export function CpuLanes({ live }: { live: NetworkLive }): ReactElement {
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1 pt-2.5 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-chart-2" /> Network processing (forwarding, NAT, CAKE)
+          <span className="size-2 rounded-full bg-chart-2" /> {tr('Network processing (forwarding, NAT, CAKE)')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-chart-1/70" /> Everything else
+          <span className="size-2 rounded-full bg-chart-1/70" /> {tr('Everything else')}
         </span>
       </div>
     </div>

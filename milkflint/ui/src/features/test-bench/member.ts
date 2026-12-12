@@ -3,6 +3,7 @@
 // bench once a second, keeps its clock in step with the router's, and runs
 // its part of each run at the scheduled moments. One per tab: its identity
 // lives in sessionStorage, so two tabs are two members.
+import { tr } from '@/lib/i18n';
 import { useSyncExternalStore } from 'react';
 import { UbusError, UbusStatus, UnreachableError } from '@/lib/ubus';
 import { errorMessage } from '@/lib/utils';
@@ -265,7 +266,7 @@ export class BenchMember {
   /** Leave the bench (the router ends this member's session). */
   async leave(): Promise<void> {
     const sid = this.session;
-    this.endPart('left the bench');
+    this.endPart(tr('left the bench'));
     this.forget(undefined, 'out');
     if (sid !== undefined) await leave(sid).catch(() => undefined);
   }
@@ -328,7 +329,7 @@ export class BenchMember {
         visible: visible(),
         clockUs: (this.clock.estimate?.uncertainty ?? 0) * 1000,
         phase,
-        note: label ?? (this.abort !== undefined ? 'Waiting for the run to start' : ''),
+        note: label ?? (this.abort !== undefined ? tr('Waiting for the run to start') : ''),
         live: this.abort !== undefined ? this.liveFigures() : {},
       });
       this.lastOk = performance.now();
@@ -348,7 +349,7 @@ export class BenchMember {
     } catch (err) {
       if (sessionGone(err)) {
         if (!(await this.rejoin())) {
-          this.endPart('this device is no longer on the bench');
+          this.endPart(tr('this device is no longer on the bench'));
           return;
         }
       } else {
@@ -379,7 +380,7 @@ export class BenchMember {
     const r = p.run ?? undefined;
     const mine = this.state.run;
     if (r === undefined) {
-      if (mine !== undefined) this.endPart('the run is gone');
+      if (mine !== undefined) this.endPart(tr('the run is gone'));
       return;
     }
     if (mine?.id !== r.id) {
@@ -395,7 +396,9 @@ export class BenchMember {
     }
     this.set({ run: { ...r, schedule: mine.schedule } });
     if (r.state !== 'scheduled' && r.state !== 'running' && this.abort !== undefined) {
-      this.endPart(r.ended?.reason ?? (r.stop !== undefined && r.stop !== null ? `stopped by ${r.stop.by}` : 'the run ended'));
+      this.endPart(
+        r.ended?.reason ?? (r.stop !== undefined && r.stop !== null ? tr('stopped by {0}', r.stop.by) : tr('the run ended')),
+      );
     }
   }
 
@@ -425,7 +428,7 @@ export class BenchMember {
           },
           send: async (to, pair, kind, sdp) => {
             const sid = this.session;
-            if (sid === undefined) throw new Error('not on the bench');
+            if (sid === undefined) throw new Error(tr('not on the bench'));
             await sendSignal(sid, to, pair, kind, sdp);
           },
         },

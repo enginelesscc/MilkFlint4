@@ -1,12 +1,13 @@
 // What the Firewall page's dialogs share that isn't a component: schedules,
 // device labels, lists typed into a field, and the actions the tabs call.
+import { locale, tr } from '@/lib/i18n';
 import type { MouseEvent } from 'react';
 import type { Change } from '@/lib/api/uci';
 import type { Device } from './api';
 import { normalizeDay, type NatRule, type Redirect, type Rule, type Schedule, type Values, WEEKDAYS } from './model';
 
 export function deviceLabel(d: Device): string {
-  return `${d.name ?? 'Unnamed device'} · ${d.ip ?? d.mac}`;
+  return `${d.name ?? tr('Unnamed device')} · ${d.ip ?? d.mac}`;
 }
 
 /** Addresses typed with spaces or commas between them. */
@@ -28,9 +29,9 @@ export const bedtime: ScheduleForm = { start: '22:00', stop: '07:00', days: [...
 
 export function scheduleError(s: ScheduleForm): string | undefined {
   const time = /^([01]\d|2[0-3]):[0-5]\d$/;
-  if (!time.test(s.start) || !time.test(s.stop)) return 'Times as hh:mm, e.g. 22:00.';
-  if (s.start === s.stop) return 'Start and end can’t be the same.';
-  if (s.days.length === 0) return 'At least one day.';
+  if (!time.test(s.start) || !time.test(s.stop)) return tr('Times as hh:mm, e.g. 22:00.');
+  if (s.start === s.stop) return tr('Start and end can’t be the same.');
+  if (s.days.length === 0) return tr('At least one day.');
   return undefined;
 }
 
@@ -79,11 +80,14 @@ export interface Actions {
   confirm: (c: { title: string; body: string; action: string; changes: Change[] }) => void;
 }
 
-const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
+const compact = {
+  'en-GB': new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 }),
+  'de-DE': new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 }),
+};
 
 /** A counter for a table cell: 3.4k, 222.9k. */
 export function hitsText(n: number | undefined): string {
-  return n === undefined ? '–' : compact.format(n).toLowerCase();
+  return n === undefined ? '–' : compact[locale].format(n).toLowerCase();
 }
 
 /**

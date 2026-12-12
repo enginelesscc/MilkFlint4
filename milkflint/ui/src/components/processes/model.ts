@@ -1,6 +1,7 @@
 // The process list's sums, kept apart from React so they can be tested: two
 // readings make each process's share of the processor (as top works it
 // out), plus the names, sorting and filtering the list uses.
+import { locale, tr } from '@/lib/i18n';
 import type { Process, ProcessList } from '@/lib/api/processes';
 
 /** Clock ticks a second in /proc (USER_HZ): fixed at 100 on Linux. */
@@ -90,7 +91,7 @@ export const firstDirection = (key: SortKey): boolean => key === 'cpu' || key ==
 
 /** The first comparison that tells two rows apart. */
 const first = (...order: number[]): number => order.find((n) => n !== 0) ?? 0;
-const words = (a: string, b: string): number => a.localeCompare(b, 'en-GB', { sensitivity: 'base' });
+const words = (a: string, b: string): number => a.localeCompare(b, locale, { sensitivity: 'base' });
 const byName = (a: ProcessRow, b: ProcessRow): number => first(words(a.name, b.name), a.p.pid - b.p.pid);
 
 /** The rows in view: by kind and by a few typed letters of a name, command, user or pid; then sorted. */
@@ -132,14 +133,30 @@ export function formatShare(fraction: number): string {
 }
 
 const states: Readonly<Record<string, string>> = {
-  R: 'Running',
-  S: 'Sleeping',
-  D: 'Waiting on a device',
-  I: 'Idle',
-  Z: 'Zombie: ended, not yet collected',
-  T: 'Stopped',
-  t: 'Stopped by a debugger',
-  X: 'Ending',
+  get R(): string {
+    return tr('Running');
+  },
+  get S(): string {
+    return tr('Sleeping');
+  },
+  get D(): string {
+    return tr('Waiting on a device');
+  },
+  get I(): string {
+    return tr('Idle');
+  },
+  get Z(): string {
+    return tr('Zombie: ended, not yet collected');
+  },
+  get T(): string {
+    return tr('Stopped');
+  },
+  get t(): string {
+    return tr('Stopped by a debugger');
+  },
+  get X(): string {
+    return tr('Ending');
+  },
 };
 
 /** proc(5)'s state letter in words, with the letter as top shows it. */

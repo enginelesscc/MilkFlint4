@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import type { ReactElement, ReactNode } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatNumber, formatPercent } from '@/lib/format';
@@ -32,7 +33,7 @@ function RttCell({ s }: { s: RttStats }): ReactElement {
       </span>
       {s.lost > 0 && (
         <span className={cn('text-xs', s.lost === s.sent ? 'text-destructive' : 'text-warning')}>
-          {s.lost === s.sent ? 'no answer' : `${String(s.lost)} of ${String(s.sent)} unanswered`}
+          {s.lost === s.sent ? tr('no answer') : tr('{0} of {1} unanswered', String(s.lost), String(s.sent))}
         </span>
       )}
     </span>
@@ -41,14 +42,14 @@ function RttCell({ s }: { s: RttStats }): ReactElement {
 
 function PingCell({ s }: { s: RttStats }): ReactElement {
   if (s.sent === 0) return <span className="text-muted-foreground">—</span>;
-  if (s.lost === s.sent) return <span className="text-muted-foreground">no ping reply</span>;
+  if (s.lost === s.sent) return <span className="text-muted-foreground">{tr('no ping reply')}</span>;
   return (
     <span className="inline-flex flex-col items-end">
       <span>
         {ms(s.median)} <span className="text-muted-foreground">/ {ms(s.p95)} ms</span>
       </span>
       <span className={cn('text-xs', s.lost > 0 ? 'text-warning' : 'text-muted-foreground')}>
-        {formatPercent(s.lost / s.sent)} lost
+        {trNodes('{0} lost', formatPercent(s.lost / s.sent))}
       </span>
     </span>
   );
@@ -94,25 +95,29 @@ function blocks(data: RunData, run: ReportRun, schedule: Schedule, members: read
     const wild = new Set(dns.filter((s) => s.wildcard).map((s) => s.site));
     const router = (
       <>
-        CPU, busiest core {r.cpuP95 === undefined ? '—' : formatPercent(r.cpuP95)} (p95)
-        {r.down !== undefined && (
-          <>
-            {' · queue '}
-            <Dir d="down" /> {r.down.avgMs === undefined ? '—' : `${ms(r.down.avgMs)} ms`}
-            {r.down.drops + r.down.marks > 0 && ` (${String(r.down.drops)} drops, ${String(r.down.marks)} marks)`}
-          </>
+        {trNodes(
+          'CPU, busiest core {0} (p95){1}{2}{3}{4}{5}{6}',
+          r.cpuP95 === undefined ? '—' : formatPercent(r.cpuP95),
+          r.down !== undefined && (
+            <>
+              {' ' + tr('· queue') + ' '}
+              <Dir d="down" /> {r.down.avgMs === undefined ? '—' : `${ms(r.down.avgMs)} ms`}
+              {r.down.drops + r.down.marks > 0 && ' ' + tr('({0} drops, {1} marks)', String(r.down.drops), String(r.down.marks))}
+            </>
+          ),
+          r.up !== undefined && (
+            <>
+              {r.down === undefined ? ' · queue ' : ' · '}
+              <Dir d="up" /> {r.up.avgMs === undefined ? '—' : `${ms(r.up.avgMs)} ms`}
+              {r.up.drops + r.up.marks > 0 && ' ' + tr('({0} drops, {1} marks)', String(r.up.drops), String(r.up.marks))}
+            </>
+          ),
+          wan.sent > 0 && ' ' + tr('· router to internet {0} ms', ms(wan.median)),
+          far.sent > 0 && tr(', far {0} ms', ms(far.median)),
+          r.softnetDrops > 0 && ' ' + tr('· {0} softnet drops', String(r.softnetDrops)),
+          dnsCold !== undefined &&
+            ' ' + tr('· router lookups {0} ms, cached {1} ms', ms(dnsCold), formatNumber(dnsCached ?? 0, 2)),
         )}
-        {r.up !== undefined && (
-          <>
-            {r.down === undefined ? ' · queue ' : ' · '}
-            <Dir d="up" /> {r.up.avgMs === undefined ? '—' : `${ms(r.up.avgMs)} ms`}
-            {r.up.drops + r.up.marks > 0 && ` (${String(r.up.drops)} drops, ${String(r.up.marks)} marks)`}
-          </>
-        )}
-        {wan.sent > 0 && ` · router to internet ${ms(wan.median)} ms`}
-        {far.sent > 0 && `, far ${ms(far.median)} ms`}
-        {r.softnetDrops > 0 && ` · ${String(r.softnetDrops)} softnet drops`}
-        {dnsCold !== undefined && ` · router lookups ${ms(dnsCold)} ms, cached ${formatNumber(dnsCached ?? 0, 2)} ms`}
       </>
     );
     const rows = ids.map((id): Row => {
@@ -137,31 +142,32 @@ function blocks(data: RunData, run: ReportRun, schedule: Schedule, members: read
         pages !== undefined && pages.sites > 0 ? (
           <span className="inline-flex flex-col items-end">
             <span>
-              pages {ms(pages.repeat ?? pages.first)} <span className="text-muted-foreground">ms</span>
+              {tr('pages')} {ms(pages.repeat ?? pages.first)} <span className="text-muted-foreground">ms</span>
             </span>
             <span className="text-xs text-muted-foreground">
-              lookups {ms(pages.lookup)} ms{pages.failed > 0 ? `, ${String(pages.failed)} failed` : ''}
+              {trNodes('lookups {0} ms{1}', ms(pages.lookup), pages.failed > 0 ? tr(', {0} failed', String(pages.failed)) : '')}
             </span>
           </span>
         ) : partner !== undefined && (fromPartner !== undefined || toPartner !== undefined) ? (
           <span className="inline-flex flex-col items-end">
             {toPartner !== undefined && (
               <span>
-                to {names.get(partner) ?? partner} {rate(toPartner.mbit)} <span className="text-muted-foreground">Mbit/s</span>
+                {tr('to')} {names.get(partner) ?? partner} {rate(toPartner.mbit)}{' '}
+                <span className="text-muted-foreground">Mbit/s</span>
               </span>
             )}
             {fromPartner !== undefined && (
               <span>
-                from {names.get(partner) ?? partner} {rate(fromPartner.mbit)}{' '}
+                {tr('from')} {names.get(partner) ?? partner} {rate(fromPartner.mbit)}{' '}
                 <span className="text-muted-foreground">Mbit/s</span>
               </span>
             )}
           </span>
         ) : down === undefined && up === undefined ? (
           noPath ? (
-            <span className="text-xs text-warning">no direct path</span>
+            <span className="text-xs text-warning">{tr('no direct path')}</span>
           ) : limit ? (
-            <span className="text-xs text-warning">data limit reached</span>
+            <span className="text-xs text-warning">{tr('data limit reached')}</span>
           ) : failed?.[0] === 'err' ? (
             <span className="text-xs break-words text-destructive">{failed[2]}</span>
           ) : (
@@ -184,7 +190,7 @@ function blocks(data: RunData, run: ReportRun, schedule: Schedule, members: read
             </span>
             {cf.n > 0 && (
               <span className="text-xs text-muted-foreground">
-                server saw {ms(cf.rtt)} ms{cf.retrans > 0 ? `, ${String(cf.retrans)} resent` : ''}
+                {trNodes('server saw {0} ms{1}', ms(cf.rtt), cf.retrans > 0 ? tr(', {0} resent', String(cf.retrans)) : '')}
               </span>
             )}
           </span>
@@ -245,12 +251,12 @@ export function ResultsTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Device</TableHead>
-              <TableHead className="text-right">To the router</TableHead>
+              <TableHead>{tr('Device')}</TableHead>
+              <TableHead className="text-right">{tr('To the router')}</TableHead>
               <TableHead className="text-right">Internet</TableHead>
-              {peers && <TableHead className="text-right">To its peers</TableHead>}
-              <TableHead className="text-right">Router&apos;s ping</TableHead>
-              <TableHead className="text-right">Speed</TableHead>
+              {peers && <TableHead className="text-right">{tr('To its peers')}</TableHead>}
+              <TableHead className="text-right">{tr("Router's ping")}</TableHead>
+              <TableHead className="text-right">{tr('Speed')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -295,11 +301,11 @@ export function ResultsTable({
                 <li key={r.id} className="flex flex-col gap-1.5 px-3 py-3">
                   <span className="text-sm font-medium">{r.name}</span>
                   <dl className="flex flex-col gap-1.5">
-                    <Pair label="To the router">{r.router}</Pair>
+                    <Pair label={tr('To the router')}>{r.router}</Pair>
                     <Pair label="Internet">{r.internet}</Pair>
-                    {peers && <Pair label="To its peers">{r.peers}</Pair>}
-                    <Pair label="Router’s ping">{r.ping}</Pair>
-                    <Pair label="Speed">{r.speed}</Pair>
+                    {peers && <Pair label={tr('To its peers')}>{r.peers}</Pair>}
+                    <Pair label={tr('Router’s ping')}>{r.ping}</Pair>
+                    <Pair label={tr('Speed')}>{r.speed}</Pair>
                   </dl>
                 </li>
               ))}

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { cn } from '@/lib/utils';
 import { rating } from './score';
@@ -27,7 +28,7 @@ export function ScoreRing({ score, compact = false }: { score: number | undefine
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className={cn('font-semibold tracking-tight tabular', compact ? 'text-2xl' : 'text-4xl')}>{score ?? '—'}</span>
-        {!compact && <span className="text-xs text-muted-foreground">of 100</span>}
+        {!compact && <span className="text-xs text-muted-foreground">{tr('of 100')}</span>}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 // Rarely changed settings, folded away under "More settings".
+import { tr } from '@/lib/i18n';
 import { ChevronDownIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useId, useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -38,7 +39,7 @@ export function MoreSettings({
           className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-fast', open && 'rotate-180')}
           aria-hidden
         />
-        More settings
+        {tr('More settings')}
         {summary !== undefined && (
           <span className="min-w-0 flex-1 text-right text-xs font-normal text-pretty text-muted-foreground">{summary}</span>
         )}

@@ -3,6 +3,7 @@
 // running ruleset, `nft --json list ruleset`, which LuCI's status page also
 // runs through rpcd's file object, and fw4's own check of the config says
 // what it skips (both read-only; this feature's acl.json allows them).
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { getHostHints, getInterfaces, getLeases, inSubnet, type NetworkInterface } from '@/lib/api/network';
 import { bool, getConfig, list, type Section, str } from '@/lib/api/uci';
@@ -113,7 +114,7 @@ export async function loadFirewall(): Promise<FirewallData> {
     byMac.set(d.mac, d.name);
     if (d.ip !== undefined) byIp.set(d.ip, d.name);
   }
-  byIp.set(routerIp, 'the router');
+  byIp.set(routerIp, tr('the router'));
 
   const wanNets = cfg.zones.filter(isInternetZone).flatMap((z) => z.networks);
   const wanAddress = networks.find((n) => wanNets.includes(n.name) && n.ipv4 !== undefined)?.ipv4?.address;
@@ -224,7 +225,8 @@ export async function getWarnings(): Promise<string[]> {
   const warnings = lines
     .filter((l) => l.startsWith('[!]') && !l.includes('Automatically including') && !l.endsWith('is disabled, ignoring section'))
     .map((l) => l.replace(/^\[!\]\s*/, ''));
-  if (res.code !== 0) warnings.push(`The ruleset fails nftables’ check: ${lines.filter((l) => l !== '').at(-1) ?? 'no details'}`);
+  if (res.code !== 0)
+    warnings.push(tr('The ruleset fails nftables’ check: {0}', lines.filter((l) => l !== '').at(-1) ?? tr('no details')));
   return warnings;
 }
 

@@ -1,4 +1,5 @@
 // milkflint.startup: init.d services and /etc/rc.local on the router.
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call } from '@/lib/ubus';
 import type { ServiceAction, StartupService } from './model';
@@ -47,7 +48,7 @@ export async function listServices(): Promise<StartupService[]> {
 export async function serviceAction(name: string, action: ServiceAction): Promise<void> {
   const r = await call('milkflint.startup', 'action', { name, action }, actionReply);
   if (r.ok) return;
-  const said = typeof r.error === 'string' && r.error !== '' ? r.error : `exit ${String(r.code ?? '?')}`;
+  const said = typeof r.error === 'string' && r.error !== '' ? r.error : tr('exit {0}', String(r.code ?? '?'));
   throw new Error(`/etc/init.d/${name} ${action} failed: ${said}`);
 }
 
@@ -58,5 +59,5 @@ export async function getRcLocal(): Promise<string> {
 export async function setRcLocal(data: string): Promise<void> {
   const r = await call('milkflint.startup', 'set_rc_local', { data }, saveReply);
   if (r.saved === true || r.ok === true) return;
-  throw new Error(typeof r.error === 'string' && r.error !== '' ? r.error : 'Could not save /etc/rc.local');
+  throw new Error(typeof r.error === 'string' && r.error !== '' ? r.error : tr('Could not save /etc/rc.local'));
 }

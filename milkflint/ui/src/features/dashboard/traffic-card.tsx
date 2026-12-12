@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { type ReactElement, useState } from 'react';
 import { niceCeil } from '@/components/charts/path';
 import { formatBitrate } from '@/lib/format';
@@ -12,8 +13,24 @@ import { SeriesSwatch } from '@/components/charts/series-swatch';
 import { seriesDash } from '@/components/charts/series';
 
 const views = {
-  internet: { label: 'Internet', down: 'wanDown', up: 'wanUp', hint: 'Traffic on the WAN port' },
-  wifi: { label: 'Wi-Fi', down: 'wifiDown', up: 'wifiUp', hint: 'Traffic to and from Wi-Fi devices' },
+  internet: {
+    label: 'Internet',
+    down: 'wanDown',
+    up: 'wanUp',
+    get hint(): string {
+      return tr('Traffic on the WAN port');
+    },
+  },
+  wifi: {
+    get label(): string {
+      return tr('Wi-Fi');
+    },
+    down: 'wifiDown',
+    up: 'wifiUp',
+    get hint(): string {
+      return tr('Traffic to and from Wi-Fi devices');
+    },
+  },
 } as const;
 type View = keyof typeof views;
 
@@ -39,7 +56,7 @@ export function TrafficCard({ d }: { d: Dashboard }): ReactElement {
       description={v.hint}
       aside={
         <Segmented
-          label="Traffic shown"
+          label={tr('Traffic shown')}
           value={view}
           options={(Object.keys(views) as View[]).map((key) => ({ value: key, label: views[key].label }))}
           onChange={setView}
@@ -63,14 +80,14 @@ export function TrafficCard({ d }: { d: Dashboard }): ReactElement {
           max={max}
           step={POLL_MS / 1000}
           format={formatBitrate}
-          label={`${v.label} download and upload over the last ${String(seconds / 60)} minutes`}
-          xLabels={agoLabels(from, to, `${String(seconds / 60)} min`)}
+          label={tr('{0} download and upload over the last {1} minutes', v.label, String(seconds / 60))}
+          xLabels={agoLabels(from, to, tr('{0} min', String(seconds / 60)))}
           className={tall ? 'min-h-24' : 'min-h-6'}
           empty={
             peak === 0
-              ? `No traffic in the last ${String(seconds / 60)} minutes`
+              ? tr('No traffic in the last {0} minutes', String(seconds / 60))
               : peak < max / 50
-                ? `Quiet: at most ${formatBitrate(peak)} in the last ${String(seconds / 60)} minutes`
+                ? tr('Quiet: at most {0} in the last {1} minutes', formatBitrate(peak), String(seconds / 60))
                 : undefined
           }
         />

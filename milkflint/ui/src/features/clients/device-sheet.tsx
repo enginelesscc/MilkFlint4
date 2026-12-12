@@ -1,6 +1,7 @@
 // A device's side sheet, opened from its row: how it's connected now, its
 // name and reserved address (a DHCP host section), its Device control state
 // (paused, off until…) with the way there, and its data usage.
+import { tr, trNodes } from '@/lib/i18n';
 import { type ReactElement, useCallback, useState } from 'react';
 import { useLoad } from '@/hooks/use-load';
 import { deviceStatus } from '../device-control/api';
@@ -51,7 +52,7 @@ export function DeviceSheet({
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button
             disabled={ipError !== undefined || badName !== undefined}
@@ -59,53 +60,55 @@ export function DeviceSheet({
               onSave(editChanges(device.reservation?.['.name'], device.mac, name, reserve, ip));
             }}
           >
-            Save &amp; apply
+            {tr('Save & apply')}
           </Button>
         </>
       }
     >
       <section aria-labelledby="dev-now" className="px-6 pt-4 pb-2">
         <h3 id="dev-now" className="sr-only">
-          Now
+          {tr('Now')}
         </h3>
-        <InfoRow label="Connection">{connectionText(device)}</InfoRow>
-        <InfoRow label="Address">{device.ip === undefined ? 'None yet' : <span className="font-mono">{device.ip}</span>}</InfoRow>
-        <InfoRow label="First seen">{formatFirstSeen(device.firstSeen) ?? 'Not recorded yet'}</InfoRow>
+        <InfoRow label={tr('Connection')}>{connectionText(device)}</InfoRow>
+        <InfoRow label={tr('Address')}>
+          {device.ip === undefined ? tr('None yet') : <span className="font-mono">{device.ip}</span>}
+        </InfoRow>
+        <InfoRow label={tr('First seen')}>{formatFirstSeen(device.firstSeen) ?? tr('Not recorded yet')}</InfoRow>
         {(device.down !== undefined || device.up !== undefined) && (
-          <InfoRow label="Live speed">{formatLiveSpeed(device.down, device.up, formatBitrate) ?? '—'}</InfoRow>
+          <InfoRow label={tr('Live speed')}>{formatLiveSpeed(device.down, device.up, formatBitrate) ?? '—'}</InfoRow>
         )}
         {device.wifi !== undefined && (
           <>
-            {associated !== undefined && <InfoRow label="Association frequency">{String(associated)} MHz</InfoRow>}
+            {associated !== undefined && <InfoRow label={tr('Association frequency')}>{String(associated)} MHz</InfoRow>}
             {otherLinks.length > 0 && (
-              <InfoRow label={associated === undefined ? 'Link frequencies' : 'Other links'}>
+              <InfoRow label={associated === undefined ? tr('Link frequencies') : tr('Other links')}>
                 {otherLinks.map((freq) => `${String(freq)} MHz`).join(', ')}
               </InfoRow>
             )}
             <InfoRow label="Signal">
               <SignalReading dbm={device.wifi.signal} snr={device.wifi.snr} empty="—" className="justify-end" />
             </InfoRow>
-            <InfoRow label="Link speed">{device.wifi.rate === undefined ? '—' : formatBitrate(device.wifi.rate)}</InfoRow>
-            <InfoRow label="Connected for">
+            <InfoRow label={tr('Link speed')}>{device.wifi.rate === undefined ? '—' : formatBitrate(device.wifi.rate)}</InfoRow>
+            <InfoRow label={tr('Connected for')}>
               {device.wifi.connected === undefined ? '—' : formatDuration(device.wifi.connected)}
             </InfoRow>
           </>
         )}
         {device.leaseExpires !== undefined && device.leaseExpires > 0 && (
-          <InfoRow label="Address lease">{formatDuration(device.leaseExpires)} left</InfoRow>
+          <InfoRow label={tr('Address lease')}>{trNodes('{0} left', formatDuration(device.leaseExpires))}</InfoRow>
         )}
       </section>
       <div className="flex flex-col gap-5 border-t px-6 py-5">
         <DialogField
           id="dev-name"
           label="Name"
-          hint="Use this name to identify the device on your local network."
+          hint={tr('Use this name to identify the device on your local network.')}
           error={badName}
         >
           <Input
             id="dev-name"
             value={name}
-            placeholder="e.g. living-room-tv"
+            placeholder={tr('e.g. living-room-tv')}
             autoComplete="off"
             spellCheck={false}
             aria-invalid={badName !== undefined}
@@ -118,17 +121,19 @@ export function DeviceSheet({
           id="dev-reserve"
           checked={reserve}
           onChange={setReserve}
-          title="Reserve an IP address"
-          hint="A fixed address is useful for printers and port forwarding."
+          title={tr('Reserve an IP address')}
+          hint={tr('A fixed address is useful for printers and port forwarding.')}
           why={
             <>
-              The router saves the MAC address and reserved IP address in <code className="font-mono">/etc/config/dhcp</code>. The
-              reservation takes effect when the device renews its DHCP lease. Reconnect the device to request a new lease.
+              {trNodes(
+                'The router saves the MAC address and reserved IP address in {0}. The reservation takes effect when the device renews its DHCP lease. Reconnect the device to request a new lease.',
+                <code className="font-mono">/etc/config/dhcp</code>,
+              )}
             </>
           }
         />
         {reserve && (
-          <DialogField id="dev-ip" label="IP address" error={ipError}>
+          <DialogField id="dev-ip" label={tr('IP address')} error={ipError}>
             <Input
               id="dev-ip"
               value={ip}
@@ -146,19 +151,19 @@ export function DeviceSheet({
       {links && (
         <section aria-labelledby="dev-more" className="flex flex-col gap-3 border-t px-6 py-5">
           <h3 id="dev-more" className="text-sm font-medium">
-            More for this device
+            {tr('More for this device')}
           </h3>
           <div className="flex flex-col gap-1">
-            <GoLink href={`${href('data-statistics')}/${device.mac}`}>Its data usage</GoLink>
-            <p className="text-xs text-muted-foreground">What it has downloaded and uploaded this period.</p>
+            <GoLink href={`${href('data-statistics')}/${device.mac}`}>{tr('Its data usage')}</GoLink>
+            <p className="text-xs text-muted-foreground">{tr('What it has downloaded and uploaded this period.')}</p>
           </div>
           <div className="flex flex-col gap-1">
             <GoLink href={`${href('device-control')}/${device.mac}`}>
-              {control === undefined ? 'When it may use the internet' : 'Device control'}
+              {control === undefined ? tr('When it may use the internet') : tr('Device control')}
             </GoLink>
             <p className="text-xs text-muted-foreground" aria-live="polite">
               {control === undefined
-                ? 'Set a schedule, pause access or block this device in Device control.'
+                ? tr('Set a schedule, pause access or block this device in Device control.')
                 : `${control.who === undefined ? '' : `${control.who} · `}${control.text}${control.next === undefined ? '' : `. ${control.next}`}.`}
             </p>
           </div>

@@ -5,6 +5,7 @@
 // applied with rollback armed, and undone at once if nft won't load it,
 // rather than kept for the next reload or boot to fail on; otherwise it's
 // kept straight away.
+import { tr } from '@/lib/i18n';
 import { useCallback, useState } from 'react';
 import { applyUnchecked, applyWithRollback, type Change, confirm, firewallError, rollback, stage } from '@/lib/api/uci';
 import { errorMessage } from '@/lib/utils';
@@ -57,7 +58,7 @@ export function useApply(onApplied?: () => void): {
           const fault = await firewallFault();
           if (fault !== undefined) {
             await rollback();
-            setState({ phase: 'failed', message: `The firewall couldn’t load this (${fault}), so it was undone.` });
+            setState({ phase: 'failed', message: tr('The firewall couldn’t load this ({0}), so it was undone.', fault) });
             return;
           }
           await confirm();

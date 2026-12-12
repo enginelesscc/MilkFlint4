@@ -1,6 +1,7 @@
 // How each kind of phase looks: a colour from the charts' palette (download
 // blue, upload rust, as the CPU lanes use them) for its bar and its icon, an
 // icon and a name.
+import { tr } from '@/lib/i18n';
 import {
   ArrowDownIcon,
   ArrowDownUpIcon,
@@ -46,34 +47,34 @@ export function phaseRoles(p: Phase, names: ReadonlyMap<string, string>): string
     Object.entries(p.roles)
       .filter(([, r]) => r === role)
       .map(([id]) => name(id));
-  const list = (xs: string[]): string => (xs.length <= 2 ? xs.join(' and ') : `${String(xs.length)} devices`);
+  const list = (xs: string[]): string => (xs.length <= 2 ? xs.join(' ' + tr('and') + ' ') : tr('{0} devices', String(xs.length)));
   switch (p.kind) {
     case 'wan_down':
     case 'wan_up':
     case 'wan_both': {
       const role = p.kind === 'wan_down' ? 'down' : p.kind === 'wan_up' ? 'up' : 'both';
       const who = by(role);
-      const verb = p.kind === 'wan_down' ? 'download' : p.kind === 'wan_up' ? 'upload' : 'download and upload';
-      return who.length === 0 ? '' : `${list(who)} ${who.length === 1 ? `${verb}s` : verb}; everyone measures latency`;
+      const verb = p.kind === 'wan_down' ? tr('download') : p.kind === 'wan_up' ? tr('upload') : tr('download and upload');
+      return who.length === 0 ? '' : tr('{0} {1}; everyone measures latency', list(who), who.length === 1 ? `${verb}s` : verb);
     }
     case 'd2d': {
       const [a, b] = p.pair ?? [];
       if (a === undefined || b === undefined) return '';
       return p.dir === 'ba'
-        ? `${name(b)} sends to ${name(a)}`
+        ? tr('{0} sends to {1}', name(b), name(a))
         : p.dir === 'both'
-          ? `${name(a)} and ${name(b)} send both ways`
-          : `${name(a)} sends to ${name(b)}`;
+          ? tr('{0} and {1} send both ways', name(a), name(b))
+          : tr('{0} sends to {1}', name(a), name(b));
     }
     case 'connect':
-      return 'Devices set up direct connections to each other';
+      return tr('Devices set up direct connections to each other');
     case 'dns':
-      return 'Every device and the router look up and load popular sites';
+      return tr('Every device and the router look up and load popular sites');
     case 'household':
-      return 'Downloads, uploads, device-to-device traffic and browsing at once';
+      return tr('Downloads, uploads, device-to-device traffic and browsing at once');
     case 'idle':
-      return 'Every device measures latency with nothing else going on';
+      return tr('Every device measures latency with nothing else going on');
     case 'cooldown':
-      return 'Nothing runs while the queues drain; the router keeps recording';
+      return tr('Nothing runs while the queues drain; the router keeps recording');
   }
 }

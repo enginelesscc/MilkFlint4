@@ -1,5 +1,6 @@
 // Runtime helpers for reading and resolving custom themes without pulling
 // OKLCH palette-derivation math (./color.ts) into the boot bundle.
+import { tr } from '../lib/i18n.ts';
 import { COLOR_TOKENS, type ColorToken, type Scheme, type Theme } from './contract.ts';
 import { schemesOf } from './css.ts';
 
@@ -82,7 +83,7 @@ function withChanges(scheme: Scheme, changes: ColorChanges): Scheme {
 /** The base theme to use: the one named, or the first built-in if it's gone. */
 export function baseOf(custom: Pick<CustomTheme, 'base'>, builtIn: readonly Theme[]): Theme {
   const theme = builtIn.find((t) => t.id === custom.base) ?? builtIn[0];
-  if (theme === undefined) throw new Error('no built-in theme');
+  if (theme === undefined) throw new Error(tr('no built-in theme'));
   return theme;
 }
 
@@ -94,7 +95,7 @@ export function resolveCustom(custom: CustomTheme, builtIn: readonly Theme[]): T
     ...base,
     id: custom.id,
     name: custom.name,
-    description: `Your own, from ${base.name}.`,
+    description: tr('Your own, from {0}.', base.name),
     hidden: false,
     schemes: { light: withChanges(light, custom.colors.light), dark: withChanges(dark, custom.colors.dark) },
   };

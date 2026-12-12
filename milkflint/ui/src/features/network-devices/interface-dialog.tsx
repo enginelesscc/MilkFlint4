@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { explain } from '@/components/explain';
 import { Field } from '@/components/field';
@@ -10,15 +11,55 @@ import { randomLocalMac } from '@/lib/api/network';
 import { type InterfaceDraft, isGre6Proto, isGreProto, validateInterface } from './model';
 
 const PROTOS = [
-  { value: 'dhcp', label: 'DHCP client' },
-  { value: 'static', label: 'Static address' },
-  { value: 'dhcpv6', label: 'DHCPv6 client' },
+  {
+    value: 'dhcp',
+    get label(): string {
+      return tr('DHCP client');
+    },
+  },
+  {
+    value: 'static',
+    get label(): string {
+      return tr('Static address');
+    },
+  },
+  {
+    value: 'dhcpv6',
+    get label(): string {
+      return tr('DHCPv6 client');
+    },
+  },
   { value: 'pppoe', label: 'PPPoE' },
-  { value: 'gre', label: 'GRE tunnel (IPv4)' },
-  { value: 'gretap', label: 'GRETAP L2 tunnel (IPv4)' },
-  { value: 'grev6', label: 'GRE tunnel (IPv6)' },
-  { value: 'grev6tap', label: 'GRETAP L2 tunnel (IPv6)' },
-  { value: 'none', label: 'Unmanaged' },
+  {
+    value: 'gre',
+    get label(): string {
+      return tr('GRE tunnel (IPv4)');
+    },
+  },
+  {
+    value: 'gretap',
+    get label(): string {
+      return tr('GRETAP L2 tunnel (IPv4)');
+    },
+  },
+  {
+    value: 'grev6',
+    get label(): string {
+      return tr('GRE tunnel (IPv6)');
+    },
+  },
+  {
+    value: 'grev6tap',
+    get label(): string {
+      return tr('GRETAP L2 tunnel (IPv6)');
+    },
+  },
+  {
+    value: 'none',
+    get label(): string {
+      return tr('Unmanaged');
+    },
+  },
 ];
 
 export function InterfaceDialog({
@@ -86,12 +127,12 @@ function InterfaceDialogBody({
   return (
     <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>{d.isNew ? 'Add network interface' : `Edit ${d.name}`}</DialogTitle>
-        <DialogDescription>Configure protocol, attached device, routing, and boot behavior.</DialogDescription>
+        <DialogTitle>{d.isNew ? tr('Add network interface') : tr('Edit {0}', d.name)}</DialogTitle>
+        <DialogDescription>{tr('Configure protocol, attached device, routing, and boot behavior.')}</DialogDescription>
       </DialogHeader>
       <div className="divide-y">
         {d.isNew && (
-          <Field id="iface-name" label="Interface name" error={errors.name}>
+          <Field id="iface-name" label={tr('Interface name')} error={errors.name}>
             <Input
               id="iface-name"
               className="font-mono"
@@ -106,8 +147,8 @@ function InterfaceDialogBody({
         )}
         <Field
           id="iface-proto"
-          label="Protocol"
-          {...explain('Address assignment method for this interface.', [`network.${d.name !== '' ? d.name : 'iface'}.proto`])}
+          label={tr('Protocol')}
+          {...explain(tr('Address assignment method for this interface.'), [`network.${d.name !== '' ? d.name : 'iface'}.proto`])}
         >
           <Select
             value={PROTOS.some((p) => p.value === d.proto) ? d.proto : 'custom'}
@@ -125,13 +166,13 @@ function InterfaceDialogBody({
                 </SelectItem>
               ))}
               {!PROTOS.some((p) => p.value === d.proto) && (
-                <SelectItem value="custom">{d.proto} (managed by specialized page)</SelectItem>
+                <SelectItem value="custom">{trNodes('{0} (managed by specialized page)', d.proto)}</SelectItem>
               )}
             </SelectContent>
           </Select>
         </Field>
         {!isGreProto(d.proto) && (
-          <Field id="iface-dev" label="Device">
+          <Field id="iface-dev" label={tr('Device')}>
             <Input
               id="iface-dev"
               list="netiface-dev-list"
@@ -153,8 +194,8 @@ function InterfaceDialogBody({
           <>
             <Field
               id="iface-peer"
-              label="Remote endpoint"
-              {...explain('Public or reachable IP address of the remote GRE tunnel peer.', [
+              label={tr('Remote endpoint')}
+              {...explain(tr('Public or reachable IP address of the remote GRE tunnel peer.'), [
                 `network.${d.name !== '' ? d.name : 'gre0'}.peeraddr`,
               ])}
               error={errors.peeraddr}
@@ -172,9 +213,9 @@ function InterfaceDialogBody({
             </Field>
             <Field
               id="iface-local-gre"
-              label="Local endpoint"
+              label={tr('Local endpoint')}
               {...explain(
-                'Optional local source IP for the outer GRE packets. Leave blank to auto-detect from the bound interface.',
+                tr('Optional local source IP for the outer GRE packets. Leave blank to auto-detect from the bound interface.'),
                 [`network.${d.name !== '' ? d.name : 'gre0'}.${isGre6Proto(d.proto) ? 'ip6addr' : 'ipaddr'}`],
               )}
               error={isGre6Proto(d.proto) ? errors.ip6addr : errors.ipaddr}
@@ -182,7 +223,7 @@ function InterfaceDialogBody({
               <Input
                 id="iface-local-gre"
                 className="font-mono"
-                placeholder="Auto"
+                placeholder={tr('Auto')}
                 value={isGre6Proto(d.proto) ? d.ip6addr : d.ipaddr}
                 aria-invalid={(isGre6Proto(d.proto) ? errors.ip6addr : errors.ipaddr) !== undefined}
                 onChange={(e) => {
@@ -192,9 +233,9 @@ function InterfaceDialogBody({
             </Field>
             <Field
               id="iface-tunlink"
-              label="Bound interface (tunlink)"
+              label={tr('Bound interface (tunlink)')}
               {...explain(
-                'Optional OpenWrt logical interface (for example wan) whose routes and address carry the outer tunnel.',
+                tr('Optional OpenWrt logical interface (for example wan) whose routes and address carry the outer tunnel.'),
                 [`network.${d.name !== '' ? d.name : 'gre0'}.tunlink`],
               )}
             >
@@ -210,8 +251,8 @@ function InterfaceDialogBody({
             </Field>
             <Field
               id="iface-ikey"
-              label="Input key"
-              {...explain('Optional 32-bit GRE key required on incoming packets.', [
+              label={tr('Input key')}
+              {...explain(tr('Optional 32-bit GRE key required on incoming packets.'), [
                 `network.${d.name !== '' ? d.name : 'gre0'}.ikey`,
               ])}
               error={errors.ikey}
@@ -219,7 +260,7 @@ function InterfaceDialogBody({
               <Input
                 id="iface-ikey"
                 className="font-mono"
-                placeholder="Optional (e.g. 100 or 0x64)"
+                placeholder={tr('Optional (e.g. 100 or 0x64)')}
                 value={d.ikey}
                 aria-invalid={errors.ikey !== undefined}
                 onChange={(e) => {
@@ -229,8 +270,8 @@ function InterfaceDialogBody({
             </Field>
             <Field
               id="iface-okey"
-              label="Output key"
-              {...explain('Optional 32-bit GRE key stamped on outgoing packets.', [
+              label={tr('Output key')}
+              {...explain(tr('Optional 32-bit GRE key stamped on outgoing packets.'), [
                 `network.${d.name !== '' ? d.name : 'gre0'}.okey`,
               ])}
               error={errors.okey}
@@ -238,7 +279,7 @@ function InterfaceDialogBody({
               <Input
                 id="iface-okey"
                 className="font-mono"
-                placeholder="Optional (e.g. 100 or 0x64)"
+                placeholder={tr('Optional (e.g. 100 or 0x64)')}
                 value={d.okey}
                 aria-invalid={errors.okey !== undefined}
                 onChange={(e) => {
@@ -249,7 +290,7 @@ function InterfaceDialogBody({
             <Field
               id="iface-ttl"
               label="TTL"
-              {...explain('Outer packet Time-To-Live (1–255). Leave blank for kernel default.', [
+              {...explain(tr('Outer packet Time-To-Live (1–255). Leave blank for kernel default.'), [
                 `network.${d.name !== '' ? d.name : 'gre0'}.ttl`,
               ])}
               error={errors.ttl}
@@ -258,7 +299,7 @@ function InterfaceDialogBody({
                 id="iface-ttl"
                 className="max-w-32 tabular"
                 inputMode="numeric"
-                placeholder="Default"
+                placeholder={tr('Default')}
                 value={d.ttl}
                 aria-invalid={errors.ttl !== undefined}
                 onChange={(e) => {
@@ -269,9 +310,9 @@ function InterfaceDialogBody({
             {!isGre6Proto(d.proto) && (
               <Field
                 id="iface-df"
-                label="Don't Fragment (DF)"
+                label={tr("Don't Fragment (DF)")}
                 {...explain(
-                  'Sets the IPv4 Don’t Fragment bit on outer GRE packets. Disable if PMTU discovery is blocked upstream.',
+                  tr('Sets the IPv4 Don’t Fragment bit on outer GRE packets. Disable if PMTU discovery is blocked upstream.'),
                   [`network.${d.name !== '' ? d.name : 'gre0'}.df`],
                 )}
               >
@@ -288,7 +329,7 @@ function InterfaceDialogBody({
         )}
         {d.proto === 'static' && (
           <>
-            <Field id="iface-ip" label="IPv4 address" error={errors.ipaddr}>
+            <Field id="iface-ip" label={tr('IPv4 address')} error={errors.ipaddr}>
               <Input
                 id="iface-ip"
                 className="font-mono"
@@ -299,7 +340,7 @@ function InterfaceDialogBody({
                 }}
               />
             </Field>
-            <Field id="iface-mask" label="IPv4 netmask" error={errors.netmask}>
+            <Field id="iface-mask" label={tr('IPv4 netmask')} error={errors.netmask}>
               <Input
                 id="iface-mask"
                 className="font-mono"
@@ -310,7 +351,7 @@ function InterfaceDialogBody({
                 }}
               />
             </Field>
-            <Field id="iface-gw" label="IPv4 gateway" error={errors.gateway}>
+            <Field id="iface-gw" label={tr('IPv4 gateway')} error={errors.gateway}>
               <Input
                 id="iface-gw"
                 className="font-mono"
@@ -322,7 +363,7 @@ function InterfaceDialogBody({
                 }}
               />
             </Field>
-            <Field id="iface-dns" label="Custom DNS servers" error={errors.dns}>
+            <Field id="iface-dns" label={tr('Custom DNS servers')} error={errors.dns}>
               <Input
                 id="iface-dns"
                 className="font-mono"
@@ -336,7 +377,7 @@ function InterfaceDialogBody({
             </Field>
           </>
         )}
-        <Field id="iface-auto" label="Bring up on boot">
+        <Field id="iface-auto" label={tr('Bring up on boot')}>
           <Switch
             id="iface-auto"
             checked={d.auto}
@@ -345,7 +386,7 @@ function InterfaceDialogBody({
             }}
           />
         </Field>
-        <Field id="iface-defroute" label="Use default gateway">
+        <Field id="iface-defroute" label={tr('Use default gateway')}>
           <Switch
             id="iface-defroute"
             checked={d.defaultroute}
@@ -354,7 +395,7 @@ function InterfaceDialogBody({
             }}
           />
         </Field>
-        <Field id="iface-peerdns" label="Use DNS servers advertised by peer">
+        <Field id="iface-peerdns" label={tr('Use DNS servers advertised by peer')}>
           <Switch
             id="iface-peerdns"
             checked={d.peerdns}
@@ -363,7 +404,7 @@ function InterfaceDialogBody({
             }}
           />
         </Field>
-        <Field id="iface-metric" label="Gateway metric" error={errors.metric}>
+        <Field id="iface-metric" label={tr('Gateway metric')} error={errors.metric}>
           <Input
             id="iface-metric"
             className="max-w-32 tabular"
@@ -376,12 +417,12 @@ function InterfaceDialogBody({
             }}
           />
         </Field>
-        <Field id="iface-mtu" label="Override MTU" error={errors.mtu}>
+        <Field id="iface-mtu" label={tr('Override MTU')} error={errors.mtu}>
           <Input
             id="iface-mtu"
             className="max-w-32 tabular"
             inputMode="numeric"
-            placeholder="Device default"
+            placeholder={tr('Device default')}
             value={d.mtu}
             aria-invalid={errors.mtu !== undefined}
             onChange={(e) => {
@@ -392,8 +433,8 @@ function InterfaceDialogBody({
         {d.macaddr !== '' && (
           <Field
             id="iface-mac"
-            label="Legacy MAC override"
-            {...explain('Prefer setting MAC overrides on Devices rather than on the logical interface.', [])}
+            label={tr('Legacy MAC override')}
+            {...explain(tr('Prefer setting MAC overrides on Devices rather than on the logical interface.'), [])}
             error={errors.macaddr}
           >
             <div className="flex flex-wrap gap-2">
@@ -414,7 +455,7 @@ function InterfaceDialogBody({
                   set('macaddr', randomLocalMac());
                 }}
               >
-                Random
+                {tr('Random')}
               </Button>
               <Button
                 type="button"
@@ -424,7 +465,7 @@ function InterfaceDialogBody({
                   set('macaddr', '');
                 }}
               >
-                Clear
+                {tr('Clear')}
               </Button>
             </div>
           </Field>
@@ -432,10 +473,10 @@ function InterfaceDialogBody({
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          Cancel
+          {tr('Cancel')}
         </Button>
         <Button type="button" disabled={busy || invalid} onClick={onSave}>
-          {busy ? 'Saving…' : 'Save & apply'}
+          {busy ? tr('Saving…') : tr('Save & apply')}
         </Button>
       </DialogFooter>
     </DialogContent>

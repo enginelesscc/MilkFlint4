@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { ifaceRadios, isMloIface } from '@/lib/wifi-iface';
 import { isGuestIface } from '../wifi-guest/guest';
@@ -100,14 +101,14 @@ export function readForm(wireless: Section[], usteer: Section[], milkflint: Sect
 }
 
 export function validateMobilityDomain(v: string): string | undefined {
-  if (!/^[0-9a-fA-F]{4}$/.test(v)) return 'Use exactly 4 hex digits (0–9, a–f).';
+  if (!/^[0-9a-fA-F]{4}$/.test(v)) return tr('Use exactly 4 hex digits (0–9, a–f).');
   return undefined;
 }
 
 /** Block a save that would write roaming nowhere while “All AP networks” is off. */
 export function validateSelection(form: RoamingForm): string | undefined {
   if (!form.applyAll && form.selected.length === 0) {
-    return 'Select at least one network, or turn on All AP networks.';
+    return tr('Select at least one network, or turn on All AP networks.');
   }
   return undefined;
 }

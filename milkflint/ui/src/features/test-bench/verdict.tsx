@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { ChevronDownIcon, RotateCcwIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { type ReactElement, useId, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -62,7 +63,7 @@ function LevelInput({
 function ThresholdRow({ k, t }: { k: ThresholdKey; t: Thresholds }): ReactElement {
   const d: ThresholdDef = THRESHOLDS[k];
   const level = t[k];
-  const word = d.better === 'lower' ? 'up to' : 'at least';
+  const word = d.better === 'lower' ? tr('up to') : tr('at least');
   const set = (part: 'pass' | 'warn', v: number): void => {
     saveThresholds({ ...t, [k]: { ...level, [part]: v } });
   };
@@ -73,7 +74,7 @@ function ThresholdRow({ k, t }: { k: ThresholdKey; t: Thresholds }): ReactElemen
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <span className="flex items-center gap-2">
           <Label htmlFor={`th-${k}-pass`} className="font-normal text-muted-foreground">
-            Pass {word}
+            {trNodes('Pass {0}', word)}
           </Label>
           <LevelInput
             id={`th-${k}-pass`}
@@ -88,7 +89,7 @@ function ThresholdRow({ k, t }: { k: ThresholdKey; t: Thresholds }): ReactElemen
         {level.warn !== null && (
           <span className="flex items-center gap-2">
             <Label htmlFor={`th-${k}-warn`} className="font-normal text-muted-foreground">
-              Warn {word}
+              {trNodes('Warn {0}', word)}
             </Label>
             <LevelInput
               id={`th-${k}-warn`}
@@ -102,10 +103,12 @@ function ThresholdRow({ k, t }: { k: ThresholdKey; t: Thresholds }): ReactElemen
           </span>
         )}
       </div>
-      {d.warn === undefined && <span className="text-xs text-muted-foreground">Short of it is only noted, not a warning.</span>}
+      {d.warn === undefined && (
+        <span className="text-xs text-muted-foreground">{tr('Short of it is only noted, not a warning.')}</span>
+      )}
       {wrongWay && (
         <span className="text-xs text-warning">
-          The warning level is on the passing side, so nothing warns: past the pass level fails.
+          {tr('The warning level is on the passing side, so nothing warns: past the pass level fails.')}
         </span>
       )}
     </div>
@@ -121,9 +124,9 @@ export function ThresholdsSheet({ open, onOpenChange }: { open: boolean; onOpenC
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
         <div className="flex flex-col gap-1 border-b px-5 py-4 pr-12">
-          <SheetTitle>Thresholds</SheetTitle>
+          <SheetTitle>{tr('Thresholds')}</SheetTitle>
           <SheetDescription>
-            What each check passes and warns at. They’re kept in this browser, and saved with the checks in an export.
+            {tr('What each check passes and warns at. They’re kept in this browser, and saved with the checks in an export.')}
           </SheetDescription>
         </div>
         <div className="flex-1 overflow-y-auto px-5">
@@ -140,7 +143,7 @@ export function ThresholdsSheet({ open, onOpenChange }: { open: boolean; onOpenC
               saveThresholds(undefined);
             }}
           >
-            <RotateCcwIcon /> Back to the defaults
+            <RotateCcwIcon /> {tr('Back to the defaults')}
           </Button>
         </div>
       </SheetContent>
@@ -155,11 +158,41 @@ const statusLook: Record<
   Status,
   { text: string; variant: 'success' | 'warning' | 'destructive' | 'info' | 'outline'; tone: string }
 > = {
-  pass: { text: 'Pass', variant: 'success', tone: 'text-success' },
-  warn: { text: 'Warning', variant: 'warning', tone: 'text-warning' },
-  fail: { text: 'Fail', variant: 'destructive', tone: 'text-destructive' },
-  info: { text: 'Note', variant: 'info', tone: 'text-info' },
-  skip: { text: 'Not measured', variant: 'outline', tone: 'text-muted-foreground' },
+  pass: {
+    get text(): string {
+      return tr('Pass');
+    },
+    variant: 'success',
+    tone: 'text-success',
+  },
+  warn: {
+    get text(): string {
+      return tr('Warning');
+    },
+    variant: 'warning',
+    tone: 'text-warning',
+  },
+  fail: {
+    get text(): string {
+      return tr('Fail');
+    },
+    variant: 'destructive',
+    tone: 'text-destructive',
+  },
+  info: {
+    get text(): string {
+      return tr('Note');
+    },
+    variant: 'info',
+    tone: 'text-info',
+  },
+  skip: {
+    get text(): string {
+      return tr('Not measured');
+    },
+    variant: 'outline',
+    tone: 'text-muted-foreground',
+  },
 };
 
 export function StatusBadge({ status, children }: { status: Status; children?: string }): ReactElement {
@@ -169,10 +202,10 @@ export function StatusBadge({ status, children }: { status: Status; children?: s
 
 const countWords: Record<Status, (n: number) => string> = {
   fail: () => 'failed',
-  warn: (n) => (n === 1 ? 'warning' : 'warnings'),
+  warn: (n) => (n === 1 ? tr('warning') : tr('warnings')),
   pass: () => 'passed',
-  info: (n) => (n === 1 ? 'note' : 'notes'),
-  skip: () => 'not measured',
+  info: (n) => (n === 1 ? tr('note') : tr('notes')),
+  skip: () => tr('not measured'),
 };
 
 function CheckRow({ c }: { c: Check }): ReactElement {
@@ -201,7 +234,7 @@ function CheckRow({ c }: { c: Check }): ReactElement {
                 }}
                 className="inline-flex cursor-pointer items-center gap-0.5 rounded-sm font-medium link"
               >
-                Why?
+                {tr('Why?')}
                 <ChevronDownIcon className={cn('size-3 transition-transform duration-fast', open && 'rotate-180')} />
               </button>
             </>
@@ -246,7 +279,7 @@ export function Verdict({ checks }: { checks: readonly Check[] }): ReactElement 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 id={heading} className="mr-1 text-sm font-semibold">
-            Checks
+            {tr('Checks')}
           </h3>
           {counts.map(({ s, n }) => (
             <StatusBadge key={s} status={s}>{`${String(n)} ${countWords[s](n)}`}</StatusBadge>
@@ -260,7 +293,7 @@ export function Verdict({ checks }: { checks: readonly Check[] }): ReactElement 
             setOpen(true);
           }}
         >
-          <SlidersHorizontalIcon /> Thresholds
+          <SlidersHorizontalIcon /> {tr('Thresholds')}
         </Button>
       </div>
       <ul className="divide-y border-y">

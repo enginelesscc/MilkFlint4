@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { CheckCircle2Icon, LoaderCircleIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import type { ApplyState } from '@/hooks/use-apply';
@@ -43,7 +44,7 @@ function Toast({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Dismiss"
+          aria-label={tr('Dismiss')}
           className="-mt-1 -mr-2 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <XIcon className="size-4" />
@@ -77,14 +78,14 @@ export function ApplyStatus({ state }: { state: ApplyState }): ReactElement | nu
   let toast: ReactElement;
   switch (state.phase) {
     case 'applying':
-      toast = <Toast tone="info" icon={<LoaderCircleIcon className="animate-spin" />} title="Applying…" />;
+      toast = <Toast tone="info" icon={<LoaderCircleIcon className="animate-spin" />} title={tr('Applying…')} />;
       break;
     case 'done':
       toast = (
         <Toast
           tone="success"
           icon={<CheckCircle2Icon />}
-          title={state.nothingChanged ? 'No changes to apply' : 'Changes saved'}
+          title={state.nothingChanged ? tr('No changes to apply') : tr('Changes saved')}
           onClose={close}
         >
           {state.note}
@@ -93,18 +94,19 @@ export function ApplyStatus({ state }: { state: ApplyState }): ReactElement | nu
       break;
     case 'moved':
       toast = (
-        <Toast tone="info" icon={<CheckCircle2Icon />} title="The router’s address has changed">
-          Reconnect to Wi-Fi or unplug and reconnect the Ethernet cable, then open{' '}
-          <a href={state.url} className="font-medium text-primary underline">
-            {state.url}
-          </a>
-          .
+        <Toast tone="info" icon={<CheckCircle2Icon />} title={tr('The router’s address has changed')}>
+          {trNodes(
+            'Reconnect to Wi-Fi or unplug and reconnect the Ethernet cable, then open {0}.',
+            <a href={state.url} className="font-medium text-primary underline">
+              {state.url}
+            </a>,
+          )}
         </Toast>
       );
       break;
     case 'failed':
       toast = (
-        <Toast tone="destructive" icon={<TriangleAlertIcon />} title="Couldn’t save" onClose={close}>
+        <Toast tone="destructive" icon={<TriangleAlertIcon />} title={tr('Couldn’t save')} onClose={close}>
           {state.message}
         </Toast>
       );

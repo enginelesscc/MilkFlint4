@@ -16,12 +16,12 @@ export interface PageMatch {
 }
 
 /** Lower case, a hyphen inside a word dropped: "Wi-Fi" is found as "wifi" too. */
-const flat = (text: string): string => text.toLowerCase().replace(/([a-z0-9])-(?=[a-z0-9])/g, '$1');
+const flat = (text: string): string => text.toLowerCase().replace(/([\p{L}0-9])-(?=[\p{L}0-9])/gu, '$1');
 
 /** A text's words, both ways for a hyphenated one: "wi-fi" gives "wi", "fi" and "wifi". */
 const words = (text: string): string[] => {
   const lower = text.toLowerCase();
-  return [...new Set([...lower.split(/[^a-z0-9.]+/), ...flat(lower).split(/[^a-z0-9.]+/)].filter(Boolean))];
+  return [...new Set([...lower.split(/[^\p{L}0-9.]+/u), ...flat(lower).split(/[^\p{L}0-9.]+/u)].filter(Boolean))];
 };
 
 /** What a query's words are matched against: a title, then words that count less and less. */

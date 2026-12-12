@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import {
   ActivityIcon,
   ArrowRightLeftIcon,
@@ -40,28 +41,65 @@ import {
 } from './model';
 
 const TOOLS: readonly { id: DiagnosticTool; title: string; icon: typeof ActivityIcon; help: string }[] = [
-  { id: 'ping', title: 'Ping', icon: ActivityIcon, help: 'Send 4 echo probes to measure round-trip latency and packet loss.' },
-  { id: 'trace', title: 'Traceroute', icon: RouteIcon, help: 'Trace up to 15 hops along the path packets take to the host.' },
+  {
+    id: 'ping',
+    title: 'Ping',
+    icon: ActivityIcon,
+    get help(): string {
+      return tr('Send 4 echo probes to measure round-trip latency and packet loss.');
+    },
+  },
+  {
+    id: 'trace',
+    title: 'Traceroute',
+    icon: RouteIcon,
+    get help(): string {
+      return tr('Trace up to 15 hops along the path packets take to the host.');
+    },
+  },
   {
     id: 'dns',
-    title: 'DNS lookup',
+    get title(): string {
+      return tr('DNS lookup');
+    },
     icon: SearchIcon,
-    help: 'Query the router’s resolver for A, AAAA, CNAME, MX, TXT, and NS records.',
+    get help(): string {
+      return tr('Query the router’s resolver for A, AAAA, CNAME, MX, TXT, and NS records.');
+    },
   },
   {
     id: 'route',
-    title: 'Route lookup',
+    get title(): string {
+      return tr('Route lookup');
+    },
     icon: ArrowRightLeftIcon,
-    help: 'Show which gateway and interface the kernel picks to reach this host.',
+    get help(): string {
+      return tr('Show which gateway and interface the kernel picks to reach this host.');
+    },
   },
 ];
 
 type DiagTab = 'tools' | 'neighbors' | 'routes';
 
 const TABS: readonly { id: DiagTab; label: string }[] = [
-  { id: 'tools', label: 'Tools' },
-  { id: 'neighbors', label: 'Neighbour table' },
-  { id: 'routes', label: 'Routing table' },
+  {
+    id: 'tools',
+    get label(): string {
+      return tr('Tools');
+    },
+  },
+  {
+    id: 'neighbors',
+    get label(): string {
+      return tr('Neighbour table');
+    },
+  },
+  {
+    id: 'routes',
+    get label(): string {
+      return tr('Routing table');
+    },
+  },
 ];
 
 function msLabel(ms: number | null | undefined): string {
@@ -85,22 +123,22 @@ function HealthStrip({
   const isAp = overview?.mode === 'ap';
 
   return (
-    <Answer columns={4} label="WAN and DNS health">
+    <Answer columns={4} label={tr('WAN and DNS health')}>
       <AnswerCell
-        title={isAp ? 'Uplink (AP mode)' : 'WAN link'}
+        title={isAp ? tr('Uplink (AP mode)') : tr('WAN link')}
         value={
           overview === undefined ? (
-            <span className="text-sm text-muted-foreground">Checking…</span>
+            <span className="text-sm text-muted-foreground">{tr('Checking…')}</span>
           ) : wan?.up === true ? (
-            <Badge variant="success">Up</Badge>
+            <Badge variant="success">{tr('Up')}</Badge>
           ) : (
-            <Badge variant="destructive">Down</Badge>
+            <Badge variant="destructive">{tr('Down')}</Badge>
           )
         }
-        action={<GoLink href={href(isAp ? 'mode' : 'internet')}>{isAp ? 'Operating mode' : 'Internet settings'}</GoLink>}
+        action={<GoLink href={href(isAp ? 'mode' : 'internet')}>{isAp ? tr('Operating mode') : tr('Internet settings')}</GoLink>}
       >
         {overview === undefined ? (
-          'Checking interface state…'
+          tr('Checking interface state…')
         ) : (
           <span className="flex flex-col gap-0.5">
             <span>
@@ -121,22 +159,22 @@ function HealthStrip({
         title="Gateway"
         value={
           overview === undefined ? (
-            <span className="text-sm text-muted-foreground">Checking…</span>
+            <span className="text-sm text-muted-foreground">{tr('Checking…')}</span>
           ) : gw === null || gw === undefined ? (
-            <Badge variant="secondary">None</Badge>
+            <Badge variant="secondary">{tr('None')}</Badge>
           ) : gw.ok ? (
             <Badge variant="success">{msLabel(gw.rtt_ms)}</Badge>
           ) : (
-            <Badge variant="warning">No ping reply</Badge>
+            <Badge variant="warning">{tr('No ping reply')}</Badge>
           )
         }
       >
         {gw === null || gw === undefined ? (
-          'No default IPv4 gateway found.'
+          tr('No default IPv4 gateway found.')
         ) : (
           <span>
             Gateway <span className="font-mono text-xs text-foreground">{gw.target}</span>
-            {!gw.ok && ' (some ISP gateways block ICMP)'}
+            {!gw.ok && ' ' + tr('(some ISP gateways block ICMP)')}
           </span>
         )}
       </AnswerCell>
@@ -145,47 +183,51 @@ function HealthStrip({
         title="Internet (1.1.1.1)"
         value={
           overview === undefined ? (
-            <span className="text-sm text-muted-foreground">Checking…</span>
+            <span className="text-sm text-muted-foreground">{tr('Checking…')}</span>
           ) : inet?.ok === true ? (
             <Badge variant="success">{msLabel(inet.rtt_ms)}</Badge>
           ) : (
-            <Badge variant="destructive">Unreachable</Badge>
+            <Badge variant="destructive">{tr('Unreachable')}</Badge>
           )
         }
         action={
           <Button variant="ghost" size="sm" className="-ml-2 h-7 px-2" disabled={refreshing} onClick={onRefresh}>
             <RefreshCwIcon className={cn('size-3.5', refreshing && 'animate-spin')} />
-            Refresh health
+            {tr('Refresh health')}
           </Button>
         }
       >
-        {overview === undefined ? 'Sending probe…' : inet?.ok === true ? 'ICMP echo reply received.' : 'No reply from 1.1.1.1.'}
+        {overview === undefined
+          ? tr('Sending probe…')
+          : inet?.ok === true
+            ? tr('ICMP echo reply received.')
+            : tr('No reply from 1.1.1.1.')}
       </AnswerCell>
 
       <AnswerCell
-        title="DNS resolution"
+        title={tr('DNS resolution')}
         value={
           overview === undefined ? (
-            <span className="text-sm text-muted-foreground">Checking…</span>
+            <span className="text-sm text-muted-foreground">{tr('Checking…')}</span>
           ) : dns?.ok === true ? (
             <Badge variant="success">{msLabel(dns.rtt_ms)}</Badge>
           ) : (
-            <Badge variant="destructive">Failed</Badge>
+            <Badge variant="destructive">{tr('Failed')}</Badge>
           )
         }
-        action={<GoLink href={href('dns')}>DNS settings</GoLink>}
+        action={<GoLink href={href('dns')}>{tr('DNS settings')}</GoLink>}
       >
         {overview === undefined ? (
-          'Resolving test domain…'
+          tr('Resolving test domain…')
         ) : dns?.ok === true ? (
           <span className="flex flex-col gap-0.5">
-            <span>Resolved {dns.host}</span>
+            <span>{trNodes('Resolved {0}', dns.host)}</span>
             {overview.dns_servers.length > 0 && (
               <span className="font-mono text-xs break-all text-foreground">{overview.dns_servers.slice(0, 3).join(', ')}</span>
             )}
           </span>
         ) : (
-          'Router resolver failed to look up openwrt.org.'
+          tr('Router resolver failed to look up openwrt.org.')
         )}
       </AnswerCell>
     </Answer>
@@ -199,19 +241,17 @@ function PingResultView({ output }: { output: string }): ReactElement | null {
   return (
     <div className="grid gap-2 sm:grid-cols-4">
       <div className="rounded-lg border bg-muted/30 p-3">
-        <p className="text-xs text-muted-foreground">Packets</p>
-        <p className="mt-1 text-base font-semibold tabular">
-          {summary.received}/{summary.sent} received
-        </p>
+        <p className="text-xs text-muted-foreground">{tr('Packets')}</p>
+        <p className="mt-1 text-base font-semibold tabular">{trNodes('{0}/{1} received', summary.received, summary.sent)}</p>
       </div>
       <div className="rounded-lg border bg-muted/30 p-3">
-        <p className="text-xs text-muted-foreground">Packet loss</p>
+        <p className="text-xs text-muted-foreground">{tr('Packet loss')}</p>
         <div className="mt-1">
-          <Badge variant={lossVariant}>{summary.lossPercent}% loss</Badge>
+          <Badge variant={lossVariant}>{trNodes('{0}% loss', summary.lossPercent)}</Badge>
         </div>
       </div>
       <div className="rounded-lg border bg-muted/30 p-3">
-        <p className="text-xs text-muted-foreground">Average latency</p>
+        <p className="text-xs text-muted-foreground">{tr('Average latency')}</p>
         <p className="mt-1 text-base font-semibold tabular">{msLabel(summary.avgMs)}</p>
       </div>
       <div className="rounded-lg border bg-muted/30 p-3">
@@ -236,7 +276,7 @@ function TraceResultView({ output }: { output: string }): ReactElement | null {
           <TableRow className="hover:bg-transparent">
             <TableHead className="w-16 pl-4">Hop</TableHead>
             <TableHead>Host / IP</TableHead>
-            <TableHead className="pr-4 text-right">Latency</TableHead>
+            <TableHead className="pr-4 text-right">{tr('Latency')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -245,7 +285,7 @@ function TraceResultView({ output }: { output: string }): ReactElement | null {
               <TableCell className="pl-4 font-mono text-xs text-muted-foreground tabular">{h.hop}</TableCell>
               <TableCell className="text-sm">
                 {h.timedOut ? (
-                  <span className="text-muted-foreground">No reply (*)</span>
+                  <span className="text-muted-foreground">{tr('No reply (*)')}</span>
                 ) : (
                   <span className="flex flex-wrap items-baseline gap-2">
                     {h.host !== undefined && <span className="font-medium">{h.host}</span>}
@@ -272,7 +312,7 @@ function DnsResultView({ result }: { result: DiagnosticRunResult }): ReactElemen
     <div className="grid gap-2 sm:grid-cols-2">
       {entries.map(([rtype, values]) => (
         <div key={rtype} className="rounded-lg border bg-muted/30 p-3">
-          <p className="text-xs font-medium text-muted-foreground">{rtype} records</p>
+          <p className="text-xs font-medium text-muted-foreground">{trNodes('{0} records', rtype)}</p>
           <ul className="mt-1 flex flex-col gap-0.5 font-mono text-xs break-all">
             {(values ?? []).map((v) => (
               <li key={v}>{v}</li>
@@ -292,19 +332,19 @@ function RouteResultView({ output }: { output: string }): ReactElement | null {
       {routes.map((r, i) => (
         <div key={`${r.destination}-${String(i)}`} className="grid gap-2 rounded-lg border bg-muted/30 p-3 sm:grid-cols-4">
           <div>
-            <p className="text-xs text-muted-foreground">Destination</p>
+            <p className="text-xs text-muted-foreground">{tr('Destination')}</p>
             <p className="mt-0.5 font-mono text-xs break-all text-foreground">{r.destination}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Next hop</p>
-            <p className="mt-0.5 font-mono text-xs break-all text-foreground">{r.via ?? 'Direct on link'}</p>
+            <p className="text-xs text-muted-foreground">{tr('Next hop')}</p>
+            <p className="mt-0.5 font-mono text-xs break-all text-foreground">{r.via ?? tr('Direct on link')}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Interface</p>
+            <p className="text-xs text-muted-foreground">{tr('Interface')}</p>
             <p className="mt-0.5 font-mono text-xs text-foreground">{r.dev ?? '—'}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Source IP</p>
+            <p className="text-xs text-muted-foreground">{tr('Source IP')}</p>
             <p className="mt-0.5 font-mono text-xs break-all text-foreground">{r.src ?? '—'}</p>
           </div>
         </div>
@@ -348,11 +388,11 @@ function NeighborsTab({
   return (
     <Card className="pb-0">
       <CardHeading
-        title="Neighbour table"
-        description="IPv4 and IPv6 neighbours in the router’s ARP and NDP tables."
+        title={tr('Neighbour table')}
+        description={tr('IPv4 and IPv6 neighbours in the router’s ARP and NDP tables.')}
         action={
           <Button variant="outline" size="sm" disabled={loading} onClick={onRefresh}>
-            <RefreshCwIcon className={cn(loading && 'animate-spin')} /> Refresh
+            <RefreshCwIcon className={cn(loading && 'animate-spin')} /> {tr('Refresh')}
           </Button>
         }
       />
@@ -363,9 +403,9 @@ function NeighborsTab({
             onChange={(e) => {
               setQuery(e.target.value);
             }}
-            placeholder="Filter by name, IP, MAC, interface, or state…"
+            placeholder={tr('Filter by name, IP, MAC, interface, or state…')}
             className="max-w-sm"
-            aria-label="Filter neighbours"
+            aria-label={tr('Filter neighbours')}
           />
           <Select
             value={family}
@@ -373,11 +413,11 @@ function NeighborsTab({
               setFamily(v as 'all' | 'ipv4' | 'ipv6');
             }}
           >
-            <SelectTrigger className="w-32" aria-label="Address family">
+            <SelectTrigger className="w-32" aria-label={tr('Address family')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All ({(overview?.neighbors ?? []).length})</SelectItem>
+              <SelectItem value="all">{trNodes('All ({0})', (overview?.neighbors ?? []).length)}</SelectItem>
               <SelectItem value="ipv4">IPv4</SelectItem>
               <SelectItem value="ipv6">IPv6</SelectItem>
             </SelectContent>
@@ -385,17 +425,17 @@ function NeighborsTab({
         </div>
 
         {filtered.length === 0 ? (
-          <p className="pb-5 text-sm text-muted-foreground">No matching neighbours in the kernel table.</p>
+          <p className="pb-5 text-sm text-muted-foreground">{tr('No matching neighbours in the kernel table.')}</p>
         ) : (
           <>
             <div className="-mx-6 hidden overflow-x-auto border-t lg:block">
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-6">Device / IP</TableHead>
-                    <TableHead>MAC address</TableHead>
-                    <TableHead>Interface</TableHead>
-                    <TableHead className="pr-6">State</TableHead>
+                    <TableHead className="pl-6">{tr('Device / IP')}</TableHead>
+                    <TableHead>{tr('MAC address')}</TableHead>
+                    <TableHead>{tr('Interface')}</TableHead>
+                    <TableHead className="pr-6">{tr('State')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -459,17 +499,17 @@ function RoutesTab({
     <div className="grid gap-4 xl:grid-cols-2">
       <Card>
         <CardHeading
-          title="IPv4 routes"
-          description="Kernel main routing table (ip -4 route show)."
+          title={tr('IPv4 routes')}
+          description={tr('Kernel main routing table (ip -4 route show).')}
           action={
             <Button variant="outline" size="sm" disabled={loading} onClick={onRefresh}>
-              <RefreshCwIcon className={cn(loading && 'animate-spin')} /> Refresh
+              <RefreshCwIcon className={cn(loading && 'animate-spin')} /> {tr('Refresh')}
             </Button>
           }
         />
         <CardContent>
           {v4.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No IPv4 routes reported.</p>
+            <p className="text-sm text-muted-foreground">{tr('No IPv4 routes reported.')}</p>
           ) : (
             <pre className="max-h-96 overflow-auto rounded-lg border bg-background/70 p-3 font-mono text-xs leading-5">
               {v4.join('\n')}
@@ -478,10 +518,10 @@ function RoutesTab({
         </CardContent>
       </Card>
       <Card>
-        <CardHeading title="IPv6 routes" description="Kernel IPv6 routing table (ip -6 route show)." />
+        <CardHeading title={tr('IPv6 routes')} description={tr('Kernel IPv6 routing table (ip -6 route show).')} />
         <CardContent>
           {v6.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No IPv6 routes reported.</p>
+            <p className="text-sm text-muted-foreground">{tr('No IPv6 routes reported.')}</p>
           ) : (
             <pre className="max-h-96 overflow-auto rounded-lg border bg-background/70 p-3 font-mono text-xs leading-5">
               {v6.join('\n')}
@@ -536,7 +576,7 @@ export function NetworkDiagnosticsPage(): ReactElement {
         setResult(reply);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The diagnostic test could not run.');
+      setError(e instanceof Error ? e.message : tr('The diagnostic test could not run.'));
     } finally {
       setBusy(false);
     }
@@ -553,8 +593,8 @@ export function NetworkDiagnosticsPage(): ReactElement {
   return (
     <>
       <PageHeader
-        title="Network diagnostics"
-        description="Test connectivity and DNS, trace routes and view neighbouring devices."
+        title={tr('Network diagnostics')}
+        description={tr('Test connectivity and DNS, trace routes and view neighbouring devices.')}
       />
       <div className="flex flex-col gap-4">
         <HealthStrip
@@ -565,14 +605,14 @@ export function NetworkDiagnosticsPage(): ReactElement {
           }}
         />
 
-        <Tabs label="Diagnostics" prefix="diag" items={TABS} value={tab} onChange={setTab} className="mt-1" />
+        <Tabs label={tr('Diagnostics')} prefix="diag" items={TABS} value={tab} onChange={setTab} className="mt-1" />
 
         <TabPanel prefix="diag" id="tools" value={tab}>
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
             <Card>
               <CardHeading
-                title="Run a test"
-                description="Tests stop automatically after a timeout. Long results are shortened."
+                title={tr('Run a test')}
+                description={tr('Tests stop automatically after a timeout. Long results are shortened.')}
               />
               <CardContent>
                 <form className="flex flex-col gap-4" onSubmit={onSubmit}>
@@ -599,9 +639,12 @@ export function NetworkDiagnosticsPage(): ReactElement {
 
                   <Field
                     id="diagnostics-target"
-                    label="Host or IP address"
+                    label={tr('Host or IP address')}
                     {...explain(
-                      `${activeTool?.help ?? ''} Input is validated before running and limited to 253 characters with safe host/IP syntax.`,
+                      tr(
+                        '{0} Input is validated before running and limited to 253 characters with safe host/IP syntax.',
+                        activeTool?.help ?? '',
+                      ),
                       [],
                     )}
                     error={target.trim() !== '' ? targetError : undefined}
@@ -612,7 +655,7 @@ export function NetworkDiagnosticsPage(): ReactElement {
                       onChange={(e) => {
                         setTarget(e.target.value);
                       }}
-                      placeholder="example.com or 1.1.1.1"
+                      placeholder={tr('example.com or 1.1.1.1')}
                       maxLength={253}
                       spellCheck={false}
                       autoComplete="off"
@@ -642,9 +685,11 @@ export function NetworkDiagnosticsPage(): ReactElement {
 
                   <Field
                     id="diagnostics-family"
-                    label="IP version"
+                    label={tr('IP version')}
                     {...explain(
-                      'Auto picks IPv6 for IPv6 addresses and IPv4 otherwise. Force IPv4 or IPv6 to test dual-stack hosts separately.',
+                      tr(
+                        'Auto picks IPv6 for IPv6 addresses and IPv4 otherwise. Force IPv4 or IPv6 to test dual-stack hosts separately.',
+                      ),
                       [],
                     )}
                   >
@@ -658,16 +703,16 @@ export function NetworkDiagnosticsPage(): ReactElement {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="auto">Auto</SelectItem>
-                        <SelectItem value="ipv4">IPv4 only</SelectItem>
-                        <SelectItem value="ipv6">IPv6 only</SelectItem>
+                        <SelectItem value="auto">{tr('Auto')}</SelectItem>
+                        <SelectItem value="ipv4">{tr('IPv4 only')}</SelectItem>
+                        <SelectItem value="ipv6">{tr('IPv6 only')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </Field>
 
                   <Button type="submit" disabled={busy || targetError !== undefined}>
                     {busy ? <LoaderCircleIcon className="animate-spin" /> : <PlayIcon />}
-                    {busy ? 'Running…' : `Run ${activeTool?.title.toLowerCase() ?? 'test'}`}
+                    {busy ? tr('Running…') : tr('Run {0}', activeTool?.title.toLowerCase() ?? 'test')}
                   </Button>
                 </form>
               </CardContent>
@@ -675,19 +720,19 @@ export function NetworkDiagnosticsPage(): ReactElement {
 
             <Card className="min-h-80 overflow-hidden">
               <CardHeading
-                title="Results"
+                title={tr('Results')}
                 description={
                   result !== undefined
                     ? `${result.tool ?? tool} → ${result.target ?? target}${result.duration_ms !== undefined ? ` · ${(result.duration_ms / 1000).toFixed(2)} s` : ''}`
-                    : 'Summary metrics and router output appear here.'
+                    : tr('Summary metrics and router output appear here.')
                 }
                 action={
                   result?.timed_out === true ? (
-                    <Badge variant="warning">Timed out</Badge>
+                    <Badge variant="warning">{tr('Timed out')}</Badge>
                   ) : result?.truncated === true ? (
-                    <Badge variant="warning">Output capped</Badge>
+                    <Badge variant="warning">{tr('Output capped')}</Badge>
                   ) : result !== undefined ? (
-                    <Badge variant="outline">Complete</Badge>
+                    <Badge variant="outline">{tr('Complete')}</Badge>
                   ) : undefined
                 }
               />
@@ -695,7 +740,7 @@ export function NetworkDiagnosticsPage(): ReactElement {
                 {error !== '' && (
                   <Alert variant="destructive" role="alert">
                     <TriangleAlertIcon />
-                    <AlertTitle>Diagnostic error</AlertTitle>
+                    <AlertTitle>{tr('Diagnostic error')}</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                   </Alert>
                 )}
@@ -703,9 +748,11 @@ export function NetworkDiagnosticsPage(): ReactElement {
                 {result?.timed_out === true && (
                   <Alert variant="warning">
                     <TriangleAlertIcon />
-                    <AlertTitle>Test stopped at timeout</AlertTitle>
+                    <AlertTitle>{tr('Test stopped at timeout')}</AlertTitle>
                     <AlertDescription>
-                      The router stopped this command at its execution limit so it could not hang. Partial output is shown below.
+                      {tr(
+                        'The router stopped this command at its execution limit so it could not hang. Partial output is shown below.',
+                      )}
                     </AlertDescription>
                   </Alert>
                 )}
@@ -729,12 +776,13 @@ export function NetworkDiagnosticsPage(): ReactElement {
                       {busy ? (
                         <>
                           <LoaderCircleIcon className="mx-auto mb-2 size-6 animate-spin text-primary" />
-                          Running {activeTool?.title.toLowerCase()} on <span className="font-mono">{target.trim()}</span>…
+                          {tr('Running')} {activeTool?.title.toLowerCase()} {tr('on')}{' '}
+                          <span className="font-mono">{target.trim()}</span>…
                         </>
                       ) : (
                         <>
                           <WaypointsIcon className="mx-auto mb-2 size-6 text-primary/70" />
-                          Choose a tool, enter a host or IP, and run it.
+                          {tr('Choose a tool, enter a host or IP, and run it.')}
                         </>
                       )}
                     </div>
@@ -744,7 +792,7 @@ export function NetworkDiagnosticsPage(): ReactElement {
                 {overview.data !== undefined && overview.data.dns_servers.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-xs text-muted-foreground">
                     <ServerIcon className="size-3.5 text-primary" />
-                    <span>Active resolvers:</span>
+                    <span>{tr('Active resolvers:')}</span>
                     <Figure className="text-xs font-normal">
                       <span className="font-mono">{overview.data.dns_servers.join(', ')}</span>
                     </Figure>

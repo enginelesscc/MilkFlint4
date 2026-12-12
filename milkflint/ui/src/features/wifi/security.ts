@@ -1,20 +1,61 @@
 // The security modes the Wi-Fi pages offer: the stock firmware's choices
 // (OpenWrt's `encryption` values, before any '+cipher').
+import { tr } from '@/lib/i18n';
 export const securityOptions = [
-  { value: 'sae-mixed', label: 'WPA2-PSK/WPA3-SAE', hint: 'Use WPA3 when supported and WPA2 for older devices.' },
-  { value: 'sae', label: 'WPA3-SAE', hint: 'Requires WPA3 support on every connecting device.' },
-  { value: 'psk2', label: 'WPA2-PSK', hint: 'Use this for devices that support WPA2 only.' },
+  {
+    value: 'sae-mixed',
+    label: 'WPA2-PSK/WPA3-SAE',
+    get hint(): string {
+      return tr('Use WPA3 when supported and WPA2 for older devices.');
+    },
+  },
+  {
+    value: 'sae',
+    label: 'WPA3-SAE',
+    get hint(): string {
+      return tr('Requires WPA3 support on every connecting device.');
+    },
+  },
+  {
+    value: 'psk2',
+    label: 'WPA2-PSK',
+    get hint(): string {
+      return tr('Use this for devices that support WPA2 only.');
+    },
+  },
   {
     value: 'psk-mixed',
     label: 'WPA/WPA2-PSK',
-    hint: 'Legacy support for devices that require WPA. Prefer WPA2 or WPA3 when possible.',
+    get hint(): string {
+      return tr('Legacy support for devices that require WPA. Prefer WPA2 or WPA3 when possible.');
+    },
   },
-  { value: 'none', label: 'Open', hint: 'No password or encryption. Anyone nearby can connect.' },
+  {
+    value: 'none',
+    get label(): string {
+      return tr('Open');
+    },
+    get hint(): string {
+      return tr('No password or encryption. Anyone nearby can connect.');
+    },
+  },
 ] as const;
 
 const sixGhzOptions = [
-  { value: 'sae', label: 'WPA3-SAE', hint: 'Password protection for 6 GHz.' },
-  { value: 'owe', label: 'Enhanced Open (OWE)', hint: 'Encrypted without a password. Anyone nearby can join.' },
+  {
+    value: 'sae',
+    label: 'WPA3-SAE',
+    get hint(): string {
+      return tr('Password protection for 6 GHz.');
+    },
+  },
+  {
+    value: 'owe',
+    label: 'Enhanced Open (OWE)',
+    get hint(): string {
+      return tr('Encrypted without a password. Anyone nearby can join.');
+    },
+  },
 ] as const;
 
 export function securityFor(sixGhz: boolean): typeof sixGhzOptions | typeof securityOptions {
@@ -50,11 +91,11 @@ export function personalKey(mode: string): boolean {
 export function keyError(encryption: string, key: string): string | undefined {
   if (!personalKey(encryption)) return undefined;
   const bytes = new TextEncoder().encode(key).length;
-  if (/[\r\n\0]/.test(key)) return 'Remove line breaks and null characters.';
+  if (/[\r\n\0]/.test(key)) return tr('Remove line breaks and null characters.');
   if (bytes >= 8 && bytes <= 63) return undefined;
-  if (bytes !== key.length) return 'Use 8 to 63 bytes in UTF-8.';
-  if (!/^[0-9a-fA-F]{64}$/.test(key)) return 'Use 8 to 63 characters.';
+  if (bytes !== key.length) return tr('Use 8 to 63 bytes in UTF-8.');
+  if (!/^[0-9a-fA-F]{64}$/.test(key)) return tr('Use 8 to 63 characters.');
   if (saeModes.includes(encryption))
-    return 'WPA3 requires a passphrase of 8 to 63 bytes. A 64-digit hex key only works with WPA2.';
+    return tr('WPA3 requires a passphrase of 8 to 63 bytes. A 64-digit hex key only works with WPA2.');
   return undefined;
 }

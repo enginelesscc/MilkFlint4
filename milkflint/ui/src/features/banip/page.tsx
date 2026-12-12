@@ -5,6 +5,7 @@
 // Activity (what's been blocked); everything else in the Advanced sheet.
 // banIP does the work (its own nftables table); the router side is
 // source/feed/milkflint-ui/files/features/banip.
+import { tr } from '@/lib/i18n';
 import { ArrowUpCircleIcon, ChevronRightIcon, InfoIcon, PackageXIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -32,9 +33,24 @@ import { LicenseCard } from './license-card';
 
 type TabId = 'protection' | 'lists' | 'activity';
 const TABS: { id: TabId; label: string }[] = [
-  { id: 'protection', label: 'Protection' },
-  { id: 'lists', label: 'Your lists' },
-  { id: 'activity', label: 'Activity' },
+  {
+    id: 'protection',
+    get label(): string {
+      return tr('Protection');
+    },
+  },
+  {
+    id: 'lists',
+    get label(): string {
+      return tr('Your lists');
+    },
+  },
+  {
+    id: 'activity',
+    get label(): string {
+      return tr('Activity');
+    },
+  },
 ];
 
 export function BanipPage(): ReactElement {
@@ -77,7 +93,7 @@ export function BanipPage(): ReactElement {
   const header = (
     <PageHeader
       title="banIP"
-      description="Choose which IP addresses and networks banIP blocks on incoming and outgoing connections."
+      description={tr('Choose which IP addresses and networks banIP blocks on incoming and outgoing connections.')}
       actions={
         c?.installed === true && c.mode !== 'ap' ? (
           <Button
@@ -87,7 +103,7 @@ export function BanipPage(): ReactElement {
               setAdvanced(true);
             }}
           >
-            <SlidersHorizontalIcon /> Advanced
+            <SlidersHorizontalIcon /> {tr('Advanced')}
           </Button>
         ) : undefined
       }
@@ -118,15 +134,16 @@ export function BanipPage(): ReactElement {
         {header}
         <Alert>
           <PackageXIcon />
-          <AlertTitle>Not in this firmware</AlertTitle>
+          <AlertTitle>{tr('Not in this firmware')}</AlertTitle>
           <AlertDescription>
             <p>
-              banIP’s package isn’t installed on this router. MilkFlint’s images include it, off until you turn it on: install the
-              newest release to get it.
+              {tr(
+                'banIP’s package isn’t installed on this router. MilkFlint’s images include it, off until you turn it on: install the newest release to get it.',
+              )}
             </p>
             <Button size="sm" variant="outline" className="mt-2" asChild>
               <a href={href('upgrade')}>
-                <ArrowUpCircleIcon /> Upgrade
+                <ArrowUpCircleIcon /> {tr('Upgrade')}
               </a>
             </Button>
           </AlertDescription>
@@ -142,7 +159,7 @@ export function BanipPage(): ReactElement {
   const empty = plainFeeds(c.options ?? {}).length === 0 && (c.options?.['ban_feed'] ?? []).length === 0;
   const toggle = (on: boolean): void => {
     if (!on) {
-      run('toggle', () => enableBanip(false), 'banIP is off: nothing is blocked, and its rules are gone.');
+      run('toggle', () => enableBanip(false), tr('banIP is off: nothing is blocked, and its rules are gone.'));
       return;
     }
     // a preset card picked under Protection and not saved yet wins; with nothing chosen at all, Recommended
@@ -163,8 +180,8 @@ export function BanipPage(): ReactElement {
         await enableBanip(true);
       },
       title !== undefined
-        ? `banIP is on, with the ${title} lists: it’s downloading and loading them now.`
-        : 'banIP is on: it’s loading the lists now.',
+        ? tr('banIP is on, with the {0} lists: it’s downloading and loading them now.', title)
+        : tr('banIP is on: it’s loading the lists now.'),
     );
   };
 
@@ -176,14 +193,15 @@ export function BanipPage(): ReactElement {
         {c.mode === 'ap' && (
           <Alert variant="info">
             <InfoIcon />
-            <AlertTitle>Not used in access point mode</AlertTitle>
+            <AlertTitle>{tr('Not used in access point mode')}</AlertTitle>
             <AlertDescription>
               <p>
-                Another router faces the internet and filters what reaches your network, so banIP stays off here. Run it on that
-                router.
+                {tr(
+                  'Another router faces the internet and filters what reaches your network, so banIP stays off here. Run it on that router.',
+                )}
               </p>
               <a href={href('mode')} className="mt-1 inline-flex w-fit items-center gap-0.5 font-medium link underline-offset-4">
-                Operating mode
+                {tr('Operating mode')}
                 <ChevronRightIcon className="size-4" />
               </a>
             </AlertDescription>
@@ -199,11 +217,11 @@ export function BanipPage(): ReactElement {
             run(
               'update',
               () => runAction('reload'),
-              'Updating: banIP downloads every list again, then loads the ones that changed.',
+              tr('Updating: banIP downloads every list again, then loads the ones that changed.'),
             );
           }}
           onRestart={() => {
-            run('restart', () => runAction('restart'), 'Starting banIP again.');
+            run('restart', () => runAction('restart'), tr('Starting banIP again.'));
           }}
           onChanged={() => {
             status.refresh();
@@ -239,7 +257,7 @@ export function BanipPage(): ReactElement {
             run(
               'advanced',
               () => saveOptions(changes),
-              c.enabled === true ? 'Saved. banIP restarts with them, keeping the lists it has.' : 'Saved.',
+              c.enabled === true ? tr('Saved. banIP restarts with them, keeping the lists it has.') : tr('Saved.'),
             );
           }}
         />

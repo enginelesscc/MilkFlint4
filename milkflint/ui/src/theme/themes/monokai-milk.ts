@@ -1,6 +1,7 @@
 // Monokai milk: MilkFlint4's default. A milky take on Monokai Pro — soft milk
 // panels, charcoal ink, and Monokai's pink / cyan / green accents instead of
 // Honey milk's warm paper and rust.
+import { tr } from '../../lib/i18n.ts';
 import type { Theme } from '../contract.ts';
 import { series } from '../primitives.ts';
 import { plainMilk } from './plain-milk.ts';
@@ -83,7 +84,9 @@ export const monokaiMilk = {
   ...plainMilk,
   id: 'monokai-milk',
   name: 'Monokai milk',
-  description: 'Milky Monokai Pro: soft milk panels with pink, cyan and green accents.',
+  get description(): string {
+    return tr('Milky Monokai Pro: soft milk panels with pink, cyan and green accents.');
+  },
   schemes: {
     light: {
       color: {

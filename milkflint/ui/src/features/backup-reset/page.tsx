@@ -2,6 +2,7 @@
 // new tab), restart the router, or erase everything. A factory reset asks
 // for "reset" typed out, and says what the router is afterwards: no
 // password and Wi-Fi off, so only a cable reaches it.
+import { tr, trNodes } from '@/lib/i18n';
 import { DownloadIcon, LoaderCircleIcon, PowerIcon, RotateCcwIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useId, useRef, useState } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
@@ -20,8 +21,10 @@ import { BackupFirst } from './backup-first';
 type Busy = 'restarting' | 'resetting' | 'restoring' | undefined;
 
 /** What a factory reset leaves the router as. */
-const AFTER_RESET =
-  'The router comes back as new, at http://192.168.1.1/, with no admin password and Wi-Fi off: only a device on a cable can sign in.';
+const getAfterReset = () =>
+  tr(
+    'The router comes back as new, at http://192.168.1.1/, with no admin password and Wi-Fi off: only a device on a cable can sign in.',
+  );
 
 /** One of the page's actions: what it does on the left, its button on the right (below on a phone). */
 function Action({ title, children, action }: { title: string; children: ReactNode; action: ReactNode }): ReactElement {
@@ -90,11 +93,11 @@ export function BackupResetPage(): ReactElement {
     if (file === undefined) return;
     setError(undefined);
     if (file.size > MAX_BACKUP_BYTES) {
-      setError('This backup is larger than 32 MB. Choose a smaller configuration backup.');
+      setError(tr('This backup is larger than 32 MB. Choose a smaller configuration backup.'));
       return;
     }
     if (!file.name.toLowerCase().endsWith('.tar.gz') && !file.name.toLowerCase().endsWith('.tgz')) {
-      setError('Choose an OpenWrt configuration backup ending in .tar.gz or .tgz.');
+      setError(tr('Choose an OpenWrt configuration backup ending in .tar.gz or .tgz.'));
       return;
     }
     setRestoreFile(file);
@@ -103,44 +106,47 @@ export function BackupResetPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Backup & reset" description="Back up your settings, restart the router or restore factory defaults." />
+      <PageHeader
+        title={tr('Backup & reset')}
+        description={tr('Back up your settings, restart the router or restore factory defaults.')}
+      />
       <div className="flex flex-col gap-4">
         {busy !== undefined && (
           <Alert variant="info" role="status">
             <LoaderCircleIcon className="animate-spin" />
             <AlertTitle>
               {busy === 'restarting'
-                ? 'Restarting…'
+                ? tr('Restarting…')
                 : busy === 'restoring'
-                  ? 'Restoring settings…'
-                  : 'Resetting to factory settings…'}
+                  ? tr('Restoring settings…')
+                  : tr('Resetting to factory settings…')}
             </AlertTitle>
             <AlertDescription>
               {busy === 'restarting'
-                ? 'This usually takes about a minute. The page will reload when the router reconnects.'
+                ? tr('This usually takes about a minute. The page will reload when the router reconnects.')
                 : busy === 'restoring'
-                  ? 'The router will restart after restoring your settings. This page will reload when it reconnects.'
-                  : `${AFTER_RESET} Connect by Ethernet to set up the router again.`}
+                  ? tr('The router will restart after restoring your settings. This page will reload when it reconnects.')
+                  : tr('{0} Connect by Ethernet to set up the router again.', getAfterReset())}
             </AlertDescription>
           </Alert>
         )}
         {error !== undefined && (
           <Alert variant="destructive" role="alert">
             <TriangleAlertIcon />
-            <AlertTitle>Backup or restore failed</AlertTitle>
+            <AlertTitle>{tr('Backup or restore failed')}</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
         <Card className="gap-0 divide-y py-0">
           <Action
-            title="Backup & restore"
+            title={tr('Backup & restore')}
             action={
               <>
                 <Button variant="outline" onClick={() => void backup()} disabled={busy !== undefined || saving}>
-                  {saving ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />} Download backup
+                  {trNodes('{0} Download backup', saving ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />)}
                 </Button>
                 <Button variant="ghost" onClick={() => restoreInput.current?.click()} disabled={busy !== undefined || saving}>
-                  <UploadIcon /> Restore backup
+                  <UploadIcon /> {tr('Restore backup')}
                 </Button>
                 <input
                   ref={restoreInput}
@@ -155,11 +161,11 @@ export function BackupResetPage(): ReactElement {
               </>
             }
           >
-            <p>The backup contains all router settings, including passwords. Store it somewhere secure.</p>
-            <p className="mt-1">Select a compatible OpenWrt backup archive (.tar.gz).</p>
+            <p>{tr('The backup contains all router settings, including passwords. Store it somewhere secure.')}</p>
+            <p className="mt-1">{tr('Select a compatible OpenWrt backup archive (.tar.gz).')}</p>
           </Action>
           <Action
-            title="Restart"
+            title={tr('Restart')}
             action={
               <Button
                 variant="outline"
@@ -168,15 +174,16 @@ export function BackupResetPage(): ReactElement {
                 }}
                 disabled={busy !== undefined}
               >
-                <PowerIcon /> Restart router
+                <PowerIcon /> {tr('Restart router')}
               </Button>
             }
           >
-            Internet and Wi-Fi will be unavailable for about a minute. Your settings will be kept. Sign in again after the
-            restart.
+            {tr(
+              'Internet and Wi-Fi will be unavailable for about a minute. Your settings will be kept. Sign in again after the restart.',
+            )}
           </Action>
           <Action
-            title="Factory reset"
+            title={tr('Factory reset')}
             action={
               <Button
                 variant="destructive"
@@ -186,11 +193,11 @@ export function BackupResetPage(): ReactElement {
                 }}
                 disabled={busy !== undefined}
               >
-                <RotateCcwIcon /> Reset to factory settings
+                <RotateCcwIcon /> {tr('Reset to factory settings')}
               </Button>
             }
           >
-            Remove all settings and return the router to its initial configuration. {AFTER_RESET}
+            {trNodes('Remove all settings and return the router to its initial configuration. {0}', getAfterReset())}
           </Action>
         </Card>
       </div>
@@ -205,18 +212,18 @@ export function BackupResetPage(): ReactElement {
           {dialog === 'reset' ? (
             <>
               <DialogHeader>
-                <DialogTitle>Erase all settings?</DialogTitle>
+                <DialogTitle>{tr('Erase all settings?')}</DialogTitle>
                 <DialogDescription>
-                  This erases the current configuration. You’ll need a backup to restore it. To confirm, type{' '}
-                  <span className="font-mono font-semibold text-foreground">reset</span> to confirm.
+                  {tr('This erases the current configuration. You’ll need a backup to restore it. To confirm, type')}{' '}
+                  <span className="font-mono font-semibold text-foreground">reset</span> {tr('to confirm.')}
                 </DialogDescription>
               </DialogHeader>
-              <Note tone="warning" icon={<TriangleAlertIcon />} title="Wi-Fi will be off after the reset">
-                {AFTER_RESET}
+              <Note tone="warning" icon={<TriangleAlertIcon />} title={tr('Wi-Fi will be off after the reset')}>
+                {getAfterReset()}
               </Note>
               <BackupFirst />
               <div className="flex flex-col gap-2">
-                <Label htmlFor="confirm-reset">Type reset to confirm</Label>
+                <Label htmlFor="confirm-reset">{tr('Type reset to confirm')}</Label>
                 <Input
                   id="confirm-reset"
                   autoComplete="off"
@@ -233,29 +240,32 @@ export function BackupResetPage(): ReactElement {
                     setDialog(undefined);
                   }}
                 >
-                  Cancel
+                  {tr('Cancel')}
                 </Button>
                 <Button
                   variant="destructive"
                   disabled={confirmText.trim().toLowerCase() !== 'reset'}
                   onClick={() => void run('reset')}
                 >
-                  Erase and restart
+                  {tr('Erase and restart')}
                 </Button>
               </DialogFooter>
             </>
           ) : dialog === 'restore' ? (
             <>
               <DialogHeader>
-                <DialogTitle>Restore this configuration?</DialogTitle>
+                <DialogTitle>{tr('Restore this configuration?')}</DialogTitle>
                 <DialogDescription>
-                  {restoreFile?.name ?? 'The selected backup'} will replace the router’s current settings. The firmware itself is
-                  not changed.
+                  {trNodes(
+                    '{0} will replace the router’s current settings. The firmware itself is not changed.',
+                    restoreFile?.name ?? tr('The selected backup'),
+                  )}
                 </DialogDescription>
               </DialogHeader>
-              <Note tone="warning" icon={<TriangleAlertIcon />} title="Check the backup before restoring">
-                Use a backup from this router or a compatible MilkFlint/OpenWrt build. Your current settings will be replaced, and
-                the router will restart.
+              <Note tone="warning" icon={<TriangleAlertIcon />} title={tr('Check the backup before restoring')}>
+                {tr(
+                  'Use a backup from this router or a compatible MilkFlint/OpenWrt build. Your current settings will be replaced, and the router will restart.',
+                )}
               </Note>
               <DialogFooter>
                 <Button
@@ -264,18 +274,18 @@ export function BackupResetPage(): ReactElement {
                     setDialog(undefined);
                   }}
                 >
-                  Cancel
+                  {tr('Cancel')}
                 </Button>
                 <Button variant="destructive" disabled={restoreFile === undefined} onClick={() => void restore()}>
-                  Restore and restart
+                  {tr('Restore and restart')}
                 </Button>
               </DialogFooter>
             </>
           ) : (
             <>
               <DialogHeader>
-                <DialogTitle>Restart the router?</DialogTitle>
-                <DialogDescription>The internet and Wi-Fi drop for about a minute while it restarts.</DialogDescription>
+                <DialogTitle>{tr('Restart the router?')}</DialogTitle>
+                <DialogDescription>{tr('The internet and Wi-Fi drop for about a minute while it restarts.')}</DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <Button
@@ -284,9 +294,9 @@ export function BackupResetPage(): ReactElement {
                     setDialog(undefined);
                   }}
                 >
-                  Cancel
+                  {tr('Cancel')}
                 </Button>
-                <Button onClick={() => void run('restart')}>Restart</Button>
+                <Button onClick={() => void run('restart')}>{tr('Restart')}</Button>
               </DialogFooter>
             </>
           )}

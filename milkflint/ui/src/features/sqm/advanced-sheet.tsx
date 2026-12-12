@@ -4,6 +4,7 @@
 // The expert choices the page used to show (multi-queue, the upload's ACK
 // filter and memory limit) are here too. It saves on its own, and only what
 // changed (./advanced.ts).
+import { tr, trNodes } from '@/lib/i18n';
 import { ArrowDownIcon, ArrowUpIcon, CableIcon, ListIcon, type LucideIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useId, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -39,43 +40,99 @@ export type TabId = Direction | 'line' | 'queue';
 const tabs: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: 'down', label: 'Download', icon: ArrowDownIcon },
   { id: 'up', label: 'Upload', icon: ArrowUpIcon },
-  { id: 'line', label: 'Line', icon: CableIcon },
-  { id: 'queue', label: 'Queue', icon: ListIcon },
+  {
+    id: 'line',
+    get label(): string {
+      return tr('Line');
+    },
+    icon: CableIcon,
+  },
+  {
+    id: 'queue',
+    get label(): string {
+      return tr('Queue');
+    },
+    icon: ListIcon,
+  },
 ];
 
 const tins: Record<string, string> = {
-  besteffort: 'One tin',
-  diffserv3: '3 tins: bulk, best effort, voice',
-  diffserv4: '4 tins: bulk, best effort, video, voice',
-  diffserv8: '8 tins by DSCP',
-  precedence: '8 tins by IP precedence',
+  get besteffort(): string {
+    return tr('One tin');
+  },
+  get diffserv3(): string {
+    return tr('3 tins: bulk, best effort, voice');
+  },
+  get diffserv4(): string {
+    return tr('4 tins: bulk, best effort, video, voice');
+  },
+  get diffserv8(): string {
+    return tr('8 tins by DSCP');
+  },
+  get precedence(): string {
+    return tr('8 tins by IP precedence');
+  },
 };
 const tinsShort: Record<string, string> = {
-  besteffort: 'One tin',
+  get besteffort(): string {
+    return tr('One tin');
+  },
   diffserv3: '3 tins',
   diffserv4: '4 tins',
   diffserv8: '8 tins',
   precedence: '8 tins (precedence)',
 };
 const isolation: Record<string, string> = {
-  'triple-isolate': 'Fair by host both ways, then by flow',
-  'dual-dsthost': 'Fair per device receiving, then by flow',
-  'dual-srchost': 'Fair per device sending, then by flow',
-  hosts: 'Fair per pair of hosts',
-  srchost: 'Fair per sending host only',
-  dsthost: 'Fair per receiving host only',
-  flows: 'Fair per flow only',
-  flowblind: 'No flow isolation',
+  get 'triple-isolate'(): string {
+    return tr('Fair by host both ways, then by flow');
+  },
+  get 'dual-dsthost'(): string {
+    return tr('Fair per device receiving, then by flow');
+  },
+  get 'dual-srchost'(): string {
+    return tr('Fair per device sending, then by flow');
+  },
+  get hosts(): string {
+    return tr('Fair per pair of hosts');
+  },
+  get srchost(): string {
+    return tr('Fair per sending host only');
+  },
+  get dsthost(): string {
+    return tr('Fair per receiving host only');
+  },
+  get flows(): string {
+    return tr('Fair per flow only');
+  },
+  get flowblind(): string {
+    return tr('No flow isolation');
+  },
 };
 const isolationShort: Record<string, string> = {
-  'triple-isolate': 'Fair by host and flow',
-  'dual-dsthost': 'Fair per device',
-  'dual-srchost': 'Fair per device',
-  hosts: 'Fair per host pair',
-  srchost: 'Fair per sender',
-  dsthost: 'Fair per receiver',
-  flows: 'Fair per flow',
-  flowblind: 'No flow isolation',
+  get 'triple-isolate'(): string {
+    return tr('Fair by host and flow');
+  },
+  get 'dual-dsthost'(): string {
+    return tr('Fair per device');
+  },
+  get 'dual-srchost'(): string {
+    return tr('Fair per device');
+  },
+  get hosts(): string {
+    return tr('Fair per host pair');
+  },
+  get srchost(): string {
+    return tr('Fair per sender');
+  },
+  get dsthost(): string {
+    return tr('Fair per receiver');
+  },
+  get flows(): string {
+    return tr('Fair per flow');
+  },
+  get flowblind(): string {
+    return tr('No flow isolation');
+  },
 };
 const rttLabels: Record<string, string> = {
   datacentre: '100 µs',
@@ -88,9 +145,24 @@ const rttLabels: Record<string, string> = {
   interplanetary: '1 hour',
 };
 const verbosities = [
-  { value: '0', label: 'Silent (0)' },
-  { value: '1', label: 'Errors (1)' },
-  { value: '2', label: 'Warnings (2)' },
+  {
+    value: '0',
+    get label(): string {
+      return tr('Silent (0)');
+    },
+  },
+  {
+    value: '1',
+    get label(): string {
+      return tr('Errors (1)');
+    },
+  },
+  {
+    value: '2',
+    get label(): string {
+      return tr('Warnings (2)');
+    },
+  },
   { value: '5', label: 'Information (5)' },
   { value: '8', label: 'Debug (8)' },
   { value: '10', label: 'Trace (10)' },
@@ -148,7 +220,7 @@ function Changed({ on }: { on: boolean }): ReactElement | null {
   return (
     <span className="ml-auto flex items-center gap-1 text-xs font-medium text-primary">
       <span className="size-1.5 rounded-full bg-primary" />
-      changed
+      {tr('changed')}
     </span>
   );
 }
@@ -234,22 +306,29 @@ function Group({ title, children }: { title: string; children: ReactNode }): Rea
 function CakePreview({ f, data, dir }: { f: AdvancedForm; data: AdvancedData; dir: Direction }): ReactElement {
   const { sqm, opts } = cakeCommand(f, data, dir);
   const e = cakeEffect([...sqm, ...opts]);
-  const target = cakeTargetMs(e.rtt in rttLabels ? e.rtt : `rtt ${e.rtt}`);
+  const target = cakeTargetMs(e.rtt in rttLabels ? e.rtt : tr('rtt {0}', e.rtt));
   const dev = dir === 'down' ? `ifb4${data.device}`.slice(0, 15) : data.device;
   const chips = [
     tinsShort[e.diffserv] ?? e.diffserv,
     isolationShort[e.isolation] ?? e.isolation,
-    e.nat === 'nat' ? 'NAT-aware' : 'No NAT lookup',
-    e.wash === 'wash' ? 'Clears DSCP' : 'Keeps DSCP',
-    ...(dir === 'down' ? [e.ingress === 'ingress' ? 'Ingress mode' : 'Egress mode'] : []),
-    ...(e.ackFilter === 'no-ack-filter' ? [] : [e.ackFilter === 'ack-filter' ? 'ACK filter' : 'Aggressive ACK filter']),
-    e.gso === 'no-split-gso' ? 'GRO packets whole' : 'GRO packets split',
-    `Target ${target === null ? '?' : target < 1 ? `${String(Math.round(target * 1000))} µs` : `${String(Math.round(target * 10) / 10)} ms`}`,
+    e.nat === 'nat' ? 'NAT-aware' : tr('No NAT lookup'),
+    e.wash === 'wash' ? tr('Clears DSCP') : tr('Keeps DSCP'),
+    ...(dir === 'down' ? [e.ingress === 'ingress' ? tr('Ingress mode') : tr('Egress mode')] : []),
+    ...(e.ackFilter === 'no-ack-filter' ? [] : [e.ackFilter === 'ack-filter' ? tr('ACK filter') : tr('Aggressive ACK filter')]),
+    e.gso === 'no-split-gso' ? tr('GRO packets whole') : tr('GRO packets split'),
+    tr(
+      'Target {0}',
+      target === null
+        ? '?'
+        : target < 1
+          ? `${String(Math.round(target * 1000))} µs`
+          : `${String(Math.round(target * 10) / 10)} ms`,
+    ),
   ];
   return (
     <div className="overflow-hidden rounded-lg border bg-card">
       <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5 text-xs text-muted-foreground">
-        <span>What CAKE gets</span>
+        <span>{tr('What CAKE gets')}</span>
         <span className="font-mono">{dev}</span>
       </div>
       <p className="px-3 py-2 font-mono text-xs leading-5 break-words">
@@ -265,9 +344,11 @@ function CakePreview({ f, data, dir }: { f: AdvancedForm; data: AdvancedData; di
         ))}
       </div>
       <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">
-        Grey text shows options set by sqm-scripts and other tabs. <span className="text-primary">Highlighted</span>: this
-        direction’s options ({dir === 'down' ? 'iqdisc_opts' : 'eqdisc_opts'}). If a setting appears more than once, CAKE uses the
-        last value.
+        {tr('Grey text shows options set by sqm-scripts and other tabs.')}{' '}
+        <span className="text-primary">{tr('Highlighted')}</span>
+        {tr(': this direction’s options (')}
+        {dir === 'down' ? 'iqdisc_opts' : 'eqdisc_opts'}
+        {tr('). If a setting appears more than once, CAKE uses the last value.')}
       </p>
     </div>
   );
@@ -305,18 +386,19 @@ function DirectionTab({
     <>
       <CakePreview f={f} data={data} dir={dir} />
       {down && (
-        <Group title="Queues">
+        <Group title={tr('Queues')}>
           <Row
             id={fid('mq')}
-            label="Multi-queue"
+            label={tr('Multi-queue')}
             opt="use_mq"
             changed={f.multiQueue !== data.form.multiQueue}
             hint={
               <>
-                Run a CAKE queue on each CPU to share the shaping workload. Each queue handles fairness independently. On this
-                connection, Automatic enables multiple queues at {multiQueueThresholdKbit(data.pppoe) / 1000} Mbit/s on this
-                connection.
-                {rssNote !== undefined && mq && <span className="mt-1 block text-warning">{rssNote}</span>}
+                {trNodes(
+                  'Run a CAKE queue on each CPU to share the shaping workload. Each queue handles fairness independently. On this connection, Automatic enables multiple queues at {0} Mbit/s on this connection.{1}',
+                  multiQueueThresholdKbit(data.pppoe) / 1000,
+                  rssNote !== undefined && mq && <span className="mt-1 block text-warning">{rssNote}</span>,
+                )}
               </>
             }
           >
@@ -326,10 +408,14 @@ function DirectionTab({
               options={[
                 {
                   value: 'auto',
-                  label: `Automatic: ${usesMultiQueue(data.downloadKbit, 'auto', data.pppoe) ? 'on' : 'off'} at ${formatBitrate(data.downloadKbit * 1000)}`,
+                  label: tr(
+                    'Automatic: {0} at {1}',
+                    usesMultiQueue(data.downloadKbit, 'auto', data.pppoe) ? tr('on') : tr('off'),
+                    formatBitrate(data.downloadKbit * 1000),
+                  ),
                 },
-                { value: 'on', label: 'On (cake_mq)' },
-                { value: 'off', label: 'Off: one CAKE' },
+                { value: 'on', label: tr('On (cake_mq)') },
+                { value: 'off', label: tr('Off: one CAKE') },
               ]}
               onChange={(v) => {
                 set('multiQueue', v);
@@ -338,19 +424,21 @@ function DirectionTab({
           </Row>
         </Group>
       )}
-      <Group title="Traffic classes and fairness">
+      <Group title={tr('Traffic classes and fairness')}>
         <Row
           id={fid('diffserv')}
-          label="Priority tins"
+          label={tr('Priority tins')}
           opt="diffserv"
           changed={ch('diffserv')}
-          hint="CAKE uses DSCP marks to assign traffic to priority classes, also called tins. Each class gets a share of the available bandwidth."
+          hint={tr(
+            'CAKE uses DSCP marks to assign traffic to priority classes, also called tins. Each class gets a share of the available bandwidth.',
+          )}
         >
           <Pick
             id={fid('diffserv')}
             value={d.diffserv}
             options={[
-              { value: '', label: `From the mode: ${tins[scriptTin] ?? scriptTin}` },
+              { value: '', label: tr('From the mode: {0}', tins[scriptTin] ?? scriptTin) },
               ...Object.entries(tins).map(([value, label]) => ({ value, label: `${label} (${value})` })),
             ]}
             onChange={(v) => {
@@ -360,16 +448,20 @@ function DirectionTab({
         </Row>
         <Row
           id={fid('isolation')}
-          label="Flow isolation"
+          label={tr('Flow isolation')}
           opt="flowmode"
           changed={ch('isolation')}
-          hint={`Choose how CAKE divides bandwidth. ${down ? 'dual-dsthost' : 'dual-srchost'} gives each device a fair share ${down ? 'of the download' : 'of the upload'}.`}
+          hint={tr(
+            'Choose how CAKE divides bandwidth. {0} gives each device a fair share {1}.',
+            down ? 'dual-dsthost' : 'dual-srchost',
+            down ? tr('of the download') : tr('of the upload'),
+          )}
         >
           <Pick
             id={fid('isolation')}
             value={d.isolation}
             options={[
-              { value: '', label: 'CAKE’s default (triple-isolate)' },
+              { value: '', label: tr('CAKE’s default (triple-isolate)') },
               ...Object.entries(isolation).map(([value, label]) => ({ value, label: `${label} (${value})` })),
             ]}
             onChange={(v) => {
@@ -379,18 +471,18 @@ function DirectionTab({
         </Row>
         <Row
           id={fid('nat')}
-          label="NAT lookup"
+          label={tr('NAT lookup')}
           opt="nat"
           changed={ch('nat')}
-          hint="Use the NAT table to identify individual devices that share the router’s public IP address."
+          hint={tr('Use the NAT table to identify individual devices that share the router’s public IP address.')}
         >
           <Pick
             id={fid('nat')}
             value={d.nat}
             options={[
-              { value: '', label: 'On (sqm-scripts’ default)' },
-              { value: 'nat', label: 'On (nat)' },
-              { value: 'nonat', label: 'Off (nonat)' },
+              { value: '', label: tr('On (sqm-scripts’ default)') },
+              { value: 'nat', label: tr('On (nat)') },
+              { value: 'nonat', label: tr('Off (nonat)') },
             ]}
             onChange={(v) => {
               setDir(dir, 'nat', v);
@@ -398,20 +490,20 @@ function DirectionTab({
           />
         </Row>
       </Group>
-      <Group title="DSCP marks">
+      <Group title={tr('DSCP marks')}>
         {down && (
           <>
             <SwitchField
               id={fid('squash_dscp')}
-              label="Clear DSCP marks"
+              label={tr('Clear DSCP marks')}
               opt="squash_dscp"
               checked={f.squashDscp}
               changed={f.squashDscp !== data.form.squashDscp}
               disabled={data.dscpRestore}
               hint={
                 data.dscpRestore
-                  ? 'Set by Keep devices’ priorities on downloads, on the page.'
-                  : 'Remove the provider’s DSCP marks after CAKE assigns incoming packets to traffic classes.'
+                  ? tr('Set by Keep devices’ priorities on downloads, on the page.')
+                  : tr('Remove the provider’s DSCP marks after CAKE assigns incoming packets to traffic classes.')
               }
               onChange={(v) => {
                 set('squashDscp', v);
@@ -419,15 +511,17 @@ function DirectionTab({
             />
             <SwitchField
               id={fid('squash_ingress')}
-              label="Sort downloads by DSCP"
+              label={tr('Sort downloads by DSCP')}
               opt="squash_ingress"
               checked={!f.squashIngress}
               changed={f.squashIngress !== data.form.squashIngress}
               disabled={data.dscpRestore}
               hint={
                 data.dscpRestore
-                  ? 'Set by Keep devices’ priorities on downloads, on the page.'
-                  : 'Use incoming DSCP marks to classify downloads with layer_cake. By default, all downloads share one class.'
+                  ? tr('Set by Keep devices’ priorities on downloads, on the page.')
+                  : tr(
+                      'Use incoming DSCP marks to classify downloads with layer_cake. By default, all downloads share one class.',
+                    )
               }
               onChange={(v) => {
                 set('squashIngress', !v);
@@ -437,22 +531,22 @@ function DirectionTab({
         )}
         <Row
           id={fid('wash')}
-          label={down ? 'Override DSCP clearing' : 'Clear DSCP marks'}
+          label={down ? tr('Override DSCP clearing') : tr('Clear DSCP marks')}
           opt={down ? 'wash' : 'wash · nowash'}
           changed={ch('wash')}
           hint={
             down
-              ? 'Override the Clear DSCP marks setting for this direction.'
-              : 'Remove DSCP marks from uploads after CAKE assigns each packet to a traffic class.'
+              ? tr('Override the Clear DSCP marks setting for this direction.')
+              : tr('Remove DSCP marks from uploads after CAKE assigns each packet to a traffic class.')
           }
         >
           <Pick
             id={fid('wash')}
             value={d.wash}
             options={[
-              { value: '', label: down ? 'From Clear DSCP marks' : 'Keep them (CAKE’s default)' },
-              { value: 'wash', label: 'Clear them (wash)' },
-              { value: 'nowash', label: 'Keep them (nowash)' },
+              { value: '', label: down ? tr('From Clear DSCP marks') : tr('Keep them (CAKE’s default)') },
+              { value: 'wash', label: tr('Clear them (wash)') },
+              { value: 'nowash', label: tr('Keep them (nowash)') },
             ]}
             onChange={(v) => {
               setDir(dir, 'wash', v);
@@ -460,26 +554,28 @@ function DirectionTab({
           />
         </Row>
       </Group>
-      <Group title="Packets">
+      <Group title={tr('Packets')}>
         <Row
           id={fid('ack')}
-          label="ACK filter"
+          label={tr('ACK filter')}
           opt="ack-filter"
           changed={ch('ackFilter')}
           hint={
             down
-              ? 'Remove redundant TCP acknowledgements. This usually helps most on the upload side.'
-              : 'Reduce upload traffic by removing redundant TCP acknowledgements. Aggressive filtering removes more packets and can cause connection problems.'
+              ? tr('Remove redundant TCP acknowledgements. This usually helps most on the upload side.')
+              : tr(
+                  'Reduce upload traffic by removing redundant TCP acknowledgements. Aggressive filtering removes more packets and can cause connection problems.',
+                )
           }
         >
           <Pick
             id={fid('ack')}
             value={d.ackFilter}
             options={[
-              { value: '', label: 'Off (CAKE’s default)' },
-              { value: 'ack-filter', label: 'On (ack-filter)' },
-              { value: 'ack-filter-aggressive', label: 'Aggressive (ack-filter-aggressive)' },
-              { value: 'no-ack-filter', label: 'Off (no-ack-filter)' },
+              { value: '', label: tr('Off (CAKE’s default)') },
+              { value: 'ack-filter', label: tr('On (ack-filter)') },
+              { value: 'ack-filter-aggressive', label: tr('Aggressive (ack-filter-aggressive)') },
+              { value: 'no-ack-filter', label: tr('Off (no-ack-filter)') },
             ]}
             onChange={(v) => {
               setDir(dir, 'ackFilter', v);
@@ -489,10 +585,13 @@ function DirectionTab({
         {down ? (
           <Row
             id={fid('whole')}
-            label="GRO packets"
+            label={tr('GRO packets')}
             opt="no-split-gso"
             changed={f.whole !== data.form.whole}
-            hint={`Packet aggregation (GRO) reduces CPU use. Splitting packets can improve latency. Automatic keeps packets together at ${String(NO_SPLIT_GSO_KBIT / 1000)} Mbit/s and above.`}
+            hint={tr(
+              'Packet aggregation (GRO) reduces CPU use. Splitting packets can improve latency. Automatic keeps packets together at {0} Mbit/s and above.',
+              String(NO_SPLIT_GSO_KBIT / 1000),
+            )}
           >
             <Pick
               id={fid('whole')}
@@ -500,10 +599,14 @@ function DirectionTab({
               options={[
                 {
                   value: 'auto',
-                  label: `Automatic: ${takesWhole(data.downloadKbit, 'auto') ? 'whole' : 'split'} at ${formatBitrate(data.downloadKbit * 1000)}`,
+                  label: tr(
+                    'Automatic: {0} at {1}',
+                    takesWhole(data.downloadKbit, 'auto') ? tr('whole') : tr('split'),
+                    formatBitrate(data.downloadKbit * 1000),
+                  ),
                 },
-                { value: 'on', label: 'Always whole (no-split-gso)' },
-                { value: 'off', label: 'Always split (split-gso)' },
+                { value: 'on', label: tr('Always whole (no-split-gso)') },
+                { value: 'off', label: tr('Always split (split-gso)') },
               ]}
               onChange={(v) => {
                 set('whole', v);
@@ -513,18 +616,18 @@ function DirectionTab({
         ) : (
           <Row
             id={fid('gso')}
-            label="GSO packets"
+            label={tr('GSO packets')}
             opt="split-gso"
             changed={ch('gso')}
-            hint="By default, CAKE splits large packets to reduce the time smaller packets spend waiting."
+            hint={tr('By default, CAKE splits large packets to reduce the time smaller packets spend waiting.')}
           >
             <Pick
               id={fid('gso')}
               value={d.gso}
               options={[
-                { value: '', label: 'Split (CAKE’s default)' },
-                { value: 'split-gso', label: 'Split (split-gso)' },
-                { value: 'no-split-gso', label: 'Whole (no-split-gso)' },
+                { value: '', label: tr('Split (CAKE’s default)') },
+                { value: 'split-gso', label: tr('Split (split-gso)') },
+                { value: 'no-split-gso', label: tr('Whole (no-split-gso)') },
               ]}
               onChange={(v) => {
                 setDir(dir, 'gso', v);
@@ -536,25 +639,28 @@ function DirectionTab({
           <>
             <SwitchField
               id={fid('ingress')}
-              label="Ingress mode"
+              label={tr('Ingress mode')}
               opt="ingress"
               checked={d.ingress === 'ingress'}
               changed={ch('ingress')}
-              hint="Count dropped packets towards the download rate because they have already used bandwidth on the line."
+              hint={tr('Count dropped packets towards the download rate because they have already used bandwidth on the line.')}
               onChange={(v) => {
                 setDir(dir, 'ingress', v ? 'ingress' : '');
               }}
             />
             <SwitchField
               id={fid('autorate')}
-              label="Estimate download speed"
+              label={tr('Estimate download speed')}
               opt="autorate-ingress"
               checked={d.autorate}
               changed={ch('autorate')}
               error={errors['down.autorate']}
               // multi-queue CAKE can't: one set in LuCI can still be turned off
               disabled={mq && !d.autorate}
-              hint={`CAKE measures how fast downloads arrive and shapes to that instead of the speed you set: for lines whose speed changes, such as 4G or 5G.${mq ? ' Not with multi-queue CAKE, which the download uses (Multi-queue, above).' : ''}`}
+              hint={tr(
+                'CAKE measures how fast downloads arrive and shapes to that instead of the speed you set: for lines whose speed changes, such as 4G or 5G.{0}',
+                mq ? ' ' + tr('Not with multi-queue CAKE, which the download uses (Multi-queue, above).') : '',
+              )}
               onChange={(v) => {
                 setDir(dir, 'autorate', v);
               }}
@@ -562,23 +668,23 @@ function DirectionTab({
           </>
         )}
       </Group>
-      <Group title="Timing and memory">
+      <Group title={tr('Timing and memory')}>
         <Row
           id={fid('rtt')}
-          label="Round trip (rtt)"
+          label={tr('Round trip (rtt)')}
           opt="rtt"
           changed={ch('rtt')}
           error={errors[`${dir}.rtt`]}
-          hint="Set the expected round-trip time. A lower value can reduce queue delay at the cost of some throughput."
+          hint={tr('Set the expected round-trip time. A lower value can reduce queue delay at the cost of some throughput.')}
         >
           <div className="flex gap-2">
             <Pick
               id={fid('rtt')}
               value={rttChoice}
               options={[
-                { value: '', label: '100 ms (CAKE’s default)' },
+                { value: '', label: tr('100 ms (CAKE’s default)') },
                 ...RTT_PRESETS.map((p) => ({ value: p, label: `${rttLabels[p] ?? p} (${p})` })),
-                { value: 'custom', label: 'Custom' },
+                { value: 'custom', label: tr('Custom') },
               ]}
               onChange={(v) => {
                 setDir(dir, 'rtt', v === 'custom' ? (rttChoice === 'custom' ? d.rtt : '50ms') : v);
@@ -586,7 +692,7 @@ function DirectionTab({
             />
             {rttChoice === 'custom' && (
               <Input
-                aria-label="Round trip"
+                aria-label={tr('Round trip')}
                 className="w-28 shrink-0 tabular"
                 value={d.rtt}
                 aria-invalid={errors[`${dir}.rtt`] !== undefined}
@@ -599,21 +705,25 @@ function DirectionTab({
         </Row>
         <Row
           id={fid('memlimit')}
-          label="Memory limit"
+          label={tr('Memory limit')}
           opt="memlimit"
           changed={ch('memlimit')}
           error={errors[`${dir}.memlimit`]}
           hint={
             down
-              ? 'Limit the memory available to this queue. Leave blank for CAKE’s default, which allows four round trips of traffic with a minimum of 4 MiB.'
-              : 'Limit queue memory. CAKE’s default allows four round trips of traffic with a minimum of 4 MiB. Low reserves 100 ms of upload traffic with a minimum of 1 MiB and adjusts to your upload rate.'
+              ? tr(
+                  'Limit the memory available to this queue. Leave blank for CAKE’s default, which allows four round trips of traffic with a minimum of 4 MiB.',
+                )
+              : tr(
+                  'Limit queue memory. CAKE’s default allows four round trips of traffic with a minimum of 4 MiB. Low reserves 100 ms of upload traffic with a minimum of 1 MiB and adjusts to your upload rate.',
+                )
           }
         >
           <div className="flex gap-2">
             <Input
               id={fid('memlimit')}
               className="tabular"
-              placeholder="Automatic"
+              placeholder={tr('Automatic')}
               value={d.memlimit}
               aria-invalid={errors[`${dir}.memlimit`] !== undefined}
               onChange={(e) => {
@@ -630,25 +740,27 @@ function DirectionTab({
                   setDir(dir, 'memlimit', String(lowMemlimit(data.uploadKbit)));
                 }}
               >
-                Low
+                {tr('Low')}
               </Button>
             )}
           </div>
         </Row>
       </Group>
-      <Group title="More">
+      <Group title={tr('More')}>
         <Row
           id={fid('fwmark')}
-          label="Class by firewall mark"
+          label={tr('Class by firewall mark')}
           opt="fwmark"
           changed={ch('fwmark')}
           error={errors[`${dir}.fwmark`]}
-          hint="Use this mask to select a traffic class from the packet’s firewall mark. Class numbers start at 1 and take priority over DSCP. Leave blank to disable."
+          hint={tr(
+            'Use this mask to select a traffic class from the packet’s firewall mark. Class numbers start at 1 and take priority over DSCP. Leave blank to disable.',
+          )}
         >
           <Input
             id={fid('fwmark')}
             className="font-mono"
-            placeholder="Off"
+            placeholder={tr('Off')}
             value={d.fwmark}
             aria-invalid={errors[`${dir}.fwmark`] !== undefined}
             onChange={(e) => {
@@ -658,16 +770,16 @@ function DirectionTab({
         </Row>
         <Row
           id={fid('extra')}
-          label="Other options"
+          label={tr('Other options')}
           opt={down ? 'iqdisc_opts' : 'eqdisc_opts'}
           changed={ch('extra')}
           error={errors[`${dir}.extra`]}
-          hint="Additional CAKE options accepted by tc, such as conservative, raw, mpu 64 or overhead 18."
+          hint={tr('Additional CAKE options accepted by tc, such as conservative, raw, mpu 64 or overhead 18.')}
         >
           <Input
             id={fid('extra')}
             className="font-mono"
-            placeholder="None"
+            placeholder={tr('None')}
             value={d.extra}
             aria-invalid={errors[`${dir}.extra`] !== undefined}
             onChange={(e) => {
@@ -700,7 +812,7 @@ function LineTab({
   const stab = f.llam === 'tc_stab';
   return (
     <>
-      <Group title="Fill in for">
+      <Group title={tr('Fill in for')}>
         <div className="flex flex-wrap gap-1.5">
           {Object.values(linkPresets).map((p) => (
             <button
@@ -725,18 +837,18 @@ function LineTab({
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          Choose a preset to account for the extra bytes sent with each packet. Review the values below before saving.
+          {tr('Choose a preset to account for the extra bytes sent with each packet. Review the values below before saving.')}
         </p>
       </Group>
-      <Group title="Link layer">
-        <Row id={`${id}-linklayer`} label="Link layer" opt="linklayer" changed={f.linklayer !== was.linklayer}>
+      <Group title={tr('Link layer')}>
+        <Row id={`${id}-linklayer`} label={tr('Link layer')} opt="linklayer" changed={f.linklayer !== was.linklayer}>
           <Pick
             id={`${id}-linklayer`}
             value={f.linklayer}
             options={[
-              { value: 'none', label: 'None: no compensation' },
-              { value: 'ethernet', label: 'Ethernet, fibre, cable, VDSL2' },
-              { value: 'atm', label: 'ATM (ADSL): 53-byte cells' },
+              { value: 'none', label: tr('None: no compensation') },
+              { value: 'ethernet', label: tr('Ethernet, fibre, cable, VDSL2') },
+              { value: 'atm', label: tr('ATM (ADSL): 53-byte cells') },
             ]}
             onChange={(v) => {
               set('linklayer', v);
@@ -750,7 +862,7 @@ function LineTab({
             opt="overhead"
             changed={f.overhead !== was.overhead}
             error={errors['overhead']}
-            hint="Extra bytes sent with each packet."
+            hint={tr('Extra bytes sent with each packet.')}
           >
             <Input
               id={`${id}-overhead`}
@@ -765,11 +877,11 @@ function LineTab({
           </Row>
           <Row
             id={`${id}-mpu`}
-            label="Minimum packet size"
+            label={tr('Minimum packet size')}
             opt="tcMPU"
             changed={f.mpu !== was.mpu}
             error={errors['mpu']}
-            hint="Minimum number of bytes your connection transmits per packet."
+            hint={tr('Minimum number of bytes your connection transmits per packet.')}
           >
             <Input
               id={`${id}-mpu`}
@@ -786,32 +898,32 @@ function LineTab({
         </div>
         <SwitchField
           id={`${id}-ptm`}
-          label="PTM encoding"
+          label={tr('PTM encoding')}
           opt="ptm"
           checked={ptm}
           changed={f.down.ptm !== was.down.ptm || f.up.ptm !== was.up.ptm}
-          hint="Account for VDSL2 encoding overhead of about 1.5% in both directions."
+          hint={tr('Account for VDSL2 encoding overhead of about 1.5% in both directions.')}
           onChange={(v) => {
             setF((x) => ({ ...x, down: { ...x.down, ptm: v }, up: { ...x.up, ptm: v } }));
           }}
         />
       </Group>
-      <Group title="How it’s applied">
+      <Group title={tr('How it’s applied')}>
         <Row
           id={`${id}-llam`}
-          label="Adaptation"
+          label={tr('Adaptation')}
           opt="linklayer_adaptation_mechanism"
           changed={f.llam !== was.llam}
-          hint="CAKE calculates overhead for each packet. The tc size table rounds packet sizes to fixed units."
+          hint={tr('CAKE calculates overhead for each packet. The tc size table rounds packet sizes to fixed units.')}
         >
           <Pick
             id={`${id}-llam`}
             value={f.llam}
             options={[
-              { value: '', label: 'CAKE (default)' },
-              { value: 'default', label: 'CAKE (default)' },
+              { value: '', label: tr('CAKE (default)') },
+              { value: 'default', label: tr('CAKE (default)') },
               { value: 'cake', label: 'CAKE (cake)' },
-              { value: 'tc_stab', label: 'Size table (tc_stab)' },
+              { value: 'tc_stab', label: tr('Size table (tc_stab)') },
             ].filter((o) => o.value !== 'default' || f.llam === 'default')}
             onChange={(v) => {
               set('llam', v);
@@ -820,7 +932,7 @@ function LineTab({
         </Row>
         {stab && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Row id={`${id}-mtu`} label="Largest packet" opt="tcMTU" changed={f.mtu !== was.mtu} error={errors['mtu']}>
+            <Row id={`${id}-mtu`} label={tr('Largest packet')} opt="tcMTU" changed={f.mtu !== was.mtu} error={errors['mtu']}>
               <Input
                 id={`${id}-mtu`}
                 inputMode="numeric"
@@ -833,7 +945,13 @@ function LineTab({
                 }}
               />
             </Row>
-            <Row id={`${id}-tsize`} label="Table size" opt="tcTSIZE" changed={f.tsize !== was.tsize} error={errors['tsize']}>
+            <Row
+              id={`${id}-tsize`}
+              label={tr('Table size')}
+              opt="tcTSIZE"
+              changed={f.tsize !== was.tsize}
+              error={errors['tsize']}
+            >
               <Input
                 id={`${id}-tsize`}
                 inputMode="numeric"
@@ -870,17 +988,19 @@ function QueueTab({
       <Group title="sqm-scripts">
         <Row
           id={`${id}-script`}
-          label="Script"
+          label={tr('Script')}
           opt="script"
           changed={f.script !== was.script}
-          hint="Both modes use CAKE. Layer Cake splits uploads into three DSCP classes. Enable Sort downloads by DSCP to classify incoming traffic too."
+          hint={tr(
+            'Both modes use CAKE. Layer Cake splits uploads into three DSCP classes. Enable Sort downloads by DSCP to classify incoming traffic too.',
+          )}
         >
           <Pick
             id={`${id}-script`}
             value={f.script}
             options={[
-              { value: 'piece_of_cake.qos', label: 'One fair queue (piece_of_cake.qos)' },
-              { value: 'layer_cake.qos', label: 'Prioritise by traffic type (layer_cake.qos)' },
+              { value: 'piece_of_cake.qos', label: tr('One fair queue (piece_of_cake.qos)') },
+              { value: 'layer_cake.qos', label: tr('Prioritise by traffic type (layer_cake.qos)') },
             ]}
             onChange={(v) => {
               set('script', v);
@@ -889,18 +1009,20 @@ function QueueTab({
         </Row>
         <Row
           id={`${id}-mq`}
-          label="Upload multi-queue"
+          label={tr('Upload multi-queue')}
           opt="use_mq_egress"
           changed={f.mqEgress !== was.mqEgress}
-          hint="Use separate queues for outgoing traffic if the interface supports them. Configure incoming queues on the Download tab."
+          hint={tr(
+            'Use separate queues for outgoing traffic if the interface supports them. Configure incoming queues on the Download tab.',
+          )}
         >
           <Pick
             id={`${id}-mq`}
             value={f.mqEgress}
             options={[
-              { value: '', label: `Like downloads: ${downloadMq(f, data) ? 'on' : 'off'} (use_mq)` },
-              { value: '1', label: 'On' },
-              { value: '0', label: 'Off' },
+              { value: '', label: tr('Like downloads: {0} (use_mq)', downloadMq(f, data) ? tr('on') : tr('off')) },
+              { value: '1', label: tr('On') },
+              { value: '0', label: tr('Off') },
             ]}
             onChange={(v) => {
               set('mqEgress', v);
@@ -908,23 +1030,23 @@ function QueueTab({
           />
         </Row>
       </Group>
-      <Group title="Logging">
+      <Group title={tr('Logging')}>
         <SwitchField
           id={`${id}-debug`}
-          label="Debug log"
+          label={tr('Debug log')}
           opt="debug_logging"
           checked={f.debug}
           changed={f.debug !== was.debug}
-          hint="Record every command run by sqm-scripts in /var/run/sqm/ for troubleshooting."
+          hint={tr('Record every command run by sqm-scripts in /var/run/sqm/ for troubleshooting.')}
           onChange={(v) => {
             set('debug', v);
           }}
         />
-        <Row id={`${id}-verbosity`} label="Log detail" opt="verbosity" changed={f.verbosity !== was.verbosity}>
+        <Row id={`${id}-verbosity`} label={tr('Log detail')} opt="verbosity" changed={f.verbosity !== was.verbosity}>
           <Pick
             id={`${id}-verbosity`}
             value={f.verbosity}
-            options={[{ value: '', label: 'Information (sqm-scripts’ default)' }, ...verbosities]}
+            options={[{ value: '', label: tr('Information (sqm-scripts’ default)') }, ...verbosities]}
             onChange={(v) => {
               set('verbosity', v);
             }}
@@ -971,7 +1093,7 @@ export function AdvancedSheet({
   const invalid = Object.keys(errors).length > 0;
   // what a save writes in /etc/config/milkflint, which the preview (sqm's queue) doesn't show
   const milkflint = [
-    ...(f.whole === data.form.whole ? [] : ['milkflint.gro.whole (the GRO choice)']),
+    ...(f.whole === data.form.whole ? [] : [tr('milkflint.gro.whole (the GRO choice)')]),
     ...(f.multiQueue === data.form.multiQueue ? [] : ['milkflint.cake.multi_queue (Multi-queue)']),
   ];
   const prefix = `${id}-sqm`;
@@ -985,13 +1107,13 @@ export function AdvancedSheet({
     >
       <SheetContent aria-describedby={`${id}-desc`} className="sm:max-w-2xl">
         <div className="px-6 pt-4">
-          <SheetTitle className="pr-8">Advanced Smart Queue settings</SheetTitle>
+          <SheetTitle className="pr-8">{tr('Advanced Smart Queue settings')}</SheetTitle>
           <SheetDescription id={`${id}-desc`} className="mt-0.5">
-            Supported sqm-scripts and CAKE settings for {data.device}. Only what you change is saved.
+            {trNodes('Supported sqm-scripts and CAKE settings for {0}. Only what you change is saved.', data.device)}
           </SheetDescription>
         </div>
         <Tabs
-          label="Settings"
+          label={tr('Settings')}
           prefix={prefix}
           className="mt-3 px-6"
           value={tab}
@@ -1003,7 +1125,7 @@ export function AdvancedSheet({
                 <t.icon className="size-3.5" aria-hidden />
                 {t.label}
                 {wrong.has(t.id) && (
-                  <span className="size-1.5 rounded-full bg-destructive" role="img" aria-label="has a problem" />
+                  <span className="size-1.5 rounded-full bg-destructive" role="img" aria-label={tr('has a problem')} />
                 )}
               </span>
             ),
@@ -1025,7 +1147,7 @@ export function AdvancedSheet({
             <UciPreview config="sqm" type="queue" original={data.queue} changes={changes} />
             {milkflint.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                And in <span className="font-mono">/etc/config/milkflint</span>: {milkflint.join('; ')}.
+                {tr('And in')} <span className="font-mono">/etc/config/milkflint</span>: {milkflint.join('; ')}.
               </p>
             )}
           </div>
@@ -1033,14 +1155,19 @@ export function AdvancedSheet({
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-6 py-3">
           <p className="text-xs text-muted-foreground">
             {invalid
-              ? 'Fix what’s marked to save.'
+              ? tr('Fix what’s marked to save.')
               : options === 0
-                ? 'No changes yet.'
-                : `${String(options)} option${options === 1 ? '' : 's'} to change. Smart Queue restarts for a moment.`}
+                ? tr('No changes yet.')
+                : tr(
+                    options === 1
+                      ? '{0} option to change. Smart Queue restarts for a moment.'
+                      : '{0} options to change. Smart Queue restarts for a moment.',
+                    String(options),
+                  )}
           </p>
           <div className="ml-auto flex gap-2">
             <Button variant="ghost" onClick={onClose}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               disabled={invalid || changes.length === 0}
@@ -1048,7 +1175,7 @@ export function AdvancedSheet({
                 onSave(changes);
               }}
             >
-              Save &amp; apply
+              {tr('Save & apply')}
             </Button>
           </div>
         </div>

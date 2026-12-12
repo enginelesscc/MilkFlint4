@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { RadioTowerIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
@@ -12,14 +13,15 @@ export function RouterOnly({ feature }: { feature: Feature }): ReactElement {
       <PageHeader title={feature.title} description={feature.description} />
       <Alert variant="info">
         <RadioTowerIcon />
-        <AlertTitle>Unavailable in access point mode</AlertTitle>
+        <AlertTitle>{tr('Unavailable in access point mode')}</AlertTitle>
         <AlertDescription>
           <span>
-            Your main router controls this setting. To manage it here, switch MilkFlint to router mode on the{' '}
-            <a href={href('mode')} className="font-medium text-foreground underline underline-offset-2">
-              Operating Mode
-            </a>{' '}
-            page.
+            {trNodes(
+              'Your main router controls this setting. To manage it here, switch MilkFlint to router mode on the {0} page.',
+              <a href={href('mode')} className="font-medium text-foreground underline underline-offset-2">
+                {tr('Operating Mode')}
+              </a>,
+            )}
           </span>
         </AlertDescription>
       </Alert>

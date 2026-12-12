@@ -3,6 +3,7 @@
 // (HTTPS), Dropbear SSH settings, and authorized keys. Tabs: Password |
 // HTTPS | SSH | SSH keys. #/https and #/admin-password/https open the HTTPS
 // tab; #/admin-password/ssh and …/ssh-keys open those tabs.
+import { tr } from '@/lib/i18n';
 import { ChevronRightIcon, LoaderCircleIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -28,10 +29,20 @@ import { SshKeysPanel } from '../ssh/keys';
 import { SshSettingsPanel } from '../ssh/settings';
 
 const TABS = [
-  { id: 'password', label: 'Password' },
+  {
+    id: 'password',
+    get label(): string {
+      return tr('Password');
+    },
+  },
   { id: 'https', label: 'HTTPS' },
   { id: 'ssh', label: 'SSH' },
-  { id: 'ssh-keys', label: 'SSH keys' },
+  {
+    id: 'ssh-keys',
+    get label(): string {
+      return tr('SSH keys');
+    },
+  },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -72,19 +83,39 @@ function Jump({ onClick, children }: { onClick: () => void; children: ReactNode 
 
 const passwordAnswer: Record<AdminPassword, { badge: ReactElement; text: string; next: string }> = {
   set: {
-    badge: <Badge variant="success">Password set</Badge>,
-    text: 'Use this password to sign in to MilkFlint and SSH as root.',
-    next: 'Change it',
+    get badge() {
+      return <Badge variant="success">{tr('Password set')}</Badge>;
+    },
+    get text(): string {
+      return tr('Use this password to sign in to MilkFlint and SSH as root.');
+    },
+    get next(): string {
+      return tr('Change it');
+    },
   },
   none: {
-    badge: <Badge variant="warning">No password</Badge>,
-    text: 'No password is set. Anyone with access to the local network can change your router settings. Set a password before enabling Wi-Fi.',
-    next: 'Set one',
+    get badge() {
+      return <Badge variant="warning">{tr('No password')}</Badge>;
+    },
+    get text(): string {
+      return tr(
+        'No password is set. Anyone with access to the local network can change your router settings. Set a password before enabling Wi-Fi.',
+      );
+    },
+    get next(): string {
+      return tr('Set one');
+    },
   },
   'old-default': {
-    badge: <Badge variant="warning">Default password</Badge>,
-    text: 'The router still uses an older default password. Change it to protect access to MilkFlint and SSH.',
-    next: 'Change it',
+    get badge() {
+      return <Badge variant="warning">{tr('Default password')}</Badge>;
+    },
+    get text(): string {
+      return tr('The router still uses an older default password. Change it to protect access to MilkFlint and SSH.');
+    },
+    get next(): string {
+      return tr('Change it');
+    },
   },
 };
 
@@ -107,7 +138,7 @@ function PasswordCard({ password, onResult }: { password: AdminPassword; onResul
       onResult({
         phase: 'done',
         nothingChanged: false,
-        note: 'Use the new password the next time you sign in to MilkFlint or SSH.',
+        note: tr('Use the new password the next time you sign in to MilkFlint or SSH.'),
       });
     } catch (err) {
       onResult({ phase: 'failed', message: errorMessage(err) });
@@ -119,8 +150,8 @@ function PasswordCard({ password, onResult }: { password: AdminPassword; onResul
   return (
     <Card className="scroll-mt-6">
       <CardHeading
-        title={none ? 'Set the admin password' : 'Change the admin password'}
-        description="This password protects the root account in MilkFlint and SSH. Use a unique passphrase."
+        title={none ? tr('Set the admin password') : tr('Change the admin password')}
+        description={tr('This password protects the root account in MilkFlint and SSH. Use a unique passphrase.')}
       />
       <form
         className="flex flex-col gap-4"
@@ -132,9 +163,9 @@ function PasswordCard({ password, onResult }: { password: AdminPassword; onResul
         <CardContent className="divide-y border-t">
           <Field
             id="pw-new"
-            label="New password"
-            hint="At least 8 characters."
-            error={tooShort ? 'Use at least 8 characters.' : undefined}
+            label={tr('New password')}
+            hint={tr('At least 8 characters.')}
+            error={tooShort ? tr('Use at least 8 characters.') : undefined}
           >
             <Input
               id="pw-new"
@@ -149,7 +180,7 @@ function PasswordCard({ password, onResult }: { password: AdminPassword; onResul
               }}
             />
           </Field>
-          <Field id="pw-again" label="Type it again" error={mismatch ? 'The passwords do not match.' : undefined}>
+          <Field id="pw-again" label={tr('Type it again')} error={mismatch ? tr('The passwords do not match.') : undefined}>
             <Input
               id="pw-again"
               type="password"
@@ -166,7 +197,7 @@ function PasswordCard({ password, onResult }: { password: AdminPassword; onResul
         <CardFooter className="justify-end">
           <Button type="submit" disabled={pw.length < 8 || again !== pw || busy}>
             {busy && <LoaderCircleIcon className="animate-spin" />}
-            {none ? 'Set password' : 'Change password'}
+            {none ? tr('Set password') : tr('Change password')}
           </Button>
         </CardFooter>
       </form>
@@ -190,7 +221,10 @@ export function RouterAccessPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Router access" description="Manage the root password, HTTPS, SSH access and authorised keys." />
+      <PageHeader
+        title={tr('Router access')}
+        description={tr('Manage the root password, HTTPS, SSH access and authorised keys.')}
+      />
       <div className="flex flex-col gap-4">
         {h.state.phase === 'moved' ? (
           <Moved url={h.state.url} fingerprint={h.fingerprint} />
@@ -202,7 +236,7 @@ export function RouterAccessPage(): ReactElement {
         <Card className="gap-0 py-0">
           <div className="grid divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
             <Cell
-              title="Who can sign in"
+              title={tr('Who can sign in')}
               status={pa.badge}
               next={
                 <Jump
@@ -217,18 +251,21 @@ export function RouterAccessPage(): ReactElement {
               {pa.text}
             </Cell>
             {httpsFailed ? (
-              <Cell title="Encrypted connection (HTTPS)" status={<Badge variant="destructive">Couldn’t check</Badge>}>
-                The router didn’t say what its web server does: see the HTTPS tab.
+              <Cell
+                title={tr('Encrypted connection (HTTPS)')}
+                status={<Badge variant="destructive">{tr('Couldn’t check')}</Badge>}
+              >
+                {tr('The router didn’t say what its web server does: see the HTTPS tab.')}
               </Cell>
             ) : h.data === undefined ? (
               <div className="flex flex-col gap-2 p-5">
-                <h2 className="text-sm font-medium text-muted-foreground">Encrypted connection (HTTPS)</h2>
+                <h2 className="text-sm font-medium text-muted-foreground">{tr('Encrypted connection (HTTPS)')}</h2>
                 <Skeleton className="h-6 w-20 rounded-full" />
                 <Skeleton className="h-4 w-3/4" />
               </div>
             ) : (
               <Cell
-                title="Encrypted connection (HTTPS)"
+                title={tr('Encrypted connection (HTTPS)')}
                 status={ha.badge}
                 next={
                   ha.next ??
@@ -238,7 +275,7 @@ export function RouterAccessPage(): ReactElement {
                         setTab('https');
                       }}
                     >
-                      HTTPS and the certificate
+                      {tr('HTTPS and the certificate')}
                     </Jump>
                   ))
                 }
@@ -251,7 +288,7 @@ export function RouterAccessPage(): ReactElement {
 
         <Card className="gap-0 pt-4 pb-5">
           <div className="px-5">
-            <Tabs label="Router access" prefix="access" items={[...TABS]} value={tab} onChange={setTab} />
+            <Tabs label={tr('Router access')} prefix="access" items={[...TABS]} value={tab} onChange={setTab} />
           </div>
           <TabPanel prefix="access" id="password" value={tab} className="px-5 pt-4">
             <PasswordCard

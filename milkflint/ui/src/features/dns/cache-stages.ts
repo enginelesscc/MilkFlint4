@@ -6,6 +6,7 @@
 // starts that clock again. Encrypted DNS does that in dnsproxy, with its own
 // memory; the others in dnsmasq (use_stale_cache), in the same room as the
 // fresh ones.
+import { tr } from '@/lib/i18n';
 import { DEFAULT_CACHE_SIZE, type DnsForm } from './model';
 
 export interface CacheStage {
@@ -19,52 +20,66 @@ export interface CacheStage {
 }
 
 export const keepLabel = (hours: string): string =>
-  hours === '1' ? '1 hour' : hours === '24' ? '1 day' : hours === '48' ? '2 days' : `${hours} hours`;
+  hours === '1' ? '1 hour' : hours === '24' ? '1 day' : hours === '48' ? '2 days' : tr('{0} hours', hours);
 
 /** The size setting's hint: expired answers only share its room when dnsmasq is the one keeping them. */
 export function sizeHint(f: Pick<DnsForm, 'mode' | 'quick'>): string {
   const room = !f.quick
     ? ''
     : f.mode === 'encrypted'
-      ? ' Expired answers are kept separately, so they don’t use this room.'
-      : ' Fresh and expired answers share this room, so a bigger number helps.';
-  return `One site usually takes a few.${room} When there’s no room left, the oldest make way. Default ${DEFAULT_CACHE_SIZE}.`;
+      ? ' ' + tr('Expired answers are kept separately, so they don’t use this room.')
+      : ' ' + tr('Fresh and expired answers share this room, so a bigger number helps.');
+  return tr(
+    'One site usually takes a few.{0} When there’s no room left, the oldest make way. Default {1}.',
+    room,
+    DEFAULT_CACHE_SIZE,
+  );
 }
 
 /** The HTTPS records setting's hint: it's dnsmasq's, and dnsproxy's cache, when on, keeps every record type anyway. */
 export function httpsHint(f: Pick<DnsForm, 'mode' | 'quick'>): string {
-  const what = 'Phones and browsers ask for one alongside a site’s address, to connect faster.';
+  const what = tr('Phones and browsers ask for one alongside a site’s address, to connect faster.');
   return f.quick && f.mode === 'encrypted'
-    ? `${what} While expired answers are being reused, these are kept anyway, so this makes little difference.`
-    : `${what} Enable caching to answer repeated requests locally.`;
+    ? tr('{0} While expired answers are being reused, these are kept anyway, so this makes little difference.', what)
+    : tr('{0} Enable caching to answer repeated requests locally.', what);
 }
 
-const WAITS = 'The next visit waits while the router fetches a new answer, which is then fresh again.';
+const getWaits = () => tr('The next visit waits while the router fetches a new answer, which is then fresh again.');
 
 /** The stages an answer goes through with these settings, in order; none with the cache off. */
 export function cacheStages(f: Pick<DnsForm, 'cacheOn' | 'quick' | 'keepHours'>): CacheStage[] {
   if (!f.cacheOn) return [];
   const fresh: CacheStage = {
     id: 'fresh',
-    title: 'Fresh',
-    lasts: 'For as long as the site allows',
+    title: tr('Fresh'),
+    lasts: tr('For as long as the site allows'),
     instant: true,
-    text: 'Devices get the answer from the router straight away. Each site sets its own limit, often a few minutes, sometimes a day.',
+    text: tr(
+      'Devices get the answer from the router straight away. Each site sets its own limit, often a few minutes, sometimes a day.',
+    ),
   };
   if (!f.quick)
     return [
       fresh,
-      { id: 'expired', title: 'Expired', lasts: 'Not kept', instant: false, text: `The answer is dropped. ${WAITS}` },
+      {
+        id: 'expired',
+        title: tr('Expired'),
+        lasts: tr('Not kept'),
+        instant: false,
+        text: tr('The answer is dropped. {0}', getWaits()),
+      },
     ];
   return [
     fresh,
     {
       id: 'expired',
-      title: 'Expired',
-      lasts: `For up to ${keepLabel(f.keepHours)}`,
+      title: tr('Expired'),
+      lasts: tr('For up to {0}', keepLabel(f.keepHours)),
       instant: true,
-      text: 'Devices still get the old answer straight away, while the router fetches a new one in the background for next time.',
+      text: tr(
+        'Devices still get the old answer straight away, while the router fetches a new one in the background for next time.',
+      ),
     },
-    { id: 'forgotten', title: 'Forgotten', lasts: undefined, instant: false, text: WAITS },
+    { id: 'forgotten', title: tr('Forgotten'), lasts: undefined, instant: false, text: getWaits() },
   ];
 }

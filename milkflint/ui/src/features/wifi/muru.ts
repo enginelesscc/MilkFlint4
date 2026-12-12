@@ -3,6 +3,7 @@
 // without restarting Wi-Fi. Downlink defaults on; uplink defaults off because
 // scheduled uplink has been found to cause periodic Wi-Fi pauses and latency
 // spikes.
+import { tr } from '@/lib/i18n';
 import type { MuruStatus } from '@/lib/api/wireless';
 
 export type MuruFlag = 'ofdma_dl' | 'ofdma_ul' | 'mimo_dl' | 'mimo_ul';
@@ -83,9 +84,9 @@ export interface MuruBand {
 export function muruNow(now: MuruStatus | undefined, band: MuruBand): string {
   if (now?.running !== true || !now.supported) return '';
   const active: string[] = [];
-  if (now.mimo_dl === true && band.muMimo) active.push('download MU-MIMO');
-  if (now.ofdma_dl === true && band.wifi6) active.push('download OFDMA');
-  if (now.mimo_ul === true && band.wifi6) active.push('upload MU-MIMO');
-  if (now.ofdma_ul === true && band.wifi6) active.push('upload OFDMA');
-  return active.length === 0 ? 'In use now: all off.' : `In use now: ${active.join(', ')}.`;
+  if (now.mimo_dl === true && band.muMimo) active.push(tr('download MU-MIMO'));
+  if (now.ofdma_dl === true && band.wifi6) active.push(tr('download OFDMA'));
+  if (now.mimo_ul === true && band.wifi6) active.push(tr('upload MU-MIMO'));
+  if (now.ofdma_ul === true && band.wifi6) active.push(tr('upload OFDMA'));
+  return active.length === 0 ? tr('In use now: all off.') : tr('In use now: {0}.', active.join(', '));
 }

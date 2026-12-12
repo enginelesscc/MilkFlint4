@@ -1,6 +1,7 @@
 // Name & time: the router's clock, live, with whether it agrees with this
 // device, then the small form for its name, time zone and internet time.
 // The clock ticks in the browser from offsets read every 30 s.
+import { locale, tr, trNodes } from '@/lib/i18n';
 import { CheckCircle2Icon, Clock3Icon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useCallback, useEffect, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -139,16 +140,16 @@ function RouterClock({ saved }: { saved: TimeForm | undefined }): ReactElement {
     <Card className="gap-0 py-0">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 p-5">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-sm text-muted-foreground">Router time</h2>
+          <h2 className="text-sm text-muted-foreground">{tr('Router time')}</h2>
           <p className="text-3xl font-semibold tracking-tight tabular">
             {shown === undefined
               ? '—'
-              : shown.toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              : shown.toLocaleTimeString(locale, { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </p>
           <p className="text-sm text-muted-foreground">
             {shown === undefined
-              ? 'Reading the router’s clock…'
-              : shown.toLocaleDateString('en-GB', {
+              ? tr('Reading the router’s clock…')
+              : shown.toLocaleDateString(locale, {
                   timeZone,
                   weekday: 'long',
                   day: 'numeric',
@@ -161,16 +162,19 @@ function RouterClock({ saved }: { saved: TimeForm | undefined }): ReactElement {
           {drift !== undefined &&
             (off ? (
               <Note tone="warning" icon={<TriangleAlertIcon />}>
-                About {Math.round(Math.abs(drift) / 60_000)} min {drift > 0 ? 'ahead of' : 'behind'} this device
+                {trNodes(
+                  drift > 0 ? 'About {0} min ahead of this device' : 'About {0} min behind this device',
+                  Math.round(Math.abs(drift) / 60_000),
+                )}
               </Note>
             ) : (
               <Note tone="success" icon={<CheckCircle2Icon />}>
-                In sync with this device
+                {tr('In sync with this device')}
               </Note>
             ))}
           <Button variant={off ? 'default' : 'outline'} size="sm" onClick={() => void sync()} disabled={syncing === 'busy'}>
             {syncing === 'busy' ? <LoaderCircleIcon className="animate-spin" /> : <Clock3Icon />}
-            Set from this device
+            {tr('Set from this device')}
           </Button>
           {syncing !== undefined && syncing !== 'busy' && (
             <p role="alert" className="text-xs text-destructive">
@@ -182,13 +186,16 @@ function RouterClock({ saved }: { saved: TimeForm | undefined }): ReactElement {
       {saved !== undefined && (
         <dl className="grid gap-4 border-t px-5 py-4 sm:grid-cols-3">
           <Fact label="Name">{saved.hostname}</Fact>
-          <Fact label="Time zone">
-            {saved.zonename === '' ? 'No time zone selected (UTC)' : saved.zonename.replaceAll('_', ' ')}
+          <Fact label={tr('Time zone')}>
+            {saved.zonename === '' ? tr('No time zone selected (UTC)') : saved.zonename.replaceAll('_', ' ')}
           </Fact>
-          <Fact label="Internet time">
+          <Fact label={tr('Internet time')}>
             {saved.ntp
-              ? `On, ${String(serversOf(saved.servers).length)} server${serversOf(saved.servers).length === 1 ? '' : 's'}`
-              : 'Off'}
+              ? tr(
+                  serversOf(saved.servers).length === 1 ? 'On, {0} server' : 'On, {0} servers',
+                  String(serversOf(saved.servers).length),
+                )
+              : tr('Off')}
           </Fact>
         </dl>
       )}
@@ -214,9 +221,9 @@ export function TimePage(): ReactElement {
 
   const errors: Partial<Record<keyof TimeForm, string>> = {};
   if (form !== undefined && !HOSTNAME.test(form.hostname))
-    errors.hostname = 'Letters, digits and hyphens, not starting or ending with a hyphen.';
+    errors.hostname = tr('Letters, digits and hyphens, not starting or ending with a hyphen.');
   if (form?.ntp === true && (serversOf(form.servers).length === 0 || !serversOf(form.servers).every((s) => SERVER.test(s)))) {
-    errors.servers = 'One server name per line, e.g. 0.openwrt.pool.ntp.org.';
+    errors.servers = tr('One server name per line, e.g. 0.openwrt.pool.ntp.org.');
   }
   const dirty = edit !== undefined && JSON.stringify(edit) !== JSON.stringify(data?.form);
 
@@ -238,7 +245,10 @@ export function TimePage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Name & time" description="Set the hostname, time zone and clock used for logs and scheduled tasks." />
+      <PageHeader
+        title={tr('Name & time')}
+        description={tr('Set the hostname, time zone and clock used for logs and scheduled tasks.')}
+      />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         <RouterClock saved={data?.form} />
@@ -248,14 +258,15 @@ export function TimePage(): ReactElement {
           <FormSkeleton />
         ) : (
           <Card>
-            <CardHeading title="Settings" />
+            <CardHeading title={tr('Settings')} />
             <CardContent className="divide-y">
               <Field
                 id="hostname"
-                label="Router name"
-                {...explain('The router’s name is visible to other devices on the network. Use letters, numbers and hyphens.', [
-                  'system.@system[0].hostname',
-                ])}
+                label={tr('Router name')}
+                {...explain(
+                  tr('The router’s name is visible to other devices on the network. Use letters, numbers and hyphens.'),
+                  ['system.@system[0].hostname'],
+                )}
                 error={errors.hostname}
               >
                 <Input
@@ -270,15 +281,17 @@ export function TimePage(): ReactElement {
               </Field>
               <Field
                 id="zonename"
-                label="Time zone"
+                label={tr('Time zone')}
                 {...explain(
-                  'Search by city, region or time zone abbreviation. The router uses the selected zone to calculate local time and daylight saving changes.',
+                  tr(
+                    'Search by city, region or time zone abbreviation. The router uses the selected zone to calculate local time and daylight saving changes.',
+                  ),
                   ['system.@system[0].zonename', 'system.@system[0].timezone'],
                 )}
               >
                 <SearchSelect
                   id="zonename"
-                  placeholder="Choose a time zone"
+                  placeholder={tr('Choose a time zone')}
                   options={(data.zones.length > 0 || form.zonename === '' ? data.zones : [{ name: form.zonename, tz: '' }]).map(
                     (z) => ({
                       value: z.name,
@@ -293,13 +306,13 @@ export function TimePage(): ReactElement {
                   }}
                 />
                 {form.zonename === '' && (
-                  <p className="text-xs text-muted-foreground">The router uses UTC until you select a time zone.</p>
+                  <p className="text-xs text-muted-foreground">{tr('The router uses UTC until you select a time zone.')}</p>
                 )}
               </Field>
               <Field
                 id="ntp"
-                label="Internet time"
-                {...explain('Synchronise the clock with network time servers (NTP).', ['system.ntp.enabled'])}
+                label={tr('Internet time')}
+                {...explain(tr('Synchronise the clock with network time servers (NTP).'), ['system.ntp.enabled'])}
               >
                 <Switch
                   id="ntp"
@@ -312,8 +325,8 @@ export function TimePage(): ReactElement {
               {form.ntp && (
                 <Field
                   id="servers"
-                  label="Time servers"
-                  {...explain('One server name per line.', ['system.ntp.server'])}
+                  label={tr('Time servers')}
+                  {...explain(tr('One server name per line.'), ['system.ntp.server'])}
                   error={errors.servers}
                 >
                   <textarea
@@ -333,11 +346,12 @@ export function TimePage(): ReactElement {
           </Card>
         )}
         <p className="text-sm text-muted-foreground">
-          Manage scheduled restarts and Wi-Fi changes in{' '}
-          <a href={href('schedules')} className="font-medium link">
-            Scheduled tasks
-          </a>
-          .
+          {trNodes(
+            'Manage scheduled restarts and Wi-Fi changes in {0}.',
+            <a href={href('schedules')} className="font-medium link">
+              {tr('Scheduled tasks')}
+            </a>,
+          )}
         </p>
       </div>
       <SaveBar

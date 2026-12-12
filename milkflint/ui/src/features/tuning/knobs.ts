@@ -23,6 +23,7 @@
 //   or mac80211's own with its limits.
 // No imports from the app, so the tests (ui/tests) load it as it is.
 
+import { tr } from '@/lib/i18n';
 export interface Knobs {
   wifiAll: boolean;
   ringsRt: boolean;
@@ -134,18 +135,18 @@ export function knobSectionsChanged(a: Knobs, b: Knobs): Set<'steering' | 'cake'
 /** "40 µs", "No limit (up to 260 µs)" */
 export function rxDelayLabel(value: string | number): string {
   const us = value === '' ? RX_DELAY_DEFAULT : Number(value);
-  return us === 0 ? 'No limit (up to 260 µs)' : `${String(us)} µs`;
+  return us === 0 ? tr('No limit (up to 260 µs)') : `${String(us)} µs`;
 }
 
 /** "15 sends" */
 /** A choice of voice queue aggregation */
 export function voAggrLabel(value: string): string {
-  return value === '0' ? 'Off, as stock OpenWrt' : 'On (default)';
+  return value === '0' ? tr('Off, as stock OpenWrt') : tr('On (default)');
 }
 
 export function retriesLabel(value: string | number): string {
   const n = value === '' ? RETRIES_DEFAULT : Number(value);
-  return `${String(n)} send${n === 1 ? '' : 's'}`;
+  return tr(n === 1 ? '{0} send' : '{0} sends', String(n));
 }
 
 /** How long a download ignores the marks before it's dropped from, at CAKE's
@@ -153,13 +154,13 @@ export function retriesLabel(value: string | number): string {
  * 2 * rtt * sqrt(n) of marks, "about 0.6 s" for 8 */
 function ecnDropTime(n: number): string {
   const s = 0.2 * Math.sqrt(n);
-  return `about ${s < 10 ? s.toFixed(1) : String(Math.round(s))} s`;
+  return tr('about {0} s', s < 10 ? s.toFixed(1) : String(Math.round(s)));
 }
 
 /** "After 8 ignored marks, about 0.6 s", "Never: always marks" */
 export function ecnDropLabel(value: string | number): string {
   const n = value === '' ? ECN_DROP_DEFAULT : Number(value);
-  return n === 0 ? 'Never: always marks' : `After ${String(n)} ignored marks, ${ecnDropTime(n)}`;
+  return n === 0 ? tr('Never: always marks') : tr('After {0} ignored marks, {1}', String(n), ecnDropTime(n));
 }
 
 /** "2.5", with no more decimals than it needs */
@@ -173,16 +174,16 @@ function msText(ms: number): string {
  */
 export function l4sLabel(value: string | number, targetMs: number | null): string {
   const percent = value === '' ? L4S_DEFAULT : Number(value);
-  if (percent === 0) return 'Off: only CAKE’s classic marks';
-  if (targetMs === null) return `From ${String(percent)}% of Smart Queue’s target, every packet by twice that`;
+  if (percent === 0) return tr('Off: only CAKE’s classic marks');
+  if (targetMs === null) return tr('From {0}% of Smart Queue’s target, every packet by twice that', String(percent));
   const from = (targetMs * percent) / 100;
-  return `From ${msText(from)} ms, every packet by ${msText(2 * from)} ms`;
+  return tr('From {0} ms, every packet by {1} ms', msText(from), msText(2 * from));
 }
 
 /** What sch_cake does with L4S traffic now, from its l4s_ramp (null: not loaded, or without the parameter) */
 export function l4sNow(ramp: number | null, loaded: boolean, targetMs: number | null): string {
-  if (ramp === null) return loaded ? 'Not in this image' : 'Smart Queue hasn’t run since the router started';
-  return ramp === 0 ? 'Only CAKE’s classic marks (as CAKE upstream)' : l4sLabel(ramp, targetMs);
+  if (ramp === null) return loaded ? tr('Not in this image') : tr('Smart Queue hasn’t run since the router started');
+  return ramp === 0 ? tr('Only CAKE’s classic marks (as CAKE upstream)') : l4sLabel(ramp, targetMs);
 }
 
 /** mac80211's own total for a radio's AQL, µs */
@@ -211,15 +212,15 @@ export function aqlAutoTotal(high: number, ownLimits: boolean): number {
 /** What's wrong with a total under this high limit; undefined if nothing is */
 export function aqlTotalError(total: AqlTotal, custom: string, high: number): string | undefined {
   if (total === 'auto') return undefined;
-  if (total === 'own') return high > AQL_OWN_TOTAL ? 'At least the high limit.' : undefined;
-  if (!/^\d{1,6}$/.test(custom) || Number(custom) > 50_000) return 'Whole microseconds, up to 50,000.';
-  return Number(custom) < high ? 'At least the high limit: less would hold back a device on its own.' : undefined;
+  if (total === 'own') return high > AQL_OWN_TOTAL ? tr('At least the high limit.') : undefined;
+  if (!/^\d{1,6}$/.test(custom) || Number(custom) > 50_000) return tr('Whole microseconds, up to 50,000.');
+  return Number(custom) < high ? tr('At least the high limit: less would hold back a device on its own.') : undefined;
 }
 
 /** What sch_cake does now, from its ecn_fail_count (null: not loaded, or without the parameter) */
 export function ecnNow(count: number | null, loaded: boolean): string {
-  if (count === null) return loaded ? 'Not in this image' : 'Smart Queue hasn’t run since the router started';
+  if (count === null) return loaded ? tr('Not in this image') : tr('Smart Queue hasn’t run since the router started');
   return count === 0
-    ? 'Marks every ECN download (as CAKE upstream)'
-    : `Drops from ECN downloads after ${String(count)} ignored marks (${ecnDropTime(count)})`;
+    ? tr('Marks every ECN download (as CAKE upstream)')
+    : tr('Drops from ECN downloads after {0} ignored marks ({1})', String(count), ecnDropTime(count));
 }

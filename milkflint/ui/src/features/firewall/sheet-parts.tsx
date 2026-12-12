@@ -1,6 +1,7 @@
 // What the side sheets share (the Firewall and Port forwards pages', Smart
 // Queue's advanced one): the sheet's frame, labels that name the UCI option
 // a field sets, and the section as the file will hold it.
+import { tr } from '@/lib/i18n';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -39,10 +40,10 @@ function previewLines(config: string, type: string, original: Section | undefine
     else if (c.op === 'set' && c.section === name) for (const [k, v] of Object.entries(c.values)) merged.set(k, v);
     else if (c.op === 'unset' && c.section === name) for (const k of c.options) merged.delete(k);
   }
-  const lines = [`config ${type}${original === undefined ? '' : ` ${quote(original['.name'])}`}`];
+  const lines = [tr('config {0}{1}', type, original === undefined ? '' : ` ${quote(original['.name'])}`)];
   for (const [k, v] of merged) {
-    if (Array.isArray(v)) for (const x of v) lines.push(`\tlist ${k} ${quote(x)}`);
-    else lines.push(`\toption ${k} ${quote(v)}`);
+    if (Array.isArray(v)) for (const x of v) lines.push('\t' + tr('list {0} {1}', k, quote(x)));
+    else lines.push('\t' + tr('option {0} {1}', k, quote(v)));
   }
   return lines;
 }
@@ -84,7 +85,7 @@ export function UciPreview({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Copy"
+          aria-label={tr('Copy')}
           onClick={() => {
             copyText(lines.join('\n'));
             setCopied(true);

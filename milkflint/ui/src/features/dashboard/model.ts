@@ -2,6 +2,7 @@
 // router: the wired devices online, the responsiveness summary and its
 // chart's scale, the busiest devices, and the path from the internet to the
 // devices. Pure functions, so the tests can check them.
+import { tr } from '@/lib/i18n';
 import type { FeatureId } from '@/features/ids';
 import { niceCeil } from '@/components/charts/path';
 import { inSubnet, isReachable, type Neighbor } from '@/lib/api/network';
@@ -75,9 +76,9 @@ export function responsiveness(all: readonly ProbeSample[], now: number): Respon
   const recent = summarize(recentSamples).probes.internet;
   const last = hourSamples[hourSamples.length - 1];
   let state: Responsiveness['state'];
-  if (recentSamples.length === 0) state = { tone: 'info', label: 'Measuring' };
-  else if (recent.answered === 0) state = { tone: 'destructive', label: 'Not answering' };
-  else if (recent.loss > 0.02) state = { tone: 'warning', label: 'Losing pings' };
+  if (recentSamples.length === 0) state = { tone: 'info', label: tr('Measuring') };
+  else if (recent.answered === 0) state = { tone: 'destructive', label: tr('Not answering') };
+  else if (recent.loss > 0.02) state = { tone: 'warning', label: tr('Losing pings') };
   else if (
     recent.answered >= MIN_ROUNDS &&
     hour.answered >= 5 * MIN_ROUNDS &&
@@ -85,8 +86,8 @@ export function responsiveness(all: readonly ProbeSample[], now: number): Respon
     hour.typical !== undefined &&
     recent.typical > hour.typical * 1.5 + 5
   )
-    state = { tone: 'warning', label: 'Slower than usual' };
-  else state = { tone: 'success', label: 'Steady' };
+    state = { tone: 'warning', label: tr('Slower than usual') };
+  else state = { tone: 'success', label: tr('Steady') };
   return { now: last === undefined ? undefined : last.internet, hour, recent, state };
 }
 
@@ -110,8 +111,8 @@ export const ms = (v: number): string => `${formatNumber(v, v < 10 ? 1 : 0)} ms`
 /** Times for the foot of a chart that ends now: "2 min ago" and "Now". */
 export function agoLabels(from: number, to: number, spanText: string): { t: number; label: string }[] {
   return [
-    { t: from, label: `${spanText} ago` },
-    { t: to, label: 'Now' },
+    { t: from, label: tr('{0} ago', spanText) },
+    { t: to, label: tr('Now') },
   ];
 }
 
@@ -339,15 +340,15 @@ const delay = (us: number | undefined): string => (us === undefined ? '—' : `$
 
 /** The internet step's delays: past the gateway (the internet ping less the gateway's), and the gateway itself. */
 function internetDelays(probe: PathInput['probe']): { delays: PathStep['delays']; lines: string[] } {
-  if (probe === undefined) return { delays: [], lines: ['Delay not measured: Network Quality is off'] };
-  if (probe.internet === undefined) return { delays: [], lines: ['No ping answered in the last 5 minutes'] };
+  if (probe === undefined) return { delays: [], lines: [tr('Delay not measured: Network Quality is off')] };
+  if (probe.internet === undefined) return { delays: [], lines: [tr('No ping answered in the last 5 minutes')] };
   if (probe.gatewaySilent || probe.gateway === undefined) {
     // the whole way only: no first hop to take off
-    return { delays: [], lines: [`Ping ${ms(probe.internet)}; the gateway doesn’t answer pings`] };
+    return { delays: [], lines: [tr('Ping {0}; the gateway doesn’t answer pings', ms(probe.internet))] };
   }
   return {
-    delays: [{ label: 'Past the gateway, adds about', value: ms(Math.max(0, probe.internet - probe.gateway)) }],
-    lines: [`To the gateway ${ms(probe.gateway)}`],
+    delays: [{ label: tr('Past the gateway, adds about'), value: ms(Math.max(0, probe.internet - probe.gateway)) }],
+    lines: [tr('To the gateway {0}', ms(probe.gateway))],
   };
 }
 
@@ -363,13 +364,13 @@ export function pathSteps(p: PathInput): { shared: PathStep[]; last: PathStep[] 
   if (p.ap) {
     shared.push({
       key: 'uplink',
-      name: 'Main router',
+      name: tr('Main router'),
       route: 'mode',
       state: p.online ? 'ok' : 'down',
-      status: p.online ? 'Connected' : 'Not connected',
+      status: p.online ? tr('Connected') : tr('Not connected'),
       delays: [],
       figure: undefined,
-      lines: p.online ? [`Via ${p.gateway ?? 'the LAN'}`] : ['No address from it yet'],
+      lines: p.online ? [tr('Via {0}', p.gateway ?? tr('the LAN'))] : [tr('No address from it yet')],
     });
   } else {
     const measured = p.online ? internetDelays(p.probe) : { delays: [], lines: [] };
@@ -378,21 +379,21 @@ export function pathSteps(p: PathInput): { shared: PathStep[]; last: PathStep[] 
       name: 'Internet',
       route: 'internet',
       state: p.online ? (p.lineBusy ? 'busy' : 'ok') : 'down',
-      status: p.noWan ? 'Not set up' : p.online ? (p.lineBusy ? 'Busy' : 'Online') : 'Offline',
+      status: p.noWan ? tr('Not set up') : p.online ? (p.lineBusy ? tr('Busy') : 'Online') : 'Offline',
       delays: measured.delays,
-      figure: p.online && p.wanDown !== undefined ? { label: 'Download now', value: formatBitrate(p.wanDown) } : undefined,
+      figure: p.online && p.wanDown !== undefined ? { label: tr('Download now'), value: formatBitrate(p.wanDown) } : undefined,
       lines: p.online
-        ? [...measured.lines, ...(p.wanUp === undefined ? [] : [`Upload ${formatBitrate(p.wanUp)}`])]
-        : [p.noWan ? 'No internet connection set up' : 'The WAN link is down'],
+        ? [...measured.lines, ...(p.wanUp === undefined ? [] : [tr('Upload {0}', formatBitrate(p.wanUp))])]
+        : [p.noWan ? tr('No internet connection set up') : tr('The WAN link is down')],
     });
 
     const down = p.cake.find((c) => c.download);
     const up = p.cake.find((c) => !c.download);
     const busy = Math.max(shapingShare(down), shapingShare(up)) >= SHAPING_BUSY;
     const limit = (c: (typeof p.cake)[number] | undefined): string =>
-      c?.bandwidth === undefined ? 'no limit' : formatBitrate(c.bandwidth);
+      c?.bandwidth === undefined ? tr('no limit') : formatBitrate(c.bandwidth);
     const peaks = [down, up].flatMap((c) =>
-      c?.peakDelayUs === undefined ? [] : [`${delay(c.peakDelayUs)} ${c.download ? 'down' : 'up'}`],
+      c?.peakDelayUs === undefined ? [] : [`${delay(c.peakDelayUs)} ${c.download ? tr('down') : tr('up')}`],
     );
     shared.push(
       p.cake.length === 0
@@ -401,26 +402,26 @@ export function pathSteps(p: PathInput): { shared: PathStep[]; last: PathStep[] 
             name: 'Smart Queue',
             route: 'sqm',
             state: 'off',
-            status: 'Off',
+            status: tr('Off'),
             delays: [],
             figure: undefined,
-            lines: ['Keeps latency low when the line is busy'],
+            lines: [tr('Keeps latency low when the line is busy')],
           }
         : {
             key: 'sqm',
             name: 'Smart Queue',
             route: 'sqm',
             state: busy ? 'busy' : 'ok',
-            status: busy ? 'Busy' : 'On',
+            status: busy ? tr('Busy') : tr('On'),
             // CAKE's own average time in the queue, each way
             delays: [down, up].flatMap((c) =>
-              c === undefined ? [] : [{ label: `Queue ${c.download ? 'down' : 'up'}`, value: delay(c.avgDelayUs) }],
+              c === undefined ? [] : [{ label: tr('Queue {0}', c.download ? tr('down') : tr('up')), value: delay(c.avgDelayUs) }],
             ),
             figure: undefined,
             lines: [
-              `Limits ${limit(down)} down, ${limit(up)} up`,
-              ...(peaks.length > 0 ? [`Peaks ${peaks.join(', ')}`] : []),
-              ...(busy ? [`At ${formatPercent(Math.max(shapingShare(down), shapingShare(up)))} of its limit`] : []),
+              tr('Limits {0} down, {1} up', limit(down), limit(up)),
+              ...(peaks.length > 0 ? [tr('Peaks {0}', peaks.join(', '))] : []),
+              ...(busy ? [tr('At {0} of its limit', formatPercent(Math.max(shapingShare(down), shapingShare(up))))] : []),
             ],
           },
     );
@@ -433,42 +434,42 @@ export function pathSteps(p: PathInput): { shared: PathStep[]; last: PathStep[] 
     name: 'Router',
     route: 'system-overview',
     state: coreBusy ? 'busy' : 'ok',
-    status: coreBusy ? 'Busy' : 'OK',
+    status: coreBusy ? tr('Busy') : 'OK',
     delays: [],
     figure: p.cpu === undefined ? undefined : { label: 'CPU', value: formatPercent(p.cpu) },
     lines: [
-      ...(p.cores.length > 0 ? [`${formatNumber(p.cores.length)} core${p.cores.length === 1 ? '' : 's'}`] : []),
-      ...(p.cores.length > 1 ? [`Busiest core ${formatPercent(busiest)}`] : []),
+      ...(p.cores.length > 0 ? [tr(p.cores.length === 1 ? '{0} core' : '{0} cores', formatNumber(p.cores.length))] : []),
+      ...(p.cores.length > 1 ? [tr('Busiest core {0}', formatPercent(busiest))] : []),
     ],
   });
 
   const last: PathStep[] = p.radios.map((r) => ({
     key: `wifi-${r.name}`,
-    name: `Wi-Fi ${r.band ?? r.name}`,
+    name: tr('Wi-Fi {0}', r.band ?? r.name),
     route: 'wifi',
     state: r.off === true ? 'off' : r.up ? 'ok' : 'down',
-    status: r.off === true ? 'Off' : r.up ? 'On' : 'Down',
+    status: r.off === true ? tr('Off') : r.up ? tr('On') : tr('Down'),
     delays: [],
-    figure: r.up ? { label: 'Devices', value: formatNumber(r.clients) } : undefined,
+    figure: r.up ? { label: tr('Devices'), value: formatNumber(r.clients) } : undefined,
     lines:
       r.off === true
-        ? ['No network switched on']
+        ? [tr('No network switched on')]
         : r.up
           ? [
-              [r.channel === undefined ? undefined : `Channel ${String(r.channel)}`, r.htmode].filter(Boolean).join(' · '),
-              ...(r.rateDown === undefined ? [] : [`Download ${formatBitrate(r.rateDown)}`]),
+              [r.channel === undefined ? undefined : tr('Channel {0}', String(r.channel)), r.htmode].filter(Boolean).join(' · '),
+              ...(r.rateDown === undefined ? [] : [tr('Download {0}', formatBitrate(r.rateDown))]),
             ].filter((l) => l !== '')
-          : ['Enabled but not broadcasting'],
+          : [tr('Enabled but not broadcasting')],
   }));
   last.push({
     key: 'wired',
-    name: 'Wired',
+    name: tr('Wired'),
     route: 'clients',
     state: p.lanUp ? 'ok' : 'down',
-    status: p.lanUp ? 'On' : 'Down',
+    status: p.lanUp ? tr('On') : tr('Down'),
     delays: [],
-    figure: p.wired === undefined ? undefined : { label: 'Devices', value: formatNumber(p.wired) },
-    lines: [p.lanUp ? 'Devices on the LAN ports' : 'The LAN is down'],
+    figure: p.wired === undefined ? undefined : { label: tr('Devices'), value: formatNumber(p.wired) },
+    lines: [p.lanUp ? tr('Devices on the LAN ports') : tr('The LAN is down')],
   });
 
   return { shared, last };

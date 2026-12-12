@@ -2,6 +2,7 @@
 // edits them. UCI lives in /etc/config/dropbear (primary @dropbear[0]);
 // keys in /etc/dropbear/authorized_keys. Lockout guards keep password
 // logins available until at least one public key is present.
+import { tr } from '@/lib/i18n';
 import { bool, type Change, type Section, str } from '@/lib/api/uci';
 
 export const KEYS_PATH = '/etc/dropbear/authorized_keys';
@@ -60,10 +61,10 @@ export function formOf(section: Section | undefined): SshForm {
 
 /** Port 1–65535, and not already taken by something else on the router. */
 export function validatePort(port: string, taken: readonly number[], current?: number): string | undefined {
-  if (!/^\d+$/.test(port)) return 'A port from 1 to 65535.';
+  if (!/^\d+$/.test(port)) return tr('A port from 1 to 65535.');
   const n = Number(port);
-  if (n < 1 || n > 65535) return 'A port from 1 to 65535.';
-  if (taken.includes(n) && n !== current) return 'Something on the router already uses this TCP port.';
+  if (n < 1 || n > 65535) return tr('A port from 1 to 65535.');
+  if (taken.includes(n) && n !== current) return tr('Something on the router already uses this TCP port.');
   return undefined;
 }
 
@@ -203,7 +204,7 @@ export function validateSsh(form: SshForm, keyCount: number, taken: readonly num
   const portErr = validatePort(form.port, taken, savedPort);
   if (portErr !== undefined) e.port = portErr;
   if (!form.passwordAuth && !canDisablePasswordAuth(keyCount)) {
-    e.passwordAuth = 'Add an SSH key before turning off password logins, or you could lock yourself out.';
+    e.passwordAuth = tr('Add an SSH key before turning off password logins, or you could lock yourself out.');
   }
   return e;
 }
@@ -240,5 +241,5 @@ export function interfaceChoices(network: readonly Section[]): { value: string; 
     .filter((s) => s['.type'] === 'interface' && s['.name'] !== 'loopback')
     .map((s) => s['.name'])
     .sort((a, b) => a.localeCompare(b));
-  return [{ value: '', label: 'Any' }, ...names.map((n) => ({ value: n, label: n }))];
+  return [{ value: '', label: tr('Any') }, ...names.map((n) => ({ value: n, label: n }))];
 }

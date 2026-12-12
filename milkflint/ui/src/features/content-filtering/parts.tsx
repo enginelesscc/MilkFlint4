@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { ChevronDownIcon, ChevronRightIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react';
 import { type ReactElement, useId, useMemo, useState } from 'react';
 import { explain } from '@/components/explain';
@@ -53,7 +54,7 @@ export function PresetPicker({
           >
             <div className="flex w-full items-center justify-between gap-2">
               <span className="text-sm font-medium">{meta.label}</span>
-              {active && <Badge variant="default">Active</Badge>}
+              {active && <Badge variant="default">{tr('Active')}</Badge>}
             </div>
             <p className="text-xs text-muted-foreground">{meta.hint}</p>
           </button>
@@ -117,7 +118,7 @@ export function DomainListEditor({
           }}
         />
         <Button type="button" variant="outline" size="sm" className="h-9 shrink-0" onClick={add}>
-          <PlusIcon /> Add
+          <PlusIcon /> {tr('Add')}
         </Button>
       </div>
       {err !== undefined && <p className="text-xs text-destructive">{err}</p>}
@@ -131,7 +132,7 @@ export function DomainListEditor({
               <span className="font-mono">{d}</span>
               <button
                 type="button"
-                aria-label={`Remove ${d}`}
+                aria-label={tr('Remove {0}', d)}
                 className="rounded-full p-0.5 text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   onChange(domains.filter((x) => x !== d));
@@ -159,7 +160,7 @@ export function SafeSearchEnginesPicker({
   if (!enabled) return <></>;
   return (
     <div className="flex flex-wrap items-center gap-1.5 pl-1">
-      <span className="mr-1 text-xs text-muted-foreground">Engines:</span>
+      <span className="mr-1 text-xs text-muted-foreground">{tr('Engines:')}</span>
       {SAFESEARCH_ENGINES.map((e) => {
         const selected = engines.length === 0 || engines.includes(e.id);
         return (
@@ -236,7 +237,7 @@ export function CategoryAppPicker({
                 <div className="text-sm font-medium">{cat.label}</div>
                 <p className="text-xs text-muted-foreground">{cat.hint}</p>
               </div>
-              <Badge variant={checked ? 'warning' : 'outline'}>{checked ? 'Blocked' : 'Off'}</Badge>
+              <Badge variant={checked ? 'warning' : 'outline'}>{checked ? tr('Blocked') : tr('Off')}</Badge>
             </button>
           );
         })}
@@ -252,9 +253,10 @@ export function CategoryAppPicker({
         >
           <span className="flex items-center gap-1.5">
             {showApps ? <ChevronDownIcon className="size-4" /> : <ChevronRightIcon className="size-4" />}
-            Individual apps ({catalogServices.length} available)
+            {tr('Individual apps (')}
+            {catalogServices.length} {tr('available)')}
           </span>
-          {services.length > 0 && <Badge variant="info">{services.length} selected</Badge>}
+          {services.length > 0 && <Badge variant="info">{trNodes('{0} selected', services.length)}</Badge>}
         </button>
         {showApps && (
           <div className="grid gap-2.5 border-t px-3 py-3">
@@ -265,13 +267,13 @@ export function CategoryAppPicker({
                 onChange={(e) => {
                   setSearch(e.target.value);
                 }}
-                placeholder="Search apps (TikTok, Roblox, YouTube, Discord…)"
+                placeholder={tr('Search apps (TikTok, Roblox, YouTube, Discord…)')}
                 className="pl-8"
               />
             </div>
             <div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto pr-1">
               {filteredServices.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No matching apps found.</p>
+                <p className="text-xs text-muted-foreground">{tr('No matching apps found.')}</p>
               ) : (
                 filteredServices.map((svc) => {
                   const selected = services.includes(svc.id);
@@ -323,16 +325,19 @@ export function AllowScheduleEditor({
         onChange={(enabled) => {
           onChange({ ...schedule, enabled });
         }}
-        title="Timed app break (allow window)"
+        title={tr('Timed app break (allow window)')}
         {...explain(
-          `${formatAllowSchedule(schedule)}. Turn this on to allow blocked categories and apps during a chosen daily window, while keeping them blocked at all other times.`,
+          tr(
+            '{0}. Turn this on to allow blocked categories and apps during a chosen daily window, while keeping them blocked at all other times.',
+            formatAllowSchedule(schedule),
+          ),
           ['milkflint.contentfilter.schedule_enabled'],
         )}
       />
       {schedule.enabled && (
         <div className="grid gap-3 border-t pt-3">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Allow starts" id={`${id}-start`}>
+            <Field label={tr('Allow starts')} id={`${id}-start`}>
               <Input
                 id={`${id}-start`}
                 value={schedule.start}
@@ -342,7 +347,7 @@ export function AllowScheduleEditor({
                 }}
               />
             </Field>
-            <Field label="Allow ends" id={`${id}-stop`}>
+            <Field label={tr('Allow ends')} id={`${id}-stop`}>
               <Input
                 id={`${id}-stop`}
                 value={schedule.stop}
@@ -353,7 +358,7 @@ export function AllowScheduleEditor({
               />
             </Field>
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Allowed days">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr('Allowed days')}>
             {DAYS.map((day) => {
               const active = schedule.days.includes(day);
               return (

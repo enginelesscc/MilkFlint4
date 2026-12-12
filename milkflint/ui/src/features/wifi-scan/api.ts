@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { getIwinfo, getWirelessStatus, mloIfnames, ownApIfname } from '@/lib/api/wireless';
 import { call } from '@/lib/ubus';
@@ -81,10 +82,10 @@ export async function startScan(ifaces: readonly string[]): Promise<void> {
     z.object({ started: z.boolean().optional(), error: z.string().optional() }),
   );
   if (res.error !== undefined) {
-    if (res.error === 'busy') throw new Error('A scan is already running.');
+    if (res.error === 'busy') throw new Error(tr('A scan is already running.'));
     if (res.error === 'radar-busy')
-      throw new Error('A 5 GHz radar scan is running. Wait for it to finish (or stop it), then try again.');
-    throw new Error(`The router refused the scan (${res.error}).`);
+      throw new Error(tr('A 5 GHz radar scan is running. Wait for it to finish (or stop it), then try again.'));
+    throw new Error(tr('The router refused the scan ({0}).', res.error));
   }
 }
 

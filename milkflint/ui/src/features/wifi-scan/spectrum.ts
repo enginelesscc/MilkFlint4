@@ -1,6 +1,7 @@
 // What the Nearby Networks page works out from a scan: where each network
 // sits on the radar (angle: its frequency, by band; distance: its signal),
 // which ones share this router's channels, and how crowded each channel is.
+import { tr } from '@/lib/i18n';
 import type { ScannedNetwork } from './api';
 
 export type BandId = '2g' | '5g' | '6g';
@@ -17,7 +18,14 @@ interface BandPlan {
 
 const plans: Record<BandId, BandPlan> = {
   // channel 1's lower edge to 13's upper (14, Japan only, falls on the edge)
-  '2g': { label: '2.4 GHz', runs: [[2401, 2483]], marks: [1, 6, 11], weight: 1 },
+  '2g': {
+    get label(): string {
+      return tr('2.4 GHz');
+    },
+    runs: [[2401, 2483]],
+    marks: [1, 6, 11],
+    weight: 1,
+  },
   // 36–64, 100–144, 149–165
   '5g': {
     label: '5 GHz',
@@ -191,11 +199,11 @@ export function coverLabel(n: { band: BandId; center: number; width: number; cha
 
 /** How strong a signal is here, in a word. */
 export function signalWord(signal: number | null): string {
-  if (signal === null) return 'Unknown';
-  if (signal >= -55) return 'Strong';
-  if (signal >= -67) return 'Good';
-  if (signal >= -77) return 'Fair';
-  return 'Faint';
+  if (signal === null) return tr('Unknown');
+  if (signal >= -55) return tr('Strong');
+  if (signal >= -67) return tr('Good');
+  if (signal >= -77) return tr('Fair');
+  return tr('Faint');
 }
 
 export function standardLabel(standard: string): string {
@@ -229,7 +237,7 @@ export function securityOf(n: ScannedNetwork): Security {
   if (psk && rsn !== undefined) return { label: 'WPA2', weak: false, open: false };
   if (wpa !== undefined) return { label: 'WPA', weak: true, open: false };
   if (n.security.privacy) return { label: 'WEP', weak: true, open: false };
-  return { label: 'Open', weak: true, open: true };
+  return { label: tr('Open'), weak: true, open: true };
 }
 
 /** "36", or "36–48" for a wider channel (by its 20 MHz channels). */

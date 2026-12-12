@@ -3,6 +3,7 @@
 // each with a lookup and its fix; what's blocked most (addresses, devices,
 // ports, lists); each list's hits from banIP's report, and its contents a
 // page at a time; the log monitor's own blocks; banIP's own log.
+import { tr, trNodes } from '@/lib/i18n';
 import {
   ActivityIcon,
   ChevronLeftIcon,
@@ -89,8 +90,10 @@ function Recording({ c, s, onSaved }: { c: BanipConfig; s: BanipStatus | undefin
     <Card>
       <CardHeading
         icon={ActivityIcon}
-        title="What’s recorded"
-        description="Show individual blocked connections. When counters are enabled, banIP counts blocked connections even if this log is off."
+        title={tr('What’s recorded')}
+        description={tr(
+          'Show individual blocked connections. When counters are enabled, banIP counts blocked connections even if this log is off.',
+        )}
       />
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-start gap-3">
@@ -101,12 +104,12 @@ function Recording({ c, s, onSaved }: { c: BanipConfig; s: BanipStatus | undefin
             onCheckedChange={(v) => {
               set('ban_logoutbound', v);
             }}
-            aria-label="List blocked connections from your devices"
+            aria-label={tr('List blocked connections from your devices')}
           />
           <span className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium">Blocked connections from your devices</span>
+            <span className="text-sm font-medium">{tr('Blocked connections from your devices')}</span>
             <span className="text-xs text-muted-foreground">
-              Rare, and the ones to look at: a list may have blocked something a device needs.
+              {tr('Rare, and the ones to look at: a list may have blocked something a device needs.')}
             </span>
           </span>
         </div>
@@ -118,16 +121,16 @@ function Recording({ c, s, onSaved }: { c: BanipConfig; s: BanipStatus | undefin
             onCheckedChange={(v) => {
               set('ban_loginbound', v);
             }}
-            aria-label="List blocked attempts from the internet"
+            aria-label={tr('List blocked attempts from the internet')}
           />
           <span className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium">Blocked attempts from the internet</span>
+            <span className="text-sm font-medium">{tr('Blocked attempts from the internet')}</span>
             <span className="text-xs text-muted-foreground">
-              Many: scanners knock all day. They’re kept out of the saved system log, but fill its part in memory faster.
+              {tr('Many: scanners knock all day. They’re kept out of the saved system log, but fill its part in memory faster.')}
             </span>
           </span>
         </div>
-        {busy !== undefined && <p className="text-xs text-muted-foreground">banIP restarts to change this.</p>}
+        {busy !== undefined && <p className="text-xs text-muted-foreground">{tr('banIP restarts to change this.')}</p>}
         {failed !== undefined && <p className="text-sm text-destructive">{failed}</p>}
       </CardContent>
     </Card>
@@ -150,7 +153,7 @@ function Top({
     <div className="flex min-w-0 flex-col gap-2">
       <h3 className="text-sm font-medium">{title}</h3>
       {rows.length === 0 ? (
-        <p className="text-xs text-muted-foreground">None yet.</p>
+        <p className="text-xs text-muted-foreground">{tr('None yet.')}</p>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {rows.slice(0, 6).map((r) => (
@@ -199,13 +202,13 @@ function LookupDialog({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="font-mono">{query}</DialogTitle>
-          <DialogDescription>Where it is in banIP’s lists, and what can be done about it.</DialogDescription>
+          <DialogDescription>{tr('Where it is in banIP’s lists, and what can be done about it.')}</DialogDescription>
         </DialogHeader>
         {failed !== undefined ? (
           <p className="text-sm text-destructive">{failed}</p>
         ) : result === undefined ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <LoaderCircleIcon className="size-4 animate-spin" /> Looking in the lists…
+            <LoaderCircleIcon className="size-4 animate-spin" /> {tr('Looking in the lists…')}
           </p>
         ) : (
           <LookupResult result={result} conntrack={conntrack} onChanged={onChanged} redo={go} />
@@ -251,7 +254,7 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
     return (
       who ??
       (w.inside === null ? (
-        <span className="text-muted-foreground">the router</span>
+        <span className="text-muted-foreground">{tr('the router')}</span>
       ) : (
         <span className="font-mono">{w.inside}</span>
       ))
@@ -266,14 +269,14 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
           setLook(w.outside);
         }}
       >
-        Look up
+        {tr('Look up')}
       </Button>
       {d.dir !== 'pre' && (
         <Button
           size="sm"
           variant="ghost"
-          title="Always allow"
-          aria-label={`Always allow ${w.outside}`}
+          title={tr('Always allow')}
+          aria-label={tr('Always allow {0}', w.outside)}
           disabled={allowed[w.outside] !== undefined}
           onClick={() => {
             setAllowed((a) => ({ ...a, [w.outside]: 'busy' }));
@@ -293,7 +296,9 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
           ) : (
             <ShieldCheckIcon className={cn(allowed[w.outside] === 'done' && 'text-success')} />
           )}
-          <span className={cn(end && 'hidden xl:inline')}>{allowed[w.outside] === 'done' ? 'Allowed' : 'Always allow'}</span>
+          <span className={cn(end && 'hidden xl:inline')}>
+            {allowed[w.outside] === 'done' ? tr('Allowed') : tr('Always allow')}
+          </span>
         </Button>
       )}
     </div>
@@ -302,11 +307,11 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
     <Card>
       <CardHeading
         icon={ListIcon}
-        title="Blocked connections"
-        description="Newest first. Restarting the router clears this history."
-        status={data?.first !== null && data?.first !== undefined ? `Since ${timeText(data.first)}` : undefined}
+        title={tr('Blocked connections')}
+        description={tr('Newest first. Restarting the router clears this history.')}
+        status={data?.first !== null && data?.first !== undefined ? tr('Since {0}', timeText(data.first)) : undefined}
         action={
-          <Button size="icon" variant="ghost" aria-label="Refresh" onClick={refresh}>
+          <Button size="icon" variant="ghost" aria-label={tr('Refresh')} onClick={refresh}>
             <RefreshCwIcon className={cn(loading && 'animate-spin')} />
           </Button>
         }
@@ -314,13 +319,13 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
-            label="Which"
+            label={tr('Which')}
             value={dir}
             options={[
-              { value: 'all', label: 'All' },
-              { value: 'out', label: 'From your devices' },
-              { value: 'in', label: 'From the internet' },
-              { value: 'pre', label: 'Floods' },
+              { value: 'all', label: tr('All') },
+              { value: 'out', label: tr('From your devices') },
+              { value: 'in', label: tr('From the internet') },
+              { value: 'pre', label: tr('Floods') },
             ]}
             onChange={(v) => {
               setDir(v);
@@ -330,8 +335,8 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <SearchIcon className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
             <Input
-              aria-label="An address or a port"
-              placeholder="An address or a port"
+              aria-label={tr('An address or a port')}
+              placeholder={tr('An address or a port')}
               className="pl-8 font-mono placeholder:font-sans"
               value={q}
               onChange={(e) => {
@@ -343,23 +348,23 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
         </div>
         {data !== undefined && data.total > 0 && (
           <div className="grid gap-6 border-y py-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Top title="Addresses" rows={data.top.sources} mono />
-            <Top title="Your devices" rows={data.top.devices} label={(k) => device(k, '') ?? k} />
-            <Top title="What for" rows={data.top.ports} label={portLabel} />
-            <Top title="Lists" rows={data.top.sets} label={setName} />
+            <Top title={tr('Addresses')} rows={data.top.sources} mono />
+            <Top title={tr('Your devices')} rows={data.top.devices} label={(k) => device(k, '') ?? k} />
+            <Top title={tr('What for')} rows={data.top.ports} label={portLabel} />
+            <Top title={tr('Lists')} rows={data.top.sets} label={setName} />
           </div>
         )}
         <div className="hidden lg:block">
           <Table className="min-w-[44rem]">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-28">Time</TableHead>
-                <TableHead>What</TableHead>
-                <TableHead>Address</TableHead>
-                <TableHead>Device</TableHead>
-                <TableHead>List</TableHead>
+                <TableHead className="w-28">{tr('Time')}</TableHead>
+                <TableHead>{tr('What')}</TableHead>
+                <TableHead>{tr('Address')}</TableHead>
+                <TableHead>{tr('Device')}</TableHead>
+                <TableHead>{tr('List')}</TableHead>
                 <TableHead className="w-28 text-right xl:w-44">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{tr('Actions')}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -384,8 +389,8 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
                 <TableRow>
                   <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
                     {Object.keys(filter).length > 0
-                      ? 'Nothing matches.'
-                      : 'Nothing blocked and recorded yet. Turn on what’s recorded above to see each one here.'}
+                      ? tr('Nothing matches.')
+                      : tr('Nothing blocked and recorded yet. Turn on what’s recorded above to see each one here.')}
                   </TableCell>
                 </TableRow>
               )}
@@ -403,13 +408,13 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
                   <span className="shrink-0 text-xs text-muted-foreground tabular">{timeText(d.t)}</span>
                 </span>
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-xs">
-                  <dt className="text-muted-foreground">For</dt>
+                  <dt className="text-muted-foreground">{tr('For')}</dt>
                   <dd>{w.service}</dd>
-                  <dt className="text-muted-foreground">Address</dt>
+                  <dt className="text-muted-foreground">{tr('Address')}</dt>
                   <dd className="font-mono break-all">{w.outside}</dd>
-                  <dt className="text-muted-foreground">Device</dt>
+                  <dt className="text-muted-foreground">{tr('Device')}</dt>
                   <dd className="break-all">{deviceCell(d, w)}</dd>
-                  <dt className="text-muted-foreground">List</dt>
+                  <dt className="text-muted-foreground">{tr('List')}</dt>
                   <dd>{setName(d.set)}</dd>
                 </dl>
                 <div className="-ml-3">{rowActions(d, w, false)}</div>
@@ -419,22 +424,26 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
           {data?.rows.length === 0 && (
             <li className="py-6 text-center text-sm text-muted-foreground">
               {Object.keys(filter).length > 0
-                ? 'Nothing matches.'
-                : 'Nothing blocked and recorded yet. Turn on what’s recorded above to see each one here.'}
+                ? tr('Nothing matches.')
+                : tr('Nothing blocked and recorded yet. Turn on what’s recorded above to see each one here.')}
             </li>
           )}
         </ul>
         {pages > 1 && (
           <div className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
             <span className="tabular">
-              {formatNumber(page * PAGE + 1)}–{formatNumber(Math.min((page + 1) * PAGE, data?.total ?? 0))} of{' '}
-              {formatNumber(data?.total ?? 0)}
+              {trNodes(
+                '{0}–{1} of {2}',
+                formatNumber(page * PAGE + 1),
+                formatNumber(Math.min((page + 1) * PAGE, data?.total ?? 0)),
+                formatNumber(data?.total ?? 0),
+              )}
             </span>
             <Button
               size="icon"
               variant="outline"
               className="size-8"
-              aria-label="Newer"
+              aria-label={tr('Newer')}
               disabled={page === 0}
               onClick={() => {
                 setPage((p) => p - 1);
@@ -446,7 +455,7 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
               size="icon"
               variant="outline"
               className="size-8"
-              aria-label="Older"
+              aria-label={tr('Older')}
               disabled={page + 1 >= pages}
               onClick={() => {
                 setPage((p) => p + 1);
@@ -458,9 +467,9 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
         )}
         {(data?.events.length ?? 0) > 0 && (
           <div className="flex flex-col gap-2 border-t pt-4">
-            <h3 className="text-sm font-medium">Blocked by the log monitor</h3>
+            <h3 className="text-sm font-medium">{tr('Blocked by the log monitor')}</h3>
             <p className="text-xs text-muted-foreground">
-              Addresses that failed to sign in to MilkFlint, SSH, or other services and were added to the blocklist.
+              {tr('Addresses that failed to sign in to MilkFlint, SSH, or other services and were added to the blocklist.')}
             </p>
             <ul className="flex flex-col gap-1 text-xs">
               {data?.events.slice(0, 10).map((e, i) => (
@@ -477,9 +486,9 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
                   </button>
                   <span className="text-muted-foreground">
                     {e.kind === 'remote'
-                      ? 'reported by another device'
+                      ? tr('reported by another device')
                       : e.kind === 'range'
-                        ? 'its whole network, from its registry'
+                        ? tr('its whole network, from its registry')
                         : e.detail}
                   </span>
                 </li>
@@ -535,14 +544,14 @@ function SurveyDialog({ set, onClose, onLook }: { set: string; onClose: () => vo
         <DialogHeader>
           <DialogTitle className="font-mono">{set}</DialogTitle>
           <DialogDescription>
-            {data?.total !== undefined ? `${formatNumber(data.total)} entries in the loaded list` : 'Reading the list…'}
+            {data?.total !== undefined ? tr('{0} entries in the loaded list', formatNumber(data.total)) : tr('Reading the list…')}
             {infoOf(set.split('.')[0] ?? '') !== undefined ? `. ${infoOf(set.split('.')[0] ?? '')?.text ?? ''}` : ''}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-3">
           <Input
-            aria-label="Find in the list"
-            placeholder="Find an address"
+            aria-label={tr('Find in the list')}
+            placeholder={tr('Find an address')}
             className="min-w-0 flex-1 font-mono placeholder:font-sans"
             value={q}
             onChange={(e) => {
@@ -557,9 +566,9 @@ function SurveyDialog({ set, onClose, onLook }: { set: string; onClose: () => vo
                 setHits(v);
                 setPage(0);
               }}
-              aria-label="Only those that blocked something"
+              aria-label={tr('Only those that blocked something')}
             />
-            Only with hits
+            {tr('Only with hits')}
           </div>
         </div>
         {failed !== undefined && <p className="text-sm text-destructive">{failed}</p>}
@@ -576,25 +585,23 @@ function SurveyDialog({ set, onClose, onLook }: { set: string; onClose: () => vo
                 {e.value}
               </button>
               <span className="text-xs text-muted-foreground tabular">
-                {e.packets !== null && e.packets !== undefined && e.packets > 0 ? `${formatNumber(e.packets)} packets` : ''}
-                {e.expires !== null && e.expires !== undefined ? ` expires in ${e.expires}` : ''}
+                {e.packets !== null && e.packets !== undefined && e.packets > 0 ? tr('{0} packets', formatNumber(e.packets)) : ''}
+                {e.expires !== null && e.expires !== undefined ? ' ' + tr('expires in {0}', e.expires) : ''}
               </span>
             </li>
           ))}
           {data !== undefined && (data.elements ?? []).length === 0 && (
-            <li className="px-3 py-6 text-center text-sm text-muted-foreground">Nothing matches.</li>
+            <li className="px-3 py-6 text-center text-sm text-muted-foreground">{tr('Nothing matches.')}</li>
           )}
         </ul>
         {pages > 1 && (
           <div className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
-            <span className="tabular">
-              Page {page + 1} of {formatNumber(pages)}
-            </span>
+            <span className="tabular">{trNodes('Page {0} of {1}', page + 1, formatNumber(pages))}</span>
             <Button
               size="icon"
               variant="outline"
               className="size-8"
-              aria-label="Previous page"
+              aria-label={tr('Previous page')}
               disabled={page === 0}
               onClick={() => {
                 setPage((p) => p - 1);
@@ -606,7 +613,7 @@ function SurveyDialog({ set, onClose, onLook }: { set: string; onClose: () => vo
               size="icon"
               variant="outline"
               className="size-8"
-              aria-label="Next page"
+              aria-label={tr('Next page')}
               disabled={page + 1 >= pages}
               onClick={() => {
                 setPage((p) => p + 1);
@@ -622,12 +629,24 @@ function SurveyDialog({ set, onClose, onLook }: { set: string; onClose: () => vo
 }
 
 const FLOOD: Record<string, string> = {
-  synflood: 'SYN floods',
-  udpflood: 'UDP floods',
-  icmpflood: 'ICMP floods',
-  ctinvalid: 'Out-of-state packets',
-  tcpinvalid: 'Odd TCP flags',
-  bcp38: 'Spoofed sources (BCP38)',
+  get synflood(): string {
+    return tr('SYN floods');
+  },
+  get udpflood(): string {
+    return tr('UDP floods');
+  },
+  get icmpflood(): string {
+    return tr('ICMP floods');
+  },
+  get ctinvalid(): string {
+    return tr('Out-of-state packets');
+  },
+  get tcpinvalid(): string {
+    return tr('Odd TCP flags');
+  },
+  get bcp38(): string {
+    return tr('Spoofed sources (BCP38)');
+  },
 };
 
 function ReportCard({ c, onLook }: { c: BanipConfig; onLook: (v: string) => void }): ReactElement {
@@ -662,13 +681,13 @@ function ReportCard({ c, onLook }: { c: BanipConfig; onLook: (v: string) => void
     <Card>
       <CardHeading
         icon={FileTextIcon}
-        title="Each list"
+        title={tr('Each list')}
         status={
           report?.counting === false
-            ? 'Counting is off (Advanced, Logging): the hits read 0.'
+            ? tr('Counting is off (Advanced, Logging): the hits read 0.')
             : report?.generated !== null && report?.generated !== undefined
-              ? `Entries as of ${timeText(report.generated)}; hits since each list was last loaded.`
-              : 'Hits since each list was last loaded.'
+              ? tr('Entries as of {0}; hits since each list was last loaded.', timeText(report.generated))
+              : tr('Hits since each list was last loaded.')
         }
         action={
           <Button
@@ -679,7 +698,7 @@ function ReportCard({ c, onLook }: { c: BanipConfig; onLook: (v: string) => void
               load(true);
             }}
           >
-            {busy ? <LoaderCircleIcon className="animate-spin" /> : <RefreshCwIcon />} Recount
+            {trNodes('{0} Recount', busy ? <LoaderCircleIcon className="animate-spin" /> : <RefreshCwIcon />)}
           </Button>
         }
       />
@@ -689,13 +708,13 @@ function ReportCard({ c, onLook }: { c: BanipConfig; onLook: (v: string) => void
           <Table className="min-w-[36rem]">
             <TableHeader>
               <TableRow>
-                <TableHead>List</TableHead>
-                <TableHead className="text-right">Entries</TableHead>
-                <TableHead className="text-right">Coming in</TableHead>
-                <TableHead className="text-right">Going out</TableHead>
+                <TableHead>{tr('List')}</TableHead>
+                <TableHead className="text-right">{tr('Entries')}</TableHead>
+                <TableHead className="text-right">{tr('Coming in')}</TableHead>
+                <TableHead className="text-right">{tr('Going out')}</TableHead>
                 <TableHead>Ports</TableHead>
                 <TableHead className="w-24">
-                  <span className="sr-only">Contents</span>
+                  <span className="sr-only">{tr('Contents')}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -722,7 +741,7 @@ function ReportCard({ c, onLook }: { c: BanipConfig; onLook: (v: string) => void
                         setOpen(name);
                       }}
                     >
-                      Contents
+                      {tr('Contents')}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -730,7 +749,7 @@ function ReportCard({ c, onLook }: { c: BanipConfig; onLook: (v: string) => void
               {sets.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
-                    No report yet: it’s made after each update.
+                    {tr('No report yet: it’s made after each update.')}
                   </TableCell>
                 </TableRow>
               )}
@@ -743,10 +762,13 @@ function ReportCard({ c, onLook }: { c: BanipConfig; onLook: (v: string) => void
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="font-mono text-xs break-all">{name}</span>
                 <span className="text-xs text-muted-foreground tabular">
-                  {x.elements === null || x.elements === undefined ? '–' : formatNumber(x.elements)} entries
-                  {x.inbound ? ` · ${formatNumber(x.in_packets ?? 0)} coming in` : ''}
-                  {x.outbound ? ` · ${formatNumber(x.out_packets ?? 0)} going out` : ''}
-                  {x.ports !== null && x.ports !== undefined && x.ports !== '' ? ` · ports ${x.ports}` : ''}
+                  {trNodes(
+                    '{0} entries{1}{2}{3}',
+                    x.elements === null || x.elements === undefined ? '–' : formatNumber(x.elements),
+                    x.inbound ? ' ' + tr('· {0} coming in', formatNumber(x.in_packets ?? 0)) : '',
+                    x.outbound ? ' ' + tr('· {0} going out', formatNumber(x.out_packets ?? 0)) : '',
+                    x.ports !== null && x.ports !== undefined && x.ports !== '' ? ' ' + tr('· ports {0}', x.ports) : '',
+                  )}
                 </span>
               </span>
               <Button
@@ -757,31 +779,36 @@ function ReportCard({ c, onLook }: { c: BanipConfig; onLook: (v: string) => void
                   setOpen(name);
                 }}
               >
-                Contents
+                {tr('Contents')}
               </Button>
             </li>
           ))}
           {sets.length === 0 && (
-            <li className="py-6 text-center text-sm text-muted-foreground">No report yet: it’s made after each update.</li>
+            <li className="py-6 text-center text-sm text-muted-foreground">
+              {tr('No report yet: it’s made after each update.')}
+            </li>
           )}
         </ul>
         {sets.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            Most hits:{' '}
-            {sets
-              .filter(([, x]) => hitsOf(x) > 0)
-              .sort(([, a], [, b]) => hitsOf(b) - hitsOf(a))
-              .slice(0, 3)
-              .map(([n, x]) => `${n} (${formatNumber(hitsOf(x))})`)
-              .join(', ')
-              .replace(/^$/, 'none yet')}
-            .
+            {trNodes(
+              'Most hits: {0}.',
+              sets
+                .filter(([, x]) => hitsOf(x) > 0)
+                .sort(([, a], [, b]) => hitsOf(b) - hitsOf(a))
+                .slice(0, 3)
+                .map(([n, x]) => `${n} (${formatNumber(hitsOf(x))})`)
+                .join(', ')
+                .replace(/^$/, tr('none yet')),
+            )}
           </p>
         )}
         {report?.flood !== null && report?.flood !== undefined && (
           <div className="flex flex-col gap-2 border-t pt-4">
-            <h3 className="text-sm font-medium">Before the lists</h3>
-            <p className="text-xs text-muted-foreground">What banIP drops from the internet before looking anything up.</p>
+            <h3 className="text-sm font-medium">{tr('Before the lists')}</h3>
+            <p className="text-xs text-muted-foreground">
+              {tr('What banIP drops from the internet before looking anything up.')}
+            </p>
             <div className="flex flex-wrap gap-2">
               {Object.entries(FLOOD).map(([k, label]) => (
                 <Badge key={k} variant={(report.flood?.[k] ?? 0) > 0 ? 'warning' : 'secondary'} className="font-normal">
@@ -791,8 +818,11 @@ function ReportCard({ c, onLook }: { c: BanipConfig; onLook: (v: string) => void
             </div>
             {report.autoadd !== null && report.autoadd !== undefined && (
               <p className="text-xs text-muted-foreground">
-                Added today by banIP itself: {formatNumber(report.autoadd.allow)} to the allowlist,{' '}
-                {formatNumber(report.autoadd.block)} to the blocklist.
+                {trNodes(
+                  'Added today by banIP itself: {0} to the allowlist, {1} to the blocklist.',
+                  formatNumber(report.autoadd.allow),
+                  formatNumber(report.autoadd.block),
+                )}
               </p>
             )}
           </div>
@@ -826,8 +856,8 @@ function ProcessingLog(): ReactElement {
     <Card>
       <CardHeading
         icon={FileTextIcon}
-        title="banIP’s log"
-        description="Recent list updates appear first. The full history is available in Logs."
+        title={tr('banIP’s log')}
+        description={tr('Recent list updates appear first. The full history is available in Logs.')}
         action={
           <Button
             size="sm"
@@ -837,7 +867,7 @@ function ProcessingLog(): ReactElement {
               if (!open) refresh();
             }}
           >
-            {open ? 'Hide' : 'Show'}
+            {open ? tr('Hide') : tr('Show')}
           </Button>
         }
       />
@@ -858,7 +888,7 @@ function ProcessingLog(): ReactElement {
                 {p === null ? raw : `${p.time.slice(4, 19)}  ${p.message}`}
               </li>
             ))}
-            {lines.length === 0 && <li className="font-sans text-muted-foreground">Nothing in the log yet.</li>}
+            {lines.length === 0 && <li className="font-sans text-muted-foreground">{tr('Nothing in the log yet.')}</li>}
           </ol>
         </CardContent>
       )}

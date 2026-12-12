@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { FlaskConicalIcon, LoaderCircleIcon, PowerIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -34,7 +35,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 function OpenCard({ onOpen }: { onOpen: (name: string) => Promise<void> }): ReactElement {
-  const [name, setName] = useState('Test bench');
+  const [name, setName] = useState(tr('Test bench'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const submit = async (e: SyntheticEvent<HTMLFormElement>): Promise<void> => {
@@ -42,7 +43,7 @@ function OpenCard({ onOpen }: { onOpen: (name: string) => Promise<void> }): Reac
     setBusy(true);
     setError(undefined);
     try {
-      await onOpen(name.trim() === '' ? 'Test bench' : name.trim());
+      await onOpen(name.trim() === '' ? tr('Test bench') : name.trim());
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -50,19 +51,21 @@ function OpenCard({ onOpen }: { onOpen: (name: string) => Promise<void> }): Reac
   };
   return (
     <Card>
-      <CardHeading title="No bench is open" description="Start a session to test several devices together." />
+      <CardHeading title={tr('No bench is open')} description={tr('Start a session to test several devices together.')} />
       <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
         <ol className="flex flex-col gap-4">
-          <Step n={1} title="Open a bench here">
-            This device joins it and coordinates: it picks the plan and starts runs.
+          <Step n={1} title={tr('Open a bench here')}>
+            {tr('This device joins it and coordinates: it picks the plan and starts runs.')}
           </Step>
-          <Step n={2} title="Add your other devices">
-            Each scans the bench&apos;s QR code, or types its code on the router&apos;s sign-in page. They don&apos;t need the
-            admin password, and can do nothing on the router but take part.
+          <Step n={2} title={tr('Add your other devices')}>
+            {tr(
+              "Each scans the bench's QR code, or types its code on the router's sign-in page. They don't need the admin password, and can do nothing on the router but take part.",
+            )}
           </Step>
-          <Step n={3} title="Run a plan">
-            Every device runs its part at the same moment, by the router&apos;s clock, and any of them can stop it. Nothing runs
-            until you press Start, and every run stops by itself.
+          <Step n={3} title={tr('Run a plan')}>
+            {tr(
+              "Every device runs its part at the same moment, by the router's clock, and any of them can stop it. Nothing runs until you press Start, and every run stops by itself.",
+            )}
           </Step>
         </ol>
         <form
@@ -70,7 +73,7 @@ function OpenCard({ onOpen }: { onOpen: (name: string) => Promise<void> }): Reac
           className="flex flex-col gap-3 self-start border-t pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8"
         >
           <div className="flex flex-col gap-2">
-            <Label htmlFor="bench-name">The bench’s name</Label>
+            <Label htmlFor="bench-name">{tr('The bench’s name')}</Label>
             <Input
               id="bench-name"
               value={name}
@@ -82,7 +85,7 @@ function OpenCard({ onOpen }: { onOpen: (name: string) => Promise<void> }): Reac
           </div>
           {error !== undefined && <p className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={busy}>
-            {busy ? <LoaderCircleIcon className="animate-spin" /> : <FlaskConicalIcon />} Open the bench
+            {trNodes('{0} Open the bench', busy ? <LoaderCircleIcon className="animate-spin" /> : <FlaskConicalIcon />)}
           </Button>
         </form>
       </CardContent>
@@ -102,15 +105,16 @@ function CloseButton({ onClose }: { onClose: () => Promise<void> }): ReactElemen
           setOpen(true);
         }}
       >
-        <PowerIcon /> Close the bench
+        <PowerIcon /> {tr('Close the bench')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Close the bench?</DialogTitle>
+            <DialogTitle>{tr('Close the bench?')}</DialogTitle>
             <DialogDescription>
-              Every device leaves it, and its code and QR code stop working. A run that&apos;s on stops. Finished runs stay on the
-              router.
+              {tr(
+                "Every device leaves it, and its code and QR code stop working. A run that's on stops. Finished runs stay on the router.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -121,7 +125,7 @@ function CloseButton({ onClose }: { onClose: () => Promise<void> }): ReactElemen
                 setOpen(false);
               }}
             >
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               type="button"
@@ -135,7 +139,7 @@ function CloseButton({ onClose }: { onClose: () => Promise<void> }): ReactElemen
                 });
               }}
             >
-              Close the bench
+              {tr('Close the bench')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -178,8 +182,8 @@ export function TestBenchPage(): ReactElement {
 
   const header = (
     <PageHeader
-      title="Test bench"
-      description="Test speed, latency and DNS from several devices while monitoring the router."
+      title={tr('Test bench')}
+      description={tr('Test speed, latency and DNS from several devices while monitoring the router.')}
       actions={
         bench !== undefined && bench !== null ? (
           <CloseButton
@@ -220,9 +224,9 @@ export function TestBenchPage(): ReactElement {
           {joinError !== undefined && (
             <Alert variant="destructive">
               <TriangleAlertIcon />
-              <AlertTitle>This device couldn&apos;t join the bench</AlertTitle>
+              <AlertTitle>{tr("This device couldn't join the bench")}</AlertTitle>
               <AlertDescription>
-                {joinError}. Reload the page to try again, or close the bench and open a new one.
+                {trNodes('{0}. Reload the page to try again, or close the bench and open a new one.', joinError)}
               </AlertDescription>
             </Alert>
           )}

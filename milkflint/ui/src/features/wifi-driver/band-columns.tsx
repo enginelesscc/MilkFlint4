@@ -1,5 +1,6 @@
 // A setting's bands side by side (stacked in a narrow card), each under its
 // own heading, so the two bands' choices read across.
+import { tr, trNodes } from '@/lib/i18n';
 import type { ReactElement, ReactNode } from 'react';
 import { href } from '@/lib/router';
 import { cn } from '@/lib/utils';
@@ -46,11 +47,12 @@ export function NotHere({ children }: { children: ReactNode }): ReactElement {
 export function NeedsWifi6(): ReactElement {
   return (
     <NotHere>
-      Needs Wi-Fi 6: this band runs an older Wi-Fi mode.{' '}
-      <a href={href('wifi')} className="font-medium link">
-        Change it on Networks &amp; radios
-      </a>
-      .
+      {trNodes(
+        'Needs Wi-Fi 6: this band runs an older Wi-Fi mode. {0}.',
+        <a href={href('wifi')} className="font-medium link">
+          {tr('Change it on Networks & radios')}
+        </a>,
+      )}
     </NotHere>
   );
 }
@@ -59,11 +61,12 @@ export function NeedsWifi6(): ReactElement {
 export function NoNetwork(): ReactElement {
   return (
     <NotHere>
-      No separate network is configured on this band.{' '}
-      <a href={href('wifi')} className="font-medium link">
-        Set it up in Networks &amp; radios
-      </a>
-      .
+      {trNodes(
+        'No separate network is configured on this band. {0}.',
+        <a href={href('wifi')} className="font-medium link">
+          {tr('Set it up in Networks & radios')}
+        </a>,
+      )}
     </NotHere>
   );
 }

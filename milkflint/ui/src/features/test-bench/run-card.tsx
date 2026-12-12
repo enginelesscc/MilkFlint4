@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { CircleCheckIcon, CircleStopIcon, InfoIcon, LoaderCircleIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -59,11 +60,11 @@ function RouterStrip({
   return (
     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t pt-4 md:grid-cols-3 2xl:grid-cols-5">
       <Figure
-        label="Router CPU, per core"
+        label={tr('Router CPU, per core')}
         hint={
           live.self === undefined || live.self === null
             ? undefined
-            : `recorder ${formatPercent(live.self.reduce((a, b) => a + b, 0))} of a core`
+            : tr('recorder {0} of a core', formatPercent(live.self.reduce((a, b) => a + b, 0)))
         }
       >
         <span
@@ -78,7 +79,7 @@ function RouterStrip({
           ))}
         </span>
       </Figure>
-      <Figure label="Internet line">
+      <Figure label={tr('Internet line')}>
         {live.wan === undefined || live.wan === null ? (
           '—'
         ) : (
@@ -87,7 +88,7 @@ function RouterStrip({
           </>
         )}
       </Figure>
-      <Figure label="Smart Queue delay" hint="the average, weighted by what each queue sent">
+      <Figure label={tr('Smart Queue delay')} hint={tr('the average, weighted by what each queue sent')}>
         {live.down === undefined || live.down === null ? (
           '—'
         ) : (
@@ -101,12 +102,12 @@ function RouterStrip({
           </>
         )}
       </Figure>
-      <Figure label="Offloaded connections">
-        {live.off === undefined || live.off === null ? '—' : `${String(live.off[0])} of ${String(live.off[1])}`}
+      <Figure label={tr('Offloaded connections')}>
+        {live.off === undefined || live.off === null ? '—' : tr('{0} of {1}', String(live.off[0]), String(live.off[1]))}
       </Figure>
-      <Figure label="Router's ping to the internet">
+      <Figure label={tr("Router's ping to the internet")}>
         {msText(ping('wan'))}
-        {ping('far') !== undefined && <span className="text-muted-foreground"> · far {msText(ping('far'))}</span>}
+        {ping('far') !== undefined && <span className="text-muted-foreground"> {trNodes('· far {0}', msText(ping('far')))}</span>}
       </Figure>
     </dl>
   );
@@ -116,15 +117,15 @@ function memberLiveText(m: Member): string | undefined {
   const l = m.live;
   if (l === undefined || l === null) return undefined;
   const parts = [
-    l.r === undefined ? undefined : `router ${msText(l.r)}`,
-    l.w === undefined ? undefined : `internet ${msText(l.w)}`,
-    l.d === undefined ? undefined : `download ${formatNumber(l.d, l.d < 10 ? 1 : 0)} Mbit/s`,
-    l.u === undefined ? undefined : `upload ${formatNumber(l.u, l.u < 10 ? 1 : 0)} Mbit/s`,
-    l.k === undefined || l.k === 0 ? undefined : `peers ${String(l.o ?? 0)} of ${String(l.k)}`,
-    l.p === undefined ? undefined : `peer ${msText(l.p)}`,
-    l.x === undefined ? undefined : `from peer ${formatNumber(l.x, l.x < 10 ? 1 : 0)} Mbit/s`,
-    l.g === undefined ? undefined : `pages ${msText(l.g)}`,
-    l.l === undefined ? undefined : `lookups ${msText(l.l)}`,
+    l.r === undefined ? undefined : tr('router {0}', msText(l.r)),
+    l.w === undefined ? undefined : tr('internet {0}', msText(l.w)),
+    l.d === undefined ? undefined : tr('download {0} Mbit/s', formatNumber(l.d, l.d < 10 ? 1 : 0)),
+    l.u === undefined ? undefined : tr('upload {0} Mbit/s', formatNumber(l.u, l.u < 10 ? 1 : 0)),
+    l.k === undefined || l.k === 0 ? undefined : tr('peers {0} of {1}', String(l.o ?? 0), String(l.k)),
+    l.p === undefined ? undefined : tr('peer {0}', msText(l.p)),
+    l.x === undefined ? undefined : tr('from peer {0} Mbit/s', formatNumber(l.x, l.x < 10 ? 1 : 0)),
+    l.g === undefined ? undefined : tr('pages {0}', msText(l.g)),
+    l.l === undefined ? undefined : tr('lookups {0}', msText(l.l)),
   ].filter((x) => x !== undefined);
   return parts.length === 0 ? undefined : parts.join(' · ');
 }
@@ -166,8 +167,12 @@ export function RunCard({ member, state }: { member: BenchMember; state: MemberS
   return (
     <Card>
       <CardHeading
-        title={schedule.name ?? 'Run'}
-        status={schedule.dry ? 'Rehearsal: no traffic, only the timing' : `Started by ${run.started_by ?? 'the coordinator'}`}
+        title={schedule.name ?? tr('Run')}
+        status={
+          schedule.dry
+            ? tr('Rehearsal: no traffic, only the timing')
+            : tr('Started by {0}', run.started_by ?? tr('the coordinator'))
+        }
         action={<Badge variant={badge.tone}>{badge.text}</Badge>}
       />
       <CardContent className="flex flex-col gap-4">
@@ -205,18 +210,18 @@ export function RunCard({ member, state }: { member: BenchMember; state: MemberS
                 </>
               ) : t !== undefined && t >= schedule.length ? (
                 <div className="flex flex-col">
-                  <span className="text-lg font-semibold tracking-tight">Finishing</span>
+                  <span className="text-lg font-semibold tracking-tight">{tr('Finishing')}</span>
                   <span className="text-xs text-muted-foreground">
-                    The router ends the run and every device sends what it measured
+                    {tr('The router ends the run and every device sends what it measured')}
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-col">
                   <span className="text-lg font-semibold tracking-tight">
-                    Starting in {t === undefined ? '…' : `${String(Math.max(0, Math.ceil(-t / 1000)))} s`}
+                    {trNodes('Starting in {0}', t === undefined ? '…' : `${String(Math.max(0, Math.ceil(-t / 1000)))} s`)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Every device starts at the same moment, by the router&apos;s clock
+                    {tr("Every device starts at the same moment, by the router's clock")}
                   </span>
                 </div>
               )}
@@ -226,12 +231,12 @@ export function RunCard({ member, state }: { member: BenchMember; state: MemberS
                 <div className="flex flex-col items-end">
                   <span className="text-2xl font-semibold tracking-tight tabular">{clockText(phase.start + phase.dur - t)}</span>
                   <span className="text-xs text-muted-foreground">
-                    left in this phase · {clockText(schedule.length - t)} in all
+                    {trNodes('left in this phase · {0} in all', clockText(schedule.length - t))}
                   </span>
                 </div>
               )}
               <Button type="button" variant="destructive" size="lg" disabled={stopping} onClick={() => void stop()}>
-                {stopping ? <LoaderCircleIcon className="animate-spin" /> : <CircleStopIcon />} Stop
+                {trNodes('{0} Stop', stopping ? <LoaderCircleIcon className="animate-spin" /> : <CircleStopIcon />)}
               </Button>
             </div>
           </div>
@@ -245,21 +250,21 @@ export function RunCard({ member, state }: { member: BenchMember; state: MemberS
           >
             {run.ended === undefined || run.ended === null
               ? run.state === 'stopping'
-                ? `Stopping (${run.stop?.by === undefined ? 'asked' : `asked by ${run.stop.by}`})…`
-                : 'Ending…'
+                ? tr('Stopping ({0})…', run.stop?.by === undefined ? tr('asked') : tr('asked by {0}', run.stop.by))
+                : tr('Ending…')
               : run.ended.reason === 'completed'
-                ? 'The run finished on schedule.'
-                : `The run ended early: ${run.ended.reason}.`}
+                ? tr('The run finished on schedule.')
+                : tr('The run ended early: {0}.', run.ended.reason)}
           </Note>
         )}
         {!live && data === undefined && dataError === undefined && over && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <LoaderCircleIcon className="size-4 animate-spin" /> Reading the results…
+            <LoaderCircleIcon className="size-4 animate-spin" /> {tr('Reading the results…')}
           </p>
         )}
         {!live && data !== undefined && <RunReport data={data} />}
         {!live && dataError !== undefined && (
-          <p className="text-sm text-destructive">Couldn&apos;t read the results: {dataError}</p>
+          <p className="text-sm text-destructive">{trNodes("Couldn't read the results: {0}", dataError)}</p>
         )}
         {live && (
           <ul className="-mx-5 divide-y border-t">
@@ -272,11 +277,11 @@ export function RunCard({ member, state }: { member: BenchMember; state: MemberS
                     <span className="truncate font-medium">{m.name}</span>
                     <span className={cn('truncate text-xs', m.seen_ms > 3000 ? 'text-warning' : 'text-muted-foreground')}>
                       {m.seen_ms > 3000 ? (
-                        `not heard from for ${formatNumber(m.seen_ms / 1000)} s`
+                        tr('not heard from for {0} s', formatNumber(m.seen_ms / 1000))
                       ) : m.visible === false ? (
-                        'page hidden'
+                        tr('page hidden')
                       ) : (
-                        <Arrowed text={p?.label ?? m.note ?? 'Ready'} />
+                        <Arrowed text={p?.label ?? m.note ?? tr('Ready')} />
                       )}
                     </span>
                   </span>

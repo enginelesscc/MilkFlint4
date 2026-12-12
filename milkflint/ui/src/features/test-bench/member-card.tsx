@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import {
   CheckIcon,
   CrownIcon,
@@ -27,18 +28,18 @@ import { agentText, parseAgent } from './ua';
 function wifiText(l: Link): string {
   const parts = [
     l.band === undefined || l.band === null ? undefined : `${l.band} GHz`,
-    l.channel === undefined || l.channel === null ? undefined : `ch ${String(l.channel)}`,
+    l.channel === undefined || l.channel === null ? undefined : tr('ch {0}', String(l.channel)),
     l.width === undefined || l.width === null ? undefined : `${String(l.width)} MHz`,
   ];
   const text = parts.filter((p) => p !== undefined).join(' · ');
-  return text === '' ? 'Wi-Fi' : text;
+  return text === '' ? tr('Wi-Fi') : text;
 }
 
 const mbit = (v: number | null | undefined): string => (v === undefined || v === null ? '—' : formatNumber(v, v < 100 ? 1 : 0));
 
 export function LinkLine({ link }: { link: Link | null | undefined }): ReactElement {
   if (link === undefined || link === null) {
-    return <span className="text-muted-foreground">Link not known</span>;
+    return <span className="text-muted-foreground">{tr('Link not known')}</span>;
   }
   if (link.kind === 'wired') {
     const speed =
@@ -51,8 +52,7 @@ export function LinkLine({ link }: { link: Link | null | undefined }): ReactElem
       <span className="inline-flex min-w-0 items-center gap-1.5">
         <EthernetPortIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="truncate">
-          Wired · {link.port ?? link.dev ?? 'port not known'}
-          {speed !== undefined && ` · ${speed}`}
+          {trNodes('Wired · {0}{1}', link.port ?? link.dev ?? tr('port not known'), speed !== undefined && ` · ${speed}`)}
         </span>
       </span>
     );
@@ -63,7 +63,7 @@ export function LinkLine({ link }: { link: Link | null | undefined }): ReactElem
         <WifiIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="truncate">{wifiText(link)}</span>
         {link.generation !== undefined && link.generation !== null && (
-          <span className="shrink-0 text-muted-foreground">· Wi-Fi {link.generation}</span>
+          <span className="shrink-0 text-muted-foreground">{trNodes('· Wi-Fi {0}', link.generation)}</span>
         )}
       </span>
       {link.signal !== undefined && link.signal !== null && (
@@ -88,9 +88,9 @@ function DeviceIcon({ ua }: { ua: string | null | undefined }): ReactElement {
 /** Whether the device is there and its page in front, in a word. */
 function Presence({ m }: { m: Member }): ReactElement {
   const p = presence(m);
-  if (p === 'away') return <Badge variant="warning">Away · {formatNumber(m.seen_ms / 1000)} s</Badge>;
-  if (p === 'hidden') return <Badge variant="warning">Page hidden</Badge>;
-  return <Badge variant="success">Ready</Badge>;
+  if (p === 'away') return <Badge variant="warning">{trNodes('Away · {0} s', formatNumber(m.seen_ms / 1000))}</Badge>;
+  if (p === 'hidden') return <Badge variant="warning">{tr('Page hidden')}</Badge>;
+  return <Badge variant="success">{tr('Ready')}</Badge>;
 }
 
 function NameEditor({
@@ -133,11 +133,11 @@ function NameEditor({
           variant="ghost"
           className="size-8"
           disabled={busy || value.trim() === ''}
-          aria-label="Save the name"
+          aria-label={tr('Save the name')}
         >
           <CheckIcon />
         </Button>
-        <Button type="button" size="icon" variant="ghost" className="size-8" onClick={onCancel} aria-label="Keep the name">
+        <Button type="button" size="icon" variant="ghost" className="size-8" onClick={onCancel} aria-label={tr('Keep the name')}>
           <XIcon />
         </Button>
       </div>
@@ -192,10 +192,10 @@ function Marks({ e }: { e: MemberEntry }): ReactElement | null {
   if (!e.me && !e.coordinator) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      {e.me && <Badge variant="secondary">You</Badge>}
+      {e.me && <Badge variant="secondary">{tr('You')}</Badge>}
       {e.coordinator && (
         <Badge variant="outline">
-          <CrownIcon /> Coordinator
+          <CrownIcon /> {tr('Coordinator')}
         </Badge>
       )}
     </span>
@@ -242,7 +242,7 @@ function NameBlock({
                 size="icon"
                 variant="ghost"
                 className="size-6 text-muted-foreground"
-                aria-label={`Rename ${m.name}`}
+                aria-label={tr('Rename {0}', m.name)}
                 onClick={() => {
                   setEditing(true);
                 }}
@@ -264,7 +264,7 @@ function NameBlock({
 
 const clockText = (m: Member): string =>
   m.clock_us === undefined || m.clock_us === null
-    ? 'not synced yet'
+    ? tr('not synced yet')
     : `±${formatNumber(m.clock_us / 1000, m.clock_us < 10_000 ? 1 : 0)} ms`;
 
 /** A device as a table row, on a wide screen. */
@@ -299,8 +299,8 @@ function MemberTableRow({ e }: { e: MemberEntry }): ReactElement {
               size="icon"
               variant="ghost"
               className="size-8 text-muted-foreground hover:text-foreground"
-              aria-label={`Make ${m.name} the coordinator`}
-              title={`Make ${m.name} the coordinator`}
+              aria-label={tr('Make {0} the coordinator', m.name)}
+              title={tr('Make {0} the coordinator', m.name)}
               disabled={row.busy}
               onClick={() => void row.act(actions.makeCoordinator)}
             >
@@ -313,8 +313,8 @@ function MemberTableRow({ e }: { e: MemberEntry }): ReactElement {
               size="icon"
               variant="ghost"
               className="size-8 text-muted-foreground hover:text-foreground"
-              aria-label={`Remove ${m.name} from the bench`}
-              title={`Remove ${m.name} from the bench`}
+              aria-label={tr('Remove {0} from the bench', m.name)}
+              title={tr('Remove {0} from the bench', m.name)}
               disabled={row.busy}
               onClick={() => void row.act(actions.remove)}
             >
@@ -342,7 +342,7 @@ function MemberListItem({ e }: { e: MemberEntry }): ReactElement {
         <LinkLine link={m.link} />
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground">
           <span className="font-mono">{m.ip}</span>
-          <span className="tabular">Clock {clockText(m)}</span>
+          <span className="tabular">{trNodes('Clock {0}', clockText(m))}</span>
         </span>
         {e.phaseLabel !== undefined && (
           <span className="font-medium">
@@ -360,12 +360,12 @@ function MemberListItem({ e }: { e: MemberEntry }): ReactElement {
               disabled={row.busy}
               onClick={() => void row.act(actions.makeCoordinator)}
             >
-              <CrownIcon /> Make coordinator
+              <CrownIcon /> {tr('Make coordinator')}
             </Button>
           )}
           {actions.remove !== undefined && (
             <Button type="button" size="sm" variant="ghost" disabled={row.busy} onClick={() => void row.act(actions.remove)}>
-              <UserMinusIcon /> Remove
+              <UserMinusIcon /> {tr('Remove')}
             </Button>
           )}
         </div>
@@ -383,12 +383,12 @@ export function MemberList({ entries }: { entries: readonly MemberEntry[] }): Re
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Device</TableHead>
-              <TableHead>Connected</TableHead>
-              <TableHead>Clock</TableHead>
-              <TableHead>State</TableHead>
+              <TableHead>{tr('Device')}</TableHead>
+              <TableHead>{tr('Connected')}</TableHead>
+              <TableHead>{tr('Clock')}</TableHead>
+              <TableHead>{tr('State')}</TableHead>
               <TableHead className="text-right">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{tr('Actions')}</span>
               </TableHead>
             </TableRow>
           </TableHeader>

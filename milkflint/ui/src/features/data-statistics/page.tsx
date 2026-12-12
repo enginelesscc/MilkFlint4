@@ -5,6 +5,7 @@
 // devices links here). Counting can be turned off; while it's off the page
 // says so and how to turn it on. Optional Last 24 hours (off by default)
 // samples every 5 minutes into /tmp and shows 1/4/8/24 h windows with a chart.
+import { tr, trNodes } from '@/lib/i18n';
 import { ArrowDownIcon, ArrowUpIcon, ChartColumnIcon, PackageXIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useCallback, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -43,7 +44,7 @@ type WindowKey = `${HistoryHours}`;
 const WINDOW_KEYS = HISTORY_WINDOWS.map(String) as WindowKey[];
 
 function periodLabel(start: string, index: number): string {
-  return index === 0 ? `This period (since ${periodStart(start)})` : `Since ${periodStart(start)}`;
+  return index === 0 ? tr('This period (since {0})', periodStart(start)) : tr('Since {0}', periodStart(start));
 }
 
 /** Download and upload against the busiest row's total, in the chart colours the totals use. */
@@ -59,7 +60,7 @@ function ShareBar({ row, top }: { row: UsageRow; top: number }): ReactElement {
 function Down({ children }: { children: ReactNode }): ReactElement {
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap">
-      <ArrowDownIcon className="size-3.5 shrink-0 text-chart-2" aria-label="Downloaded" />
+      <ArrowDownIcon className="size-3.5 shrink-0 text-chart-2" aria-label={tr('Downloaded')} />
       {children}
     </span>
   );
@@ -68,18 +69,33 @@ function Down({ children }: { children: ReactNode }): ReactElement {
 function Up({ children }: { children: ReactNode }): ReactElement {
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap">
-      <ArrowUpIcon className="size-3.5 shrink-0 text-chart-1" aria-label="Uploaded" />
+      <ArrowUpIcon className="size-3.5 shrink-0 text-chart-1" aria-label={tr('Uploaded')} />
       {children}
     </span>
   );
 }
 
 const columns = [
-  { label: 'Device', className: 'pl-5' },
+  {
+    get label(): string {
+      return tr('Device');
+    },
+    className: 'pl-5',
+  },
   { label: 'Download', className: 'text-right' },
   { label: 'Upload', className: 'text-right' },
-  { label: 'Share', className: 'w-1/4' },
-  { label: 'Connections', className: 'pr-5 text-right' },
+  {
+    get label(): string {
+      return tr('Share');
+    },
+    className: 'w-1/4',
+  },
+  {
+    get label(): string {
+      return tr('Connections');
+    },
+    className: 'pr-5 text-right',
+  },
 ] as const;
 
 /** The busiest rows: a table on a wide screen, a card each on a phone. */
@@ -106,9 +122,9 @@ function UsageList({
         <span className="font-mono text-xs break-all text-muted-foreground">{r.ip ?? r.key}</span>
       </span>
     ) : (
-      <span className="truncate font-medium">{r.key === 'other' || r.key === '' ? 'Other' : r.key}</span>
+      <span className="truncate font-medium">{r.key === 'other' || r.key === '' ? tr('Other') : r.key}</span>
     );
-  const baseCols = view === 'devices' ? columns : [{ label: 'Application', className: 'pl-5' }, ...columns.slice(1)];
+  const baseCols = view === 'devices' ? columns : [{ label: tr('Application'), className: 'pl-5' }, ...columns.slice(1)];
   const cols = connections ? baseCols : baseCols.filter((c) => c.label !== 'Connections');
   return (
     <>
@@ -149,7 +165,7 @@ function UsageList({
             <ShareBar row={r} top={top} />
             {connections && (
               <span className="text-xs text-muted-foreground tabular">
-                {formatNumber(r.conns)} {r.conns === 1 ? 'connection' : 'connections'}
+                {formatNumber(r.conns)} {r.conns === 1 ? tr('connection') : tr('connections')}
               </span>
             )}
           </li>
@@ -240,13 +256,13 @@ function HistoryCard({
   return (
     <Card className="gap-0 pb-0">
       <CardHeading
-        title="Last 24 hours"
-        description="The router stores five-minute samples in memory. Turning this off clears the history."
+        title={tr('Last 24 hours')}
+        description={tr('The router stores five-minute samples in memory. Turning this off clears the history.')}
         action={
           <Segmented<WindowKey>
-            label="Window"
+            label={tr('Window')}
             value={String(hours) as WindowKey}
-            options={WINDOW_KEYS.map((h) => ({ value: h, label: h === '1' ? '1 h' : `${h} h` }))}
+            options={WINDOW_KEYS.map((h) => ({ value: h, label: h === '1' ? tr('1 h') : tr('{0} h', h) }))}
             onChange={(v) => {
               onHours(Number(v) as HistoryHours);
             }}
@@ -260,7 +276,7 @@ function HistoryCard({
           <FormSkeleton />
         ) : data.samples.length < 2 && rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Waiting for samples (every 5 minutes). The chart fills in after the second snapshot.
+            {tr('Waiting for samples (every 5 minutes). The chart fills in after the second snapshot.')}
           </p>
         ) : (
           <>
@@ -275,7 +291,7 @@ function HistoryCard({
                 <span className="text-muted-foreground">Upload</span>
                 <span className="font-medium tabular">{formatBytes(sum.tx)}</span>
               </span>
-              <span className="text-muted-foreground">over the last {span}</span>
+              <span className="text-muted-foreground">{trNodes('over the last {0}', span)}</span>
             </div>
             <ThroughputChart
               series={[
@@ -285,12 +301,12 @@ function HistoryCard({
               slots={chart.slots}
               spanLabel={span}
               format={formatBitrate}
-              label={`Download and upload over the last ${span}`}
+              label={tr('Download and upload over the last {0}', span)}
               timeOf={chart.timeOf}
             />
             {rows.length === 0 ? (
               <p className="border-t px-1 py-3 text-sm text-muted-foreground">
-                {mac === undefined ? 'No device traffic in this window yet.' : 'Nothing for this device in this window.'}
+                {mac === undefined ? tr('No device traffic in this window yet.') : tr('Nothing for this device in this window.')}
               </p>
             ) : (
               <div className="-mx-6">
@@ -305,7 +321,7 @@ function HistoryCard({
 }
 
 const resetText = (day: string): string =>
-  day === 'custom' ? 'Starts again on a custom schedule.' : `Starts again on day ${day} of each month.`;
+  day === 'custom' ? tr('Starts again on a custom schedule.') : tr('Starts again on day {0} of each month.', day);
 
 /** The totals for what's shown, and the period they cover (an earlier one can be picked). */
 function UsageAnswer({
@@ -326,7 +342,7 @@ function UsageAnswer({
   return (
     <Answer columns={3}>
       <AnswerCell
-        title="Downloaded"
+        title={tr('Downloaded')}
         value={
           <>
             <ArrowDownIcon className="size-4 shrink-0 text-chart-2" aria-hidden="true" />
@@ -337,7 +353,7 @@ function UsageAnswer({
         {whose}
       </AnswerCell>
       <AnswerCell
-        title="Uploaded"
+        title={tr('Uploaded')}
         value={
           <>
             <ArrowUpIcon className="size-4 shrink-0 text-chart-1" aria-hidden="true" />
@@ -348,12 +364,12 @@ function UsageAnswer({
         {whose}
       </AnswerCell>
       <AnswerCell
-        title="Period"
-        value={<Figure>{current === undefined ? 'This period' : `Since ${periodStart(current)}`}</Figure>}
+        title={tr('Period')}
+        value={<Figure>{current === undefined ? tr('This period') : tr('Since {0}', periodStart(current))}</Figure>}
         action={
           periods.length > 1 && (
             <Select value={current ?? ''} onValueChange={onPeriod}>
-              <SelectTrigger className="h-8 w-full sm:w-64" aria-label="Period">
+              <SelectTrigger className="h-8 w-full sm:w-64" aria-label={tr('Period')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -416,31 +432,34 @@ export function DataStatisticsPage(): ReactElement {
   const current = period === '' ? list[0] : period;
   const oneGiven = one === undefined ? undefined : names.get(one);
   // (not deviceLabel(): React's compiler takes a call on `names` for a change to it)
-  const oneName = one === undefined ? undefined : (oneGiven ?? UNNAMED_DEVICE);
+  const oneName = one === undefined ? undefined : (oneGiven ?? tr(UNNAMED_DEVICE));
   // an unnamed device's MAC, beside "Unnamed device"
   const oneMac = oneGiven === undefined ? one : undefined;
-  const whose = `${oneName ?? (view === 'devices' ? 'Your devices' : 'Everything counted')}, ${period === '' ? 'this period' : 'that period'}.`;
+  const whose = `${oneName ?? (view === 'devices' ? tr('Your devices') : tr('Everything counted'))}, ${period === '' ? tr('this period') : tr('that period')}.`;
   const installed = periods.data?.installed !== false;
   const off = periods.data?.enabled === false;
 
   return (
     <>
-      <PageHeader title="Data usage" description="Compare download and upload totals by device and type of traffic." />
+      <PageHeader
+        title={tr('Data usage')}
+        description={tr('Compare download and upload totals by device and type of traffic.')}
+      />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         {!installed ? (
           <Card className="px-5 py-5">
-            <Note tone="warning" icon={<PackageXIcon />} title="Not in this firmware">
-              <p>Counting needs the nlbwmon package, which isn’t in this firmware.</p>
+            <Note tone="warning" icon={<PackageXIcon />} title={tr('Not in this firmware')}>
+              <p>{tr('Counting needs the nlbwmon package, which isn’t in this firmware.')}</p>
               <GoLink href={href('upgrade')} className="mt-2">
-                Upgrade the firmware
+                {tr('Upgrade the firmware')}
               </GoLink>
             </Note>
           </Card>
         ) : off ? (
           <Card className="px-5 py-5">
-            <Note tone="info" icon={<ChartColumnIcon />} title="Data usage is off">
-              <p>Nothing is counted while it’s off; the counts from before are kept.</p>
+            <Note tone="info" icon={<ChartColumnIcon />} title={tr('Data usage is off')}>
+              <p>{tr('Nothing is counted while it’s off; the counts from before are kept.')}</p>
               {form !== undefined && saved?.toggle === true && !form.enabled && (
                 <Button
                   size="sm"
@@ -449,7 +468,7 @@ export function DataStatisticsPage(): ReactElement {
                     set('enabled', true);
                   }}
                 >
-                  Turn it on
+                  {tr('Turn it on')}
                 </Button>
               )}
             </Note>
@@ -472,15 +491,15 @@ export function DataStatisticsPage(): ReactElement {
             />
             <Card className="gap-0 pb-0">
               <CardHeading
-                title={view === 'devices' ? 'By device' : 'By application'}
-                description="Sorted by traffic volume. Connection counts update every 30 seconds."
+                title={view === 'devices' ? tr('By device') : tr('By application')}
+                description={tr('Sorted by traffic volume. Connection counts update every 30 seconds.')}
                 action={
                   <Segmented<View>
-                    label="Group by"
+                    label={tr('Group by')}
                     value={view}
                     options={[
-                      { value: 'devices', label: 'Devices' },
-                      { value: 'apps', label: 'Applications' },
+                      { value: 'devices', label: tr('Devices') },
+                      { value: 'apps', label: tr('Applications') },
                     ]}
                     onChange={setView}
                   />
@@ -489,18 +508,18 @@ export function DataStatisticsPage(): ReactElement {
               {oneName !== undefined && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t bg-muted/60 px-5 py-2 text-sm">
                   <span>
-                    Only <span className="font-medium">{oneName}</span>
+                    {tr('Only')} <span className="font-medium">{oneName}</span>
                     {oneMac !== undefined && <span className="ml-2 font-mono text-xs text-muted-foreground">{oneMac}</span>}
                   </span>
-                  <GoLink href={href('data-statistics')}>Every device</GoLink>
+                  <GoLink href={href('data-statistics')}>{tr('Every device')}</GoLink>
                 </div>
               )}
               <div className="mt-4">
                 {rows.length === 0 ? (
                   <p className="border-t px-5 py-5 text-sm text-muted-foreground">
                     {one === undefined
-                      ? 'Nothing counted yet in this period.'
-                      : 'Nothing counted for this device in this period.'}
+                      ? tr('Nothing counted yet in this period.')
+                      : tr('Nothing counted for this device in this period.')}
                   </p>
                 ) : (
                   <UsageList rows={rows} view={view} names={names} />
@@ -512,16 +531,18 @@ export function DataStatisticsPage(): ReactElement {
         )}
         {installed && form !== undefined && saved !== undefined && (saved.toggle || saved.section !== undefined) && (
           <Card>
-            <CardHeading title="Counting" description="Choose which traffic to count and when to reset the totals." />
+            <CardHeading title={tr('Counting')} description={tr('Choose which traffic to count and when to reset the totals.')} />
             <CardContent className="divide-y">
               {saved.toggle && (
                 <Field
                   id="ds-on"
-                  label="Count data usage"
+                  label={tr('Count data usage')}
                   {...explain(
-                    'Counts what each device downloads and uploads. While it’s off nothing is counted; the counts from before are kept.',
+                    tr(
+                      'Counts what each device downloads and uploads. While it’s off nothing is counted; the counts from before are kept.',
+                    ),
                     ['milkflint.datastats.enabled'],
-                    <p>The counting is nlbwmon reading the router’s connection tracking.</p>,
+                    <p>{tr('The counting is nlbwmon reading the router’s connection tracking.')}</p>,
                   )}
                 >
                   <Switch
@@ -539,13 +560,18 @@ export function DataStatisticsPage(): ReactElement {
               {saved.toggle && (
                 <Field
                   id="ds-history"
-                  label="Last 24 hours"
+                  label={tr('Last 24 hours')}
                   {...explain(
-                    'Keeps a 5‑minute sample of each device’s usage for the last day, so you can see 1 / 4 / 8 / 24 hour windows. Off by default. Samples live in /tmp (RAM) only — not flash — and are deleted when you turn this off or reboot.',
+                    tr(
+                      'Keeps a 5‑minute sample of each device’s usage for the last day, so you can see 1 / 4 / 8 / 24 hour windows. Off by default. Samples live in /tmp (RAM) only — not flash — and are deleted when you turn this off or reboot.',
+                    ),
                     ['milkflint.datastats.history'],
                     <p>
-                      Needs counting on. The sampler writes <code className="text-xs">/tmp/milkflint/usage-history.json</code>;
-                      nothing is stored under <code className="text-xs">/etc</code>.
+                      {trNodes(
+                        'Needs counting on. The sampler writes {0}; nothing is stored under {1}.',
+                        <code className="text-xs">/tmp/milkflint/usage-history.json</code>,
+                        <code className="text-xs">/etc</code>,
+                      )}
                     </p>,
                   )}
                 >
@@ -562,8 +588,8 @@ export function DataStatisticsPage(): ReactElement {
               {saved.section !== undefined && (
                 <Field
                   id="ds-day"
-                  label="Start counting again on"
-                  {...explain('The day of the month your plan’s allowance resets. Changing it starts a fresh count.', [
+                  label={tr('Start counting again on')}
+                  {...explain(tr('The day of the month your plan’s allowance resets. Changing it starts a fresh count.'), [
                     `nlbwmon.${saved.section}.database_interval`,
                   ])}
                 >
@@ -579,10 +605,10 @@ export function DataStatisticsPage(): ReactElement {
                     <SelectContent className="max-h-72">
                       {Array.from({ length: 28 }, (_, i) => String(i + 1)).map((d) => (
                         <SelectItem key={d} value={d}>
-                          Day {d} of each month
+                          {trNodes('Day {0} of each month', d)}
                         </SelectItem>
                       ))}
-                      {saved.day === 'custom' && <SelectItem value="custom">Custom (existing schedule)</SelectItem>}
+                      {saved.day === 'custom' && <SelectItem value="custom">{tr('Custom (existing schedule)')}</SelectItem>}
                     </SelectContent>
                   </Select>
                 </Field>

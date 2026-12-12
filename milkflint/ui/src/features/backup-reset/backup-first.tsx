@@ -1,5 +1,6 @@
 // "Download a backup first", for the confirmations of what erases settings:
 // an upgrade that doesn't keep them, and a factory reset.
+import { tr } from '@/lib/i18n';
 import { DownloadIcon, LoaderCircleIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -21,10 +22,14 @@ export function BackupFirst(): ReactElement {
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <Button variant="outline" size="sm" onClick={() => void run()} disabled={state === 'busy'}>
         {state === 'busy' ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}
-        Download a backup first
+        {tr('Download a backup first')}
       </Button>
       <span role="status" className={cn('text-xs', typeof state === 'object' ? 'text-destructive' : 'text-muted-foreground')}>
-        {state === 'done' ? 'Saved to your downloads.' : typeof state === 'object' ? `Backup failed: ${state.error}` : ''}
+        {state === 'done'
+          ? tr('Saved to your downloads.')
+          : typeof state === 'object'
+            ? tr('Backup failed: {0}', state.error)
+            : ''}
       </span>
     </div>
   );

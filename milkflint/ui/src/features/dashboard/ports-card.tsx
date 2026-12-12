@@ -4,6 +4,7 @@
 // WAN port moved into the LAN, a port on another network, one not used).
 // Two across in a narrow widget, three from 24rem, all in a row from 48rem;
 // the 1×1 tile, three across, is each port's name and speed.
+import { tr } from '@/lib/i18n';
 import { EthernetPortIcon } from 'lucide-react';
 import type { CSSProperties, ReactElement } from 'react';
 import { formatBitrate } from '@/lib/format';
@@ -22,7 +23,7 @@ function shortSpeed(mbit: number): string {
 
 /** What the port carries, when it isn't what its label says. */
 function unusual(p: Port): string | undefined {
-  if (p.networks.length === 0) return 'Not used';
+  if (p.networks.length === 0) return tr('Not used');
   const usual = p.wan ? 'Internet' : 'LAN';
   return p.networks.length === 1 && p.networks[0] === usual ? undefined : p.networks.join(', ');
 }
@@ -32,10 +33,10 @@ function described(p: Port): string {
   const link =
     !p.link || p.mbit === undefined
       ? p.link
-        ? 'connected'
-        : 'not connected'
-      : `connected at ${speedText(p.mbit)}${p.half ? ', half duplex' : ''}`;
-  const max = p.maxMbit === undefined ? '' : `; the port goes up to ${speedText(p.maxMbit)}`;
+        ? tr('connected')
+        : tr('not connected')
+      : tr('connected at {0}{1}', speedText(p.mbit), p.half ? tr(', half duplex') : '');
+  const max = p.maxMbit === undefined ? '' : tr('; the port goes up to {0}', speedText(p.maxMbit));
   const net = unusual(p);
   return `${p.label}: ${link}${max}${net === undefined ? '' : `; ${net}`}`;
 }
@@ -60,7 +61,7 @@ function TinyCell({ p, icons }: { p: Port; icons: boolean }): ReactElement {
         aria-hidden="true"
         className={cn('max-w-full truncate text-xs tabular', p.half ? 'text-warning' : 'text-muted-foreground')}
       >
-        {!p.link ? 'No link' : p.mbit === undefined ? 'On' : shortSpeed(p.mbit)}
+        {!p.link ? tr('No link') : p.mbit === undefined ? tr('On') : shortSpeed(p.mbit)}
       </span>
     </li>
   );
@@ -82,9 +83,9 @@ function PortCell({ p, icons }: { p: Port; icons: boolean }): ReactElement {
         <span className="truncate text-sm font-medium">{p.label}</span>
         <span className={cn('truncate text-xs tabular', p.half ? 'text-warning' : 'text-muted-foreground')}>
           {!p.link ? (
-            'No link'
+            tr('No link')
           ) : p.mbit === undefined ? (
-            'Connected'
+            tr('Connected')
           ) : (
             <>
               <span className="@sm:hidden">{shortSpeed(p.mbit)}</span>
@@ -124,25 +125,27 @@ export function PortsCard({ d }: { d: Dashboard }): ReactElement {
   if (ports.length === 0) {
     return (
       <Widget>
-        <OffNote action={link}>The router didn’t say which Ethernet ports it has.</OffNote>
+        <OffNote action={link}>{tr('The router didn’t say which Ethernet ports it has.')}</OffNote>
       </Widget>
     );
   }
   return (
     <Widget
       // the tile says it port by port, with no room for a line more
-      status={tiny ? undefined : linked === 0 ? 'None connected' : `${String(linked)} of ${String(ports.length)} connected`}
+      status={
+        tiny ? undefined : linked === 0 ? tr('None connected') : tr('{0} of {1} connected', String(linked), String(ports.length))
+      }
       aside={link}
     >
       {tiny ? (
-        <ul aria-label="Ethernet ports" className="grid grid-cols-3 content-start gap-x-2 gap-y-1.5 px-5">
+        <ul aria-label={tr('Ethernet ports')} className="grid grid-cols-3 content-start gap-x-2 gap-y-1.5 px-5">
           {ports.map((p) => (
             <TinyCell key={p.device} p={p} icons={icons} />
           ))}
         </ul>
       ) : (
         <ul
-          aria-label="Ethernet ports"
+          aria-label={tr('Ethernet ports')}
           // all in a row from 48rem: as many columns as there are ports
           style={{ '--ports': ports.length } as CSSProperties}
           className="grid grid-cols-2 content-start gap-x-3 gap-y-3 px-5 @sm:grid-cols-3 @sm:gap-y-4 @3xl:grid-cols-[repeat(var(--ports),minmax(0,1fr))]"

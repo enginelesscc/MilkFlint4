@@ -1,6 +1,7 @@
 // A finished run's raw parts, read from the router page by page: what it
 // was (the plan, its members as they were, the settings), each member's
 // records, the router's pings, its samples and its DNS lookups.
+import { tr } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { errorMessage } from '@/lib/utils';
 import {
@@ -63,7 +64,7 @@ async function load(key: string, run: string): Promise<RunData> {
     return lines;
   };
   const m = await r.meta(run);
-  if (m.meta === null) throw new BenchError('the run’s details are gone');
+  if (m.meta === null) throw new BenchError(tr('the run’s details are gone'));
   const records = new Map<string, RunRecord[]>();
   for (const member of m.meta.members) records.set(member.id, memberRecords(await all(`m-${member.id}`)));
   return {

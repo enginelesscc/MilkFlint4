@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { ActivityIcon, HeartPulseIcon, RadioIcon, RefreshCwIcon, RouterIcon, TriangleAlertIcon, WifiIcon } from 'lucide-react';
 import { type ReactElement, useMemo, useState } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -21,15 +22,15 @@ import { type LinkGrade, summarizeWifiHealth, type WifiEventKind } from './model
 function gradeBadge(grade: LinkGrade): ReactElement {
   switch (grade) {
     case 'strong':
-      return <Badge variant="success">Strong</Badge>;
+      return <Badge variant="success">{tr('Strong')}</Badge>;
     case 'good':
-      return <Badge variant="outline">Good</Badge>;
+      return <Badge variant="outline">{tr('Good')}</Badge>;
     case 'weak':
-      return <Badge variant="warning">Weak</Badge>;
+      return <Badge variant="warning">{tr('Weak')}</Badge>;
     case 'poor':
-      return <Badge variant="destructive">Poor</Badge>;
+      return <Badge variant="destructive">{tr('Poor')}</Badge>;
     case 'unknown':
-      return <Badge variant="secondary">Unknown</Badge>;
+      return <Badge variant="secondary">{tr('Unknown')}</Badge>;
   }
 }
 
@@ -40,13 +41,13 @@ function eventBadge(kind: WifiEventKind): ReactElement {
     case 'steering':
       return <Badge variant="outline">Steering</Badge>;
     case 'disconnect':
-      return <Badge variant="warning">Disconnect</Badge>;
+      return <Badge variant="warning">{tr('Disconnect')}</Badge>;
     case 'radar':
       return <Badge variant="warning">DFS / Radar</Badge>;
     case 'connect':
-      return <Badge variant="secondary">Connected</Badge>;
+      return <Badge variant="secondary">{tr('Connected')}</Badge>;
     case 'other':
-      return <Badge variant="secondary">Wi-Fi</Badge>;
+      return <Badge variant="secondary">{tr('Wi-Fi')}</Badge>;
   }
 }
 
@@ -54,8 +55,8 @@ function clientRates(c: HealthClient): string {
   const parts: string[] = [];
   if (c.txMbps !== undefined) parts.push(`TX ${String(c.txMbps)} Mbps`);
   if (c.rxMbps !== undefined) parts.push(`RX ${String(c.rxMbps)} Mbps`);
-  if (c.generation !== undefined && c.generation > 0) parts.push(`Wi-Fi ${String(c.generation)}`);
-  return parts.length > 0 ? parts.join(' · ') : 'Rate unknown';
+  if (c.generation !== undefined && c.generation > 0) parts.push(tr('Wi-Fi {0}', String(c.generation)));
+  return parts.length > 0 ? parts.join(' · ') : tr('Rate unknown');
 }
 
 type EventFilter = 'all' | 'roaming' | 'steering' | 'disconnect';
@@ -84,7 +85,10 @@ export function WifiHealthPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Wi-Fi health" description="Check signal quality, roaming, mesh connections and recent disconnects." />
+      <PageHeader
+        title={tr('Wi-Fi health')}
+        description={tr('Check signal quality, roaming, mesh connections and recent disconnects.')}
+      />
       <div className="flex flex-col gap-4">
         {error !== undefined && data === undefined ? (
           <LoadError error={error} retry={reload} />
@@ -94,22 +98,22 @@ export function WifiHealthPage(): ReactElement {
           data !== undefined &&
           summary !== undefined && (
             <>
-              <Answer columns={4} label="Wi-Fi health summary">
+              <Answer columns={4} label={tr('Wi-Fi health summary')}>
                 <AnswerCell
-                  title="Overall health"
+                  title={tr('Overall health')}
                   value={
                     summary.status === 'healthy' ? (
-                      <Badge variant="success">Healthy</Badge>
+                      <Badge variant="success">{tr('Healthy')}</Badge>
                     ) : summary.status === 'attention' ? (
-                      <Badge variant="warning">Needs attention</Badge>
+                      <Badge variant="warning">{tr('Needs attention')}</Badge>
                     ) : (
-                      <Badge variant="destructive">Degraded</Badge>
+                      <Badge variant="destructive">{tr('Degraded')}</Badge>
                     )
                   }
                   action={
                     <Button variant="ghost" size="sm" className="-ml-2 h-7 px-2" disabled={loading} onClick={reload}>
                       <RefreshCwIcon className={cn('size-3.5', loading && 'animate-spin')} />
-                      Refresh
+                      {tr('Refresh')}
                     </Button>
                   }
                 >
@@ -117,38 +121,55 @@ export function WifiHealthPage(): ReactElement {
                 </AnswerCell>
 
                 <AnswerCell
-                  title="Weak clients"
+                  title={tr('Weak clients')}
                   value={<Figure>{String(summary.weakCount)}</Figure>}
-                  action={<GoLink href={href('clients')}>All devices</GoLink>}
+                  action={<GoLink href={href('clients')}>{tr('All devices')}</GoLink>}
                 >
                   {data.clients.length === 0
-                    ? 'No Wi-Fi clients connected right now.'
+                    ? tr('No Wi-Fi clients connected right now.')
                     : summary.weakCount === 0
-                      ? `All ${String(data.clients.length)} connected ${data.clients.length === 1 ? 'client has' : 'clients have'} strong or good signal.`
-                      : `Out of ${String(data.clients.length)} connected Wi-Fi ${data.clients.length === 1 ? 'client' : 'clients'}.`}
+                      ? tr(
+                          'All {0} connected {1} strong or good signal.',
+                          String(data.clients.length),
+                          data.clients.length === 1 ? tr('client has') : tr('clients have'),
+                        )
+                      : tr(
+                          'Out of {0} connected Wi-Fi {1}.',
+                          String(data.clients.length),
+                          data.clients.length === 1 ? tr('client') : tr('clients'),
+                        )}
                 </AnswerCell>
 
                 <AnswerCell
-                  title="Roaming & steering"
+                  title={tr('Roaming & steering')}
                   value={<Figure>{String(summary.roamingCount + summary.steeringCount)}</Figure>}
-                  action={<GoLink href={href('wifi-roaming')}>Wi-Fi roaming</GoLink>}
+                  action={<GoLink href={href('wifi-roaming')}>{tr('Wi-Fi roaming')}</GoLink>}
                 >
-                  {`${String(summary.roamingCount)} roams · ${String(summary.steeringCount)} steering · ${String(summary.disconnectCount)} disconnects`}
+                  {tr(
+                    '{0} roams · {1} steering · {2} disconnects',
+                    String(summary.roamingCount),
+                    String(summary.steeringCount),
+                    String(summary.disconnectCount),
+                  )}
                 </AnswerCell>
 
                 <AnswerCell
-                  title="Radios & mesh"
+                  title={tr('Radios & mesh')}
                   value={
                     <Figure>
-                      {String(data.radios.filter((r) => r.up).length)}/{String(data.radios.length)} up
+                      {trNodes('{0}/{1} up', String(data.radios.filter((r) => r.up).length), String(data.radios.length))}
                     </Figure>
                   }
-                  action={<GoLink href={href('mesh')}>Mesh setup</GoLink>}
+                  action={<GoLink href={href('mesh')}>{tr('Mesh setup')}</GoLink>}
                 >
-                  {data.backend.usteer_running ? 'usteer active' : 'usteer off'} ·{' '}
+                  {data.backend.usteer_running ? tr('usteer active') : tr('usteer off')} ·{' '}
                   {data.backend.mesh.running
-                    ? `${String(data.backend.mesh.peers.length)} mesh ${data.backend.mesh.peers.length === 1 ? 'peer' : 'peers'}`
-                    : 'mesh off'}
+                    ? tr(
+                        '{0} mesh {1}',
+                        String(data.backend.mesh.peers.length),
+                        data.backend.mesh.peers.length === 1 ? tr('peer') : tr('peers'),
+                      )
+                    : tr('mesh off')}
                 </AnswerCell>
               </Answer>
 
@@ -165,13 +186,13 @@ export function WifiHealthPage(): ReactElement {
 
               <Card className="pb-0">
                 <CardHeading
-                  title="Client link quality"
-                  description="Devices are sorted by signal strength, weakest first."
-                  action={<GoLink href={href('wifi')}>Networks &amp; radios</GoLink>}
+                  title={tr('Client link quality')}
+                  description={tr('Devices are sorted by signal strength, weakest first.')}
+                  action={<GoLink href={href('wifi')}>{tr('Networks & radios')}</GoLink>}
                 />
                 {data.clients.length === 0 ? (
                   <CardContent className="border-t py-6">
-                    <p className="text-sm text-muted-foreground">No Wi-Fi clients are connected right now.</p>
+                    <p className="text-sm text-muted-foreground">{tr('No Wi-Fi clients are connected right now.')}</p>
                   </CardContent>
                 ) : (
                   <>
@@ -179,10 +200,10 @@ export function WifiHealthPage(): ReactElement {
                       <Table>
                         <TableHeader>
                           <TableRow className="hover:bg-transparent">
-                            <TableHead className="pl-5">Device</TableHead>
-                            <TableHead>Band / SSID</TableHead>
+                            <TableHead className="pl-5">{tr('Device')}</TableHead>
+                            <TableHead>{tr('Band / SSID')}</TableHead>
                             <TableHead>Signal / SNR</TableHead>
-                            <TableHead>Quality &amp; guidance</TableHead>
+                            <TableHead>{tr('Quality & guidance')}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -218,7 +239,7 @@ export function WifiHealthPage(): ReactElement {
                                     {gradeBadge(c.assessment.grade)}
                                     {c.connectedSeconds !== undefined && (
                                       <span className="text-xs text-muted-foreground">
-                                        Up {formatDuration(c.connectedSeconds)}
+                                        {trNodes('Up {0}', formatDuration(c.connectedSeconds))}
                                       </span>
                                     )}
                                   </div>
@@ -254,29 +275,31 @@ export function WifiHealthPage(): ReactElement {
               <div className="grid gap-4 xl:grid-cols-2">
                 <Card>
                   <CardHeading
-                    title="Roaming, steering, and mesh status"
-                    description="Active roaming settings, nearby access points reported by usteer and mesh11sd peers."
-                    action={<GoLink href={href('wifi-roaming')}>Configure roaming</GoLink>}
+                    title={tr('Roaming, steering, and mesh status')}
+                    description={tr('Active roaming settings, nearby access points reported by usteer and mesh11sd peers.')}
+                    action={<GoLink href={href('wifi-roaming')}>{tr('Configure roaming')}</GoLink>}
                   />
                   <CardContent className="flex flex-col divide-y border-t">
                     <Field
                       id="wh-wpad"
-                      label="802.11k/r/v daemon (wpad)"
+                      label={tr('802.11k/r/v daemon (wpad)')}
                       {...explain(
-                        'Full wpad-mbedtls provides Fast Transition (802.11r), neighbor reports (802.11k), and BSS transition (802.11v) for seamless roaming.',
+                        tr(
+                          'Full wpad-mbedtls provides Fast Transition (802.11r), neighbor reports (802.11k), and BSS transition (802.11v) for seamless roaming.',
+                        ),
                         [],
                       )}
                       status={
                         data.backend.wpad_full ? (
-                          <Badge variant="success">Full wpad ready</Badge>
+                          <Badge variant="success">{tr('Full wpad ready')}</Badge>
                         ) : (
-                          <Badge variant="warning">Missing</Badge>
+                          <Badge variant="warning">{tr('Missing')}</Badge>
                         )
                       }
                     >
                       <div className="flex flex-wrap gap-1.5">
                         {data.backend.ifaces.length === 0 ? (
-                          <span className="text-xs text-muted-foreground">No AP SSIDs configured.</span>
+                          <span className="text-xs text-muted-foreground">{tr('No AP SSIDs configured.')}</span>
                         ) : (
                           data.backend.ifaces.map((iface) => {
                             const caps = [
@@ -287,7 +310,7 @@ export function WifiHealthPage(): ReactElement {
                             return (
                               <Badge key={iface.name} variant={iface.disabled ? 'secondary' : 'outline'}>
                                 {iface.ssid !== '' ? iface.ssid : iface.name}:{' '}
-                                {iface.mlo === true ? 'Multi-Link' : caps.length > 0 ? caps.join('/') : 'roaming off'}
+                                {iface.mlo === true ? 'Multi-Link' : caps.length > 0 ? caps.join('/') : tr('roaming off')}
                                 {iface.mobility_domain !== null ? ` (${iface.mobility_domain.toUpperCase()})` : ''}
                               </Badge>
                             );
@@ -298,22 +321,24 @@ export function WifiHealthPage(): ReactElement {
 
                     <Field
                       id="wh-usteer"
-                      label="Client steering (usteer)"
+                      label={tr('Client steering (usteer)')}
                       {...explain(
-                        'usteer exchanges 802.11k/v neighbor data with peer APs and suggests better APs when a client signal drops.',
+                        tr(
+                          'usteer exchanges 802.11k/v neighbor data with peer APs and suggests better APs when a client signal drops.',
+                        ),
                         ['usteer.@usteer.disabled'],
                       )}
                       status={
                         data.backend.usteer_running ? (
-                          <Badge variant="success">Running</Badge>
+                          <Badge variant="success">{tr('Running')}</Badge>
                         ) : (
-                          <Badge variant="secondary">Off</Badge>
+                          <Badge variant="secondary">{tr('Off')}</Badge>
                         )
                       }
                     >
                       <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                         {data.backend.neighbors.length === 0 ? (
-                          <span>No usteer neighbor APs seen right now (normal on a single router).</span>
+                          <span>{tr('No usteer neighbor APs seen right now (normal on a single router).')}</span>
                         ) : (
                           data.backend.neighbors.map((n) => (
                             <span key={n.bssid} className="font-mono text-foreground">
@@ -327,22 +352,22 @@ export function WifiHealthPage(): ReactElement {
 
                     <Field
                       id="wh-mesh"
-                      label="802.11s mesh (mesh11sd)"
+                      label={tr('802.11s mesh (mesh11sd)')}
                       {...explain(
-                        'mesh11sd manages the 802.11s wireless backhaul between your Main router and access-point peers.',
+                        tr('mesh11sd manages the 802.11s wireless backhaul between your Main router and access-point peers.'),
                         ['mesh11sd.setup.auto_config'],
                       )}
                       status={
                         data.backend.mesh.running ? (
-                          <Badge variant="success">Running</Badge>
+                          <Badge variant="success">{tr('Running')}</Badge>
                         ) : (
-                          <Badge variant="secondary">Off</Badge>
+                          <Badge variant="secondary">{tr('Off')}</Badge>
                         )
                       }
                     >
                       <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                         {data.backend.mesh.peers.length === 0 ? (
-                          <span>No active 802.11s mesh peers detected.</span>
+                          <span>{tr('No active 802.11s mesh peers detected.')}</span>
                         ) : (
                           data.backend.mesh.peers.map((p) => (
                             <span key={p.id} className="font-mono text-foreground">
@@ -358,13 +383,13 @@ export function WifiHealthPage(): ReactElement {
 
                 <Card>
                   <CardHeading
-                    title="Radios on air"
-                    description="Channel, width, transmit power and noise level for each radio."
-                    action={<GoLink href={href('wifi-scan')}>Nearby networks</GoLink>}
+                    title={tr('Radios on air')}
+                    description={tr('Channel, width, transmit power and noise level for each radio.')}
+                    action={<GoLink href={href('wifi-scan')}>{tr('Nearby networks')}</GoLink>}
                   />
                   <CardContent className="flex flex-col gap-2">
                     {data.radios.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No wireless radios reported.</p>
+                      <p className="text-sm text-muted-foreground">{tr('No wireless radios reported.')}</p>
                     ) : (
                       data.radios.map((r) => (
                         <div
@@ -376,19 +401,19 @@ export function WifiHealthPage(): ReactElement {
                             <div className="min-w-0">
                               <p className="text-sm font-medium">{r.band}</p>
                               <p className="font-mono text-xs text-muted-foreground">
-                                {r.channel !== undefined ? `Ch ${String(r.channel)}` : 'Auto'}
+                                {r.channel !== undefined ? tr('Ch {0}', String(r.channel)) : tr('Auto')}
                                 {r.htmode !== undefined ? ` · ${r.htmode}` : ''}
                                 {r.txpower !== undefined ? ` · ${String(r.txpower)} dBm` : ''}
-                                {r.noise !== undefined && r.noise < 0 ? ` · noise ${String(r.noise)} dBm` : ''}
+                                {r.noise !== undefined && r.noise < 0 ? ' ' + tr('· noise {0} dBm', String(r.noise)) : ''}
                               </p>
                             </div>
                           </div>
                           {r.retryFailed ? (
-                            <Badge variant="destructive">Failed</Badge>
+                            <Badge variant="destructive">{tr('Failed')}</Badge>
                           ) : r.up ? (
-                            <Badge variant="success">Up</Badge>
+                            <Badge variant="success">{tr('Up')}</Badge>
                           ) : (
-                            <Badge variant="secondary">{r.disabled ? 'Off' : 'Down'}</Badge>
+                            <Badge variant="secondary">{r.disabled ? tr('Off') : tr('Down')}</Badge>
                           )}
                         </div>
                       ))
@@ -399,18 +424,18 @@ export function WifiHealthPage(): ReactElement {
 
               <Card>
                 <CardHeading
-                  title="Recent roaming, steering, and disconnect activity"
-                  description="Recent Wi-Fi, roaming, mesh and radar events."
-                  action={<GoLink href={`${href('logs')}/wifi`}>Full Wi-Fi log</GoLink>}
+                  title={tr('Recent roaming, steering, and disconnect activity')}
+                  description={tr('Recent Wi-Fi, roaming, mesh and radar events.')}
+                  action={<GoLink href={`${href('logs')}/wifi`}>{tr('Full Wi-Fi log')}</GoLink>}
                 />
                 <CardContent className="flex flex-col gap-3 border-t pt-4">
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter Wi-Fi events">
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr('Filter Wi-Fi events')}>
                     {(
                       [
-                        ['all', `All (${String(data.events.length)})`],
+                        ['all', tr('All ({0})', String(data.events.length))],
                         ['roaming', `Roaming (${String(summary.roamingCount)})`],
                         ['steering', `Steering (${String(summary.steeringCount)})`],
-                        ['disconnect', `Disconnects (${String(summary.disconnectCount)})`],
+                        ['disconnect', tr('Disconnects ({0})', String(summary.disconnectCount))],
                       ] as const
                     ).map(([id, label]) => (
                       <Button
@@ -431,7 +456,7 @@ export function WifiHealthPage(): ReactElement {
                     <div className="grid min-h-32 place-items-center rounded-lg border border-dashed text-center text-sm text-muted-foreground">
                       <div className="px-4">
                         <WifiIcon className="mx-auto mb-1.5 size-5 text-primary/70" />
-                        No matching roaming, steering, or disconnect events recorded yet.
+                        {tr('No matching roaming, steering, or disconnect events recorded yet.')}
                       </div>
                     </div>
                   ) : (

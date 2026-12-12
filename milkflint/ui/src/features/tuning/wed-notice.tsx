@@ -1,6 +1,7 @@
 // What the pages whose settings hardware offloading with Wireless Ethernet
 // Dispatch (./wed.ts) turns off or passes by show while it's on (./use-wed.ts
 // tells them, and gives them what turns it off again with their own save).
+import { tr } from '@/lib/i18n';
 import { ZapIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -22,10 +23,10 @@ export function WedNotice({
   return (
     <Alert variant={turningOff ? 'warning' : 'info'}>
       <ZapIcon />
-      <AlertTitle>{turningOff ? 'Saving turns hardware offloading (WED) off' : title}</AlertTitle>
+      <AlertTitle>{turningOff ? tr('Saving turns hardware offloading (WED) off') : title}</AlertTitle>
       <AlertDescription>
         <span>
-          {children} {turningOff && 'The previous settings will be restored. Restart the router to finish disabling WED.'}
+          {children} {turningOff && tr('The previous settings will be restored. Restart the router to finish disabling WED.')}
         </span>
       </AlertDescription>
     </Alert>

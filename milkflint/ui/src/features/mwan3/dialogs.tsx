@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { explain } from '@/components/explain';
 import { Field } from '@/components/field';
@@ -82,17 +83,19 @@ function InterfaceDialogBody({
   return (
     <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>{d.isNew ? 'Add tracked WAN interface' : `Edit ${d.name}`}</DialogTitle>
+        <DialogTitle>{d.isNew ? tr('Add tracked WAN interface') : tr('Edit {0}', d.name)}</DialogTitle>
         <DialogDescription>
-          Health-check parameters used by mwan3track to decide whether this interface is online or down.
+          {tr('Health-check parameters used by mwan3track to decide whether this interface is online or down.')}
         </DialogDescription>
       </DialogHeader>
       <div className="divide-y">
         {d.isNew && (
           <Field
             id="mwan-if-name"
-            label="Logical interface"
-            {...explain('Must match an OpenWrt interface name in /etc/config/network (e.g. wan, wanb, wwan).', ['mwan3.<iface>'])}
+            label={tr('Logical interface')}
+            {...explain(tr('Must match an OpenWrt interface name in /etc/config/network (e.g. wan, wanb, wwan).'), [
+              'mwan3.<iface>',
+            ])}
             error={errors.name}
           >
             <Input
@@ -113,7 +116,7 @@ function InterfaceDialogBody({
             </datalist>
           </Field>
         )}
-        <Field id="mwan-if-enabled" label="Enabled">
+        <Field id="mwan-if-enabled" label={tr('Enabled')}>
           <Switch
             id="mwan-if-enabled"
             checked={d.enabled}
@@ -122,7 +125,7 @@ function InterfaceDialogBody({
             }}
           />
         </Field>
-        <Field id="mwan-if-family" label="Address family">
+        <Field id="mwan-if-family" label={tr('Address family')}>
           <Select
             value={d.family}
             onValueChange={(v) => {
@@ -140,8 +143,8 @@ function InterfaceDialogBody({
         </Field>
         <Field
           id="mwan-if-track"
-          label="Tracking hosts"
-          {...explain('Reliable external IP addresses pinged through this WAN interface to verify internet reachability.', [
+          label={tr('Tracking hosts')}
+          {...explain(tr('Reliable external IP addresses pinged through this WAN interface to verify internet reachability.'), [
             `mwan3.${d.name !== '' ? d.name : 'wan'}.track_ip`,
           ])}
           error={errors.trackIpsText}
@@ -159,8 +162,8 @@ function InterfaceDialogBody({
         </Field>
         <Field
           id="mwan-if-reliability"
-          label="Tracking reliability"
-          {...explain('Minimum number of tracking hosts that must reply for the link to count as up.', [
+          label={tr('Tracking reliability')}
+          {...explain(tr('Minimum number of tracking hosts that must reply for the link to count as up.'), [
             `mwan3.${d.name !== '' ? d.name : 'wan'}.reliability`,
           ])}
           error={errors.reliability}
@@ -176,7 +179,7 @@ function InterfaceDialogBody({
             }}
           />
         </Field>
-        <Field id="mwan-if-interval" label="Ping interval (s)" error={errors.interval}>
+        <Field id="mwan-if-interval" label={tr('Ping interval (s)')} error={errors.interval}>
           <Input
             id="mwan-if-interval"
             className="max-w-32 tabular"
@@ -188,7 +191,7 @@ function InterfaceDialogBody({
             }}
           />
         </Field>
-        <Field id="mwan-if-timeout" label="Ping timeout (s)" error={errors.timeout}>
+        <Field id="mwan-if-timeout" label={tr('Ping timeout (s)')} error={errors.timeout}>
           <Input
             id="mwan-if-timeout"
             className="max-w-32 tabular"
@@ -200,7 +203,7 @@ function InterfaceDialogBody({
             }}
           />
         </Field>
-        <Field id="mwan-if-count" label="Pings per check" error={errors.count}>
+        <Field id="mwan-if-count" label={tr('Pings per check')} error={errors.count}>
           <Input
             id="mwan-if-count"
             className="max-w-32 tabular"
@@ -214,8 +217,8 @@ function InterfaceDialogBody({
         </Field>
         <Field
           id="mwan-if-down"
-          label="Failover after (failures)"
-          {...explain('Consecutive failed checks before marking this interface offline.', [
+          label={tr('Failover after (failures)')}
+          {...explain(tr('Consecutive failed checks before marking this interface offline.'), [
             `mwan3.${d.name !== '' ? d.name : 'wan'}.down`,
           ])}
           error={errors.down}
@@ -233,8 +236,8 @@ function InterfaceDialogBody({
         </Field>
         <Field
           id="mwan-if-up"
-          label="Recover after (successes)"
-          {...explain('Consecutive successful checks before marking a down interface online again.', [
+          label={tr('Recover after (successes)')}
+          {...explain(tr('Consecutive successful checks before marking a down interface online again.'), [
             `mwan3.${d.name !== '' ? d.name : 'wan'}.up`,
           ])}
           error={errors.up}
@@ -250,7 +253,7 @@ function InterfaceDialogBody({
             }}
           />
         </Field>
-        <Field id="mwan-if-init" label="Initial state">
+        <Field id="mwan-if-init" label={tr('Initial state')}>
           <Select
             value={d.initialState}
             onValueChange={(v) => {
@@ -269,10 +272,10 @@ function InterfaceDialogBody({
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          Cancel
+          {tr('Cancel')}
         </Button>
         <Button type="button" disabled={busy || invalid} onClick={onSave}>
-          {busy ? 'Saving…' : 'Save & apply'}
+          {busy ? tr('Saving…') : tr('Save & apply')}
         </Button>
       </DialogFooter>
     </DialogContent>
@@ -344,14 +347,14 @@ function MemberDialogBody({
   return (
     <DialogContent className="sm:max-w-md">
       <DialogHeader>
-        <DialogTitle>{d.isNew ? 'Add policy member' : `Edit ${d.name}`}</DialogTitle>
+        <DialogTitle>{d.isNew ? tr('Add policy member') : tr('Edit {0}', d.name)}</DialogTitle>
         <DialogDescription>
-          Pairs a WAN interface with a priority metric (lower wins) and load-balancing weight.
+          {tr('Pairs a WAN interface with a priority metric (lower wins) and load-balancing weight.')}
         </DialogDescription>
       </DialogHeader>
       <div className="divide-y">
         {d.isNew && (
-          <Field id="mwan-mem-name" label="Member name" error={errors.name}>
+          <Field id="mwan-mem-name" label={tr('Member name')} error={errors.name}>
             <Input
               id="mwan-mem-name"
               className="font-mono"
@@ -364,7 +367,7 @@ function MemberDialogBody({
             />
           </Field>
         )}
-        <Field id="mwan-mem-iface" label="WAN interface" error={errors.iface}>
+        <Field id="mwan-mem-iface" label={tr('WAN interface')} error={errors.iface}>
           <Select
             value={d.iface}
             onValueChange={(v) => {
@@ -372,7 +375,7 @@ function MemberDialogBody({
             }}
           >
             <SelectTrigger id="mwan-mem-iface">
-              <SelectValue placeholder="Choose interface" />
+              <SelectValue placeholder={tr('Choose interface')} />
             </SelectTrigger>
             <SelectContent>
               {interfaceNames.map((n) => (
@@ -385,8 +388,8 @@ function MemberDialogBody({
         </Field>
         <Field
           id="mwan-mem-metric"
-          label="Metric"
-          {...explain('Lower metrics are preferred first. Equal metrics load-balance according to weight.', [
+          label={tr('Metric')}
+          {...explain(tr('Lower metrics are preferred first. Equal metrics load-balance according to weight.'), [
             `mwan3.${d.name !== '' ? d.name : 'member'}.metric`,
           ])}
           error={errors.metric}
@@ -404,8 +407,8 @@ function MemberDialogBody({
         </Field>
         <Field
           id="mwan-mem-weight"
-          label="Weight"
-          {...explain('Relative traffic share when multiple members share the same lowest online metric.', [
+          label={tr('Weight')}
+          {...explain(tr('Relative traffic share when multiple members share the same lowest online metric.'), [
             `mwan3.${d.name !== '' ? d.name : 'member'}.weight`,
           ])}
           error={errors.weight}
@@ -424,10 +427,10 @@ function MemberDialogBody({
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          Cancel
+          {tr('Cancel')}
         </Button>
         <Button type="button" disabled={busy || invalid} onClick={onSave}>
-          {busy ? 'Saving…' : 'Save & apply'}
+          {busy ? tr('Saving…') : tr('Save & apply')}
         </Button>
       </DialogFooter>
     </DialogContent>
@@ -504,16 +507,18 @@ function PolicyDialogBody({
   return (
     <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>{d.isNew ? 'Add routing policy' : `Edit ${d.name}`}</DialogTitle>
-        <DialogDescription>Choose which members belong to this policy and what happens if all are down.</DialogDescription>
+        <DialogTitle>{d.isNew ? tr('Add routing policy') : tr('Edit {0}', d.name)}</DialogTitle>
+        <DialogDescription>
+          {tr('Choose which members belong to this policy and what happens if all are down.')}
+        </DialogDescription>
       </DialogHeader>
       <div className="divide-y">
         {d.isNew && (
-          <Field id="mwan-pol-name" label="Policy name" error={errors.name}>
+          <Field id="mwan-pol-name" label={tr('Policy name')} error={errors.name}>
             <Input
               id="mwan-pol-name"
               className="font-mono"
-              placeholder="wan_failover"
+              placeholder={'wan_failover'}
               value={d.name}
               aria-invalid={errors.name !== undefined}
               onChange={(e) => {
@@ -522,7 +527,7 @@ function PolicyDialogBody({
             />
           </Field>
         )}
-        <Field id="mwan-pol-members" label="Members used" error={errors.useMembers}>
+        <Field id="mwan-pol-members" label={tr('Members used')} error={errors.useMembers}>
           <div className="flex flex-wrap gap-2 py-1">
             {memberNames.map((m) => {
               const selected = d.useMembers.includes(m);
@@ -545,8 +550,8 @@ function PolicyDialogBody({
         </Field>
         <Field
           id="mwan-pol-resort"
-          label="Last resort"
-          {...explain('Action taken when every member in this policy is offline.', [
+          label={tr('Last resort')}
+          {...explain(tr('Action taken when every member in this policy is offline.'), [
             `mwan3.${d.name !== '' ? d.name : 'policy'}.last_resort`,
           ])}
         >
@@ -560,19 +565,19 @@ function PolicyDialogBody({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="unreachable">Unreachable (reject with ICMP)</SelectItem>
-              <SelectItem value="blackhole">Blackhole (drop silently)</SelectItem>
-              <SelectItem value="default">Default routing table</SelectItem>
+              <SelectItem value="unreachable">{tr('Unreachable (reject with ICMP)')}</SelectItem>
+              <SelectItem value="blackhole">{tr('Blackhole (drop silently)')}</SelectItem>
+              <SelectItem value="default">{tr('Default routing table')}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          Cancel
+          {tr('Cancel')}
         </Button>
         <Button type="button" disabled={busy || invalid} onClick={onSave}>
-          {busy ? 'Saving…' : 'Save & apply'}
+          {busy ? tr('Saving…') : tr('Save & apply')}
         </Button>
       </DialogFooter>
     </DialogContent>
@@ -644,12 +649,12 @@ function RuleDialogBody({
   return (
     <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>{d.isNew ? 'Add traffic rule' : `Edit ${d.name}`}</DialogTitle>
-        <DialogDescription>Match outgoing connections and assign them to a Multi-WAN policy.</DialogDescription>
+        <DialogTitle>{d.isNew ? tr('Add traffic rule') : tr('Edit {0}', d.name)}</DialogTitle>
+        <DialogDescription>{tr('Match outgoing connections and assign them to a Multi-WAN policy.')}</DialogDescription>
       </DialogHeader>
       <div className="divide-y">
         {d.isNew && (
-          <Field id="mwan-rule-name" label="Rule name" error={errors.name}>
+          <Field id="mwan-rule-name" label={tr('Rule name')} error={errors.name}>
             <Input
               id="mwan-rule-name"
               className="font-mono"
@@ -662,7 +667,7 @@ function RuleDialogBody({
             />
           </Field>
         )}
-        <Field id="mwan-rule-policy" label="Policy assigned" error={errors.usePolicy}>
+        <Field id="mwan-rule-policy" label={tr('Policy assigned')} error={errors.usePolicy}>
           <Select
             value={d.usePolicy}
             onValueChange={(v) => {
@@ -670,7 +675,7 @@ function RuleDialogBody({
             }}
           >
             <SelectTrigger id="mwan-rule-policy">
-              <SelectValue placeholder="Choose policy" />
+              <SelectValue placeholder={tr('Choose policy')} />
             </SelectTrigger>
             <SelectContent>
               {policyNames.map((p) => (
@@ -681,7 +686,7 @@ function RuleDialogBody({
             </SelectContent>
           </Select>
         </Field>
-        <Field id="mwan-rule-family" label="Address family">
+        <Field id="mwan-rule-family" label={tr('Address family')}>
           <Select
             value={d.family}
             onValueChange={(v) => {
@@ -693,12 +698,12 @@ function RuleDialogBody({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="any">IPv4 & IPv6</SelectItem>
-              <SelectItem value="ipv4">IPv4 only</SelectItem>
-              <SelectItem value="ipv6">IPv6 only</SelectItem>
+              <SelectItem value="ipv4">{tr('IPv4 only')}</SelectItem>
+              <SelectItem value="ipv6">{tr('IPv6 only')}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
-        <Field id="mwan-rule-proto" label="Protocol">
+        <Field id="mwan-rule-proto" label={tr('Protocol')}>
           <Select
             value={d.proto}
             onValueChange={(v) => {
@@ -709,29 +714,29 @@ function RuleDialogBody({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All protocols</SelectItem>
+              <SelectItem value="all">{tr('All protocols')}</SelectItem>
               <SelectItem value="tcp">TCP</SelectItem>
               <SelectItem value="udp">UDP</SelectItem>
               <SelectItem value="icmp">ICMP</SelectItem>
             </SelectContent>
           </Select>
         </Field>
-        <Field id="mwan-rule-src-ip" label="Source address">
+        <Field id="mwan-rule-src-ip" label={tr('Source address')}>
           <Input
             id="mwan-rule-src-ip"
             className="font-mono"
-            placeholder="Any (e.g. 192.168.1.50)"
+            placeholder={tr('Any (e.g. 192.168.1.50)')}
             value={d.srcIp}
             onChange={(e) => {
               set('srcIp', e.target.value.trim());
             }}
           />
         </Field>
-        <Field id="mwan-rule-src-port" label="Source port" error={errors.srcPort}>
+        <Field id="mwan-rule-src-port" label={tr('Source port')} error={errors.srcPort}>
           <Input
             id="mwan-rule-src-port"
             className="font-mono"
-            placeholder="Any"
+            placeholder={tr('Any')}
             value={d.srcPort}
             aria-invalid={errors.srcPort !== undefined}
             onChange={(e) => {
@@ -739,22 +744,22 @@ function RuleDialogBody({
             }}
           />
         </Field>
-        <Field id="mwan-rule-dest-ip" label="Destination address">
+        <Field id="mwan-rule-dest-ip" label={tr('Destination address')}>
           <Input
             id="mwan-rule-dest-ip"
             className="font-mono"
-            placeholder="Any (e.g. 0.0.0.0/0)"
+            placeholder={tr('Any (e.g. 0.0.0.0/0)')}
             value={d.destIp}
             onChange={(e) => {
               set('destIp', e.target.value.trim());
             }}
           />
         </Field>
-        <Field id="mwan-rule-dest-port" label="Destination port" error={errors.destPort}>
+        <Field id="mwan-rule-dest-port" label={tr('Destination port')} error={errors.destPort}>
           <Input
             id="mwan-rule-dest-port"
             className="font-mono"
-            placeholder="Any (e.g. 443)"
+            placeholder={tr('Any (e.g. 443)')}
             value={d.destPort}
             aria-invalid={errors.destPort !== undefined}
             onChange={(e) => {
@@ -764,9 +769,9 @@ function RuleDialogBody({
         </Field>
         <Field
           id="mwan-rule-sticky"
-          label="Sticky session"
+          label={tr('Sticky session')}
           {...explain(
-            'Keeps traffic from the same client to the same destination on one WAN (important for HTTPS banking and logins).',
+            tr('Keeps traffic from the same client to the same destination on one WAN (important for HTTPS banking and logins).'),
             [`mwan3.${d.name !== '' ? d.name : 'rule'}.sticky`],
           )}
         >
@@ -779,7 +784,7 @@ function RuleDialogBody({
           />
         </Field>
         {d.sticky && (
-          <Field id="mwan-rule-timeout" label="Sticky timeout (s)" error={errors.timeout}>
+          <Field id="mwan-rule-timeout" label={tr('Sticky timeout (s)')} error={errors.timeout}>
             <Input
               id="mwan-rule-timeout"
               className="max-w-32 tabular"
@@ -796,10 +801,10 @@ function RuleDialogBody({
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          Cancel
+          {tr('Cancel')}
         </Button>
         <Button type="button" disabled={busy || invalid} onClick={onSave}>
-          {busy ? 'Saving…' : 'Save & apply'}
+          {busy ? tr('Saving…') : tr('Save & apply')}
         </Button>
       </DialogFooter>
     </DialogContent>

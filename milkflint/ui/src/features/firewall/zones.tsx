@@ -6,6 +6,7 @@
 // the defaults open in a side sheet that shows the section as it will be
 // saved. Only what changed is written, so a policy a zone takes from the
 // defaults stays unset.
+import { tr, trNodes } from '@/lib/i18n';
 import { CheckIcon, PlusIcon, SettingsIcon, ShieldIcon, SquarePenIcon, Trash2Icon } from 'lucide-react';
 import { type ReactElement, useId, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -43,15 +44,36 @@ import { FieldLabel, Opt, UciPreview } from './sheet-parts';
 import { GroupHeader, HeadRow, HeaderButton, RowButton, VerdictBadge } from './table-parts';
 
 const policies = [
-  { value: 'ACCEPT', label: 'accept' },
-  { value: 'REJECT', label: 'reject' },
-  { value: 'DROP', label: 'drop' },
+  {
+    value: 'ACCEPT',
+    get label(): string {
+      return tr('accept');
+    },
+  },
+  {
+    value: 'REJECT',
+    get label(): string {
+      return tr('reject');
+    },
+  },
+  {
+    value: 'DROP',
+    get label(): string {
+      return tr('drop');
+    },
+  },
 ] as const;
 
 const policyHints: Record<Policy, string> = {
-  ACCEPT: 'Let it through.',
-  REJECT: 'Block it with a reply, so the other end knows at once.',
-  DROP: 'Block it silently: the other end hears nothing.',
+  get ACCEPT(): string {
+    return tr('Let it through.');
+  },
+  get REJECT(): string {
+    return tr('Block it with a reply, so the other end knows at once.');
+  },
+  get DROP(): string {
+    return tr('Block it silently: the other end hears nothing.');
+  },
 };
 
 /** A policy as three choices, with what the chosen one does under it. */
@@ -189,7 +211,7 @@ function ZoneChips({
   onChange: (v: string[]) => void;
   label: string;
 }): ReactElement {
-  if (zones.length === 0) return <p className="text-xs text-muted-foreground">No other zones.</p>;
+  if (zones.length === 0) return <p className="text-xs text-muted-foreground">{tr('No other zones.')}</p>;
   return (
     <div id={id} className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
       {zones.map((z) => {
@@ -236,9 +258,9 @@ function ZoneSheet({
     zone !== undefined
       ? undefined
       : !/^[A-Za-z][A-Za-z0-9_]{0,10}$/.test(f.name)
-        ? 'Up to 11 letters, digits and _, starting with a letter.'
+        ? tr('Up to 11 letters, digits and _, starting with a letter.')
         : data.cfg.zones.some((z) => z.name === f.name)
-          ? 'There’s a zone with that name already.'
+          ? tr('There’s a zone with that name already.')
           : undefined;
   const changes = nameError === undefined ? zoneChanges(f, zone, data) : [];
   const section = zone === undefined ? undefined : data.sections.find((s) => s['.name'] === zone.section);
@@ -248,14 +270,15 @@ function ZoneSheet({
   const networks = [...new Set([...data.networks.map((n) => n.name), ...f.networks])];
   const internet = f.name === 'wan' || f.networks.includes('wan') || f.networks.includes('wan6');
   const forwardNotes = changes.flatMap((c) => {
-    if (c.op === 'add' && c.type === 'forwarding') return [`adds ${String(c.values['src'])} → ${String(c.values['dest'])}`];
+    if (c.op === 'add' && c.type === 'forwarding')
+      return [tr('adds {0} → {1}', String(c.values['src']), String(c.values['dest']))];
     if (c.op === 'delete') {
       const fw = data.cfg.forwardings.find((x) => x.section === c.section);
-      return fw === undefined ? [] : [`removes ${fw.src} → ${fw.dest}`];
+      return fw === undefined ? [] : [tr('removes {0} → {1}', fw.src, fw.dest)];
     }
     if (c.op === 'unset' && c.options.includes('enabled')) {
       const fw = data.cfg.forwardings.find((x) => x.section === c.section);
-      return fw === undefined ? [] : [`turns on ${fw.src} → ${fw.dest}`];
+      return fw === undefined ? [] : [tr('turns on {0} → {1}', fw.src, fw.dest)];
     }
     return [];
   });
@@ -270,15 +293,15 @@ function ZoneSheet({
     >
       <SheetContent aria-describedby={`${id}-desc`}>
         <div className="border-b px-6 py-4">
-          <SheetTitle className="pr-8">{zone === undefined ? 'New zone' : `Zone ${zone.name}`}</SheetTitle>
+          <SheetTitle className="pr-8">{zone === undefined ? tr('New zone') : `Zone ${zone.name}`}</SheetTitle>
           <SheetDescription id={`${id}-desc`} className="mt-0.5 text-xs">
             {zone === undefined
-              ? 'A group of networks with the same rules, e.g. one for smart-home gadgets. It starts locked down.'
+              ? tr('A group of networks with the same rules, e.g. one for smart-home gadgets. It starts locked down.')
               : managed !== undefined
-                ? `${zoneTitle(zone.name, data.cfg)}, made by the ${managed.title} page.`
+                ? tr('{0}, made by the {1} page.', zoneTitle(zone.name, data.cfg), managed.title)
                 : zoneTitle(zone.name, data.cfg) === zone.name
-                  ? 'A firewall zone: networks that share these rules.'
-                  : `${zoneTitle(zone.name, data.cfg)}: networks that share these rules.`}
+                  ? tr('A firewall zone: networks that share these rules.')
+                  : tr('{0}: networks that share these rules.', zoneTitle(zone.name, data.cfg))}
           </SheetDescription>
         </div>
         <div className="flex-1 overflow-y-auto">
@@ -302,13 +325,13 @@ function ZoneSheet({
                 {f.name !== '' && nameError !== undefined
                   ? nameError
                   : zone === undefined
-                    ? 'Rules and forwards refer to zones by name.'
-                    : 'Rules and forwards refer to it by name, so it stays.'}
+                    ? tr('Rules and forwards refer to zones by name.')
+                    : tr('Rules and forwards refer to it by name, so it stays.')}
               </p>
             </div>
             <div className="grid gap-1.5">
-              <FieldLabel label="Networks" opt="network" />
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Networks">
+              <FieldLabel label={tr('Networks')} opt="network" />
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr('Networks')}>
                 {networks.map((n) => {
                   const on = f.networks.includes(n);
                   const live = data.networks.find((x) => x.name === n);
@@ -318,7 +341,7 @@ function ZoneSheet({
                       key={n}
                       type="button"
                       aria-pressed={on}
-                      title={other === undefined ? undefined : `Also in zone ${other}`}
+                      title={other === undefined ? undefined : tr('Also in zone {0}', other)}
                       onClick={() => {
                         set('networks', on ? f.networks.filter((x) => x !== n) : [...f.networks, n]);
                       }}
@@ -339,17 +362,20 @@ function ZoneSheet({
               </div>
               <p className={cn('text-xs', f.networks.some((n) => elsewhere.has(n)) ? 'text-warning' : 'text-muted-foreground')}>
                 {f.networks.some((n) => elsewhere.has(n))
-                  ? `${f.networks
-                      .filter((n) => elsewhere.has(n))
-                      .map((n) => `${n} is also in ${elsewhere.get(n) ?? ''}`)
-                      .join('; ')}: a network belongs in one zone only.`
-                  : 'The interfaces it covers. A green dot means the interface is up.'}
+                  ? tr(
+                      '{0}: a network belongs in one zone only.',
+                      f.networks
+                        .filter((n) => elsewhere.has(n))
+                        .map((n) => tr('{0} is also in {1}', n, elsewhere.get(n) ?? ''))
+                        .join('; '),
+                    )
+                  : tr('The interfaces it covers. A green dot means the interface is up.')}
               </p>
             </div>
             <PolicyField
-              label="Input"
+              label={tr('Input')}
               opt="input"
-              hint="Connections from this zone to the router itself: its web page, DNS, DHCP."
+              hint={tr('Connections from this zone to the router itself: its web page, DNS, DHCP.')}
               value={f.input}
               onChange={(p) => {
                 set('input', p);
@@ -358,28 +384,30 @@ function ZoneSheet({
             {internet && f.input === 'ACCEPT' && (
               <Alert variant="destructive">
                 <AlertDescription>
-                  Anyone on the internet could reach the router’s login and every service on it.
+                  {tr('Anyone on the internet could reach the router’s login and every service on it.')}
                 </AlertDescription>
               </Alert>
             )}
             {f.name === 'lan' && f.input !== 'ACCEPT' && (
               <Alert variant="warning">
-                <AlertDescription>Devices at home lose this page, DNS and DHCP unless rules allow them.</AlertDescription>
+                <AlertDescription>{tr('Devices at home lose this page, DNS and DHCP unless rules allow them.')}</AlertDescription>
               </Alert>
             )}
             <PolicyField
-              label="Output"
+              label={tr('Output')}
               opt="output"
-              hint="Connections from the router into this zone. Usually accept."
+              hint={tr('Connections from the router into this zone. Usually accept.')}
               value={f.output}
               onChange={(p) => {
                 set('output', p);
               }}
             />
             <PolicyField
-              label="Forward"
+              label={tr('Forward')}
               opt="forward"
-              hint="Between the zone’s own networks; only matters when it covers more than one. Other zones: forwarding, below."
+              hint={tr(
+                'Between the zone’s own networks; only matters when it covers more than one. Other zones: forwarding, below.',
+              )}
               value={f.forward}
               onChange={(p) => {
                 set('forward', p);
@@ -396,7 +424,9 @@ function ZoneSheet({
                   Masquerading <Opt>masq</Opt>
                 </span>
               }
-              hint="Traffic leaving through this zone takes the router’s address (NAT): how your devices share one internet address. On for the internet zone."
+              hint={tr(
+                'Traffic leaving through this zone takes the router’s address (NAT): how your devices share one internet address. On for the internet zone.',
+              )}
             />
             <SwitchRow
               id={`${id}-mtu`}
@@ -406,25 +436,25 @@ function ZoneSheet({
               }}
               title={
                 <span className="flex items-center gap-2">
-                  MSS clamping <Opt>mtu_fix</Opt>
+                  {tr('MSS clamping')} <Opt>mtu_fix</Opt>
                 </span>
               }
-              hint="Fits TCP to links that carry smaller packets, like PPPoE or a VPN. On for the internet zone."
+              hint={tr('Fits TCP to links that carry smaller packets, like PPPoE or a VPN. On for the internet zone.')}
             />
             <div className="flex flex-col gap-3 border-t pt-5">
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
-                  Forwarding <Opt>forwarding</Opt>
+                  {tr('Forwarding')} <Opt>forwarding</Opt>
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Between zones, one way each: replies always come back. Anything else falls to the defaults.
+                  {tr('Between zones, one way each: replies always come back. Anything else falls to the defaults.')}
                 </p>
               </div>
               <div className="grid gap-1.5">
-                <span className="text-sm">May start connections to</span>
+                <span className="text-sm">{tr('May start connections to')}</span>
                 <ZoneChips
                   id={`${id}-to`}
-                  label="May start connections to"
+                  label={tr('May start connections to')}
                   zones={others}
                   value={f.to}
                   onChange={(v) => {
@@ -433,10 +463,10 @@ function ZoneSheet({
                 />
               </div>
               <div className="grid gap-1.5">
-                <span className="text-sm">Accepts connections from</span>
+                <span className="text-sm">{tr('Accepts connections from')}</span>
                 <ZoneChips
                   id={`${id}-from`}
-                  label="Accepts connections from"
+                  label={tr('Accepts connections from')}
                   zones={others}
                   value={f.from}
                   onChange={(v) => {
@@ -449,21 +479,21 @@ function ZoneSheet({
           <div className="border-t px-6 py-5">
             <UciPreview type="zone" original={section} changes={changes} />
             {forwardNotes.length > 0 && (
-              <p className="mt-2 text-xs text-muted-foreground">Forwarding: {forwardNotes.join('; ')}.</p>
+              <p className="mt-2 text-xs text-muted-foreground">{trNodes('Forwarding: {0}.', forwardNotes.join('; '))}</p>
             )}
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 border-t px-6 py-3">
           <p className="text-xs text-muted-foreground">
             {nameError !== undefined
-              ? 'Give it a name to save.'
+              ? tr('Give it a name to save.')
               : changes.length === 0
-                ? 'No changes yet.'
-                : `${String(changes.length)} change${changes.length === 1 ? '' : 's'} to apply.`}
+                ? tr('No changes yet.')
+                : tr(changes.length === 1 ? '{0} change to apply.' : '{0} changes to apply.', String(changes.length))}
           </p>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               disabled={nameError !== undefined || changes.length === 0}
@@ -471,7 +501,7 @@ function ZoneSheet({
                 onSave(changes);
               }}
             >
-              Save zone
+              {tr('Save zone')}
             </Button>
           </div>
         </div>
@@ -568,17 +598,19 @@ function DefaultsSheet({
     >
       <SheetContent aria-describedby={`${id}-desc`}>
         <div className="border-b px-6 py-4">
-          <SheetTitle className="pr-8">Defaults</SheetTitle>
+          <SheetTitle className="pr-8">{tr('Defaults')}</SheetTitle>
           <SheetDescription id={`${id}-desc`} className="mt-0.5 text-xs">
-            For whatever no zone, forwarding or rule decides, and settings for the whole firewall.
+            {tr('For whatever no zone, forwarding or rule decides, and settings for the whole firewall.')}
           </SheetDescription>
         </div>
         <div className="flex-1 overflow-y-auto">
           <div className="flex flex-col gap-5 px-6 py-5">
             <PolicyField
-              label="Forward"
+              label={tr('Forward')}
               opt="forward"
-              hint="Between zones when no forwarding allows it, the internet to your devices’ IPv6 addresses included. MilkFlint’s default, drop, keeps them silent."
+              hint={tr(
+                'Between zones when no forwarding allows it, the internet to your devices’ IPv6 addresses included. MilkFlint’s default, drop, keeps them silent.',
+              )}
               value={f.forward}
               onChange={(p) => {
                 set('forward', p);
@@ -586,22 +618,22 @@ function DefaultsSheet({
             />
             {f.forward === 'ACCEPT' && (
               <Alert variant="destructive">
-                <AlertDescription>Every zone could reach every other, the internet included.</AlertDescription>
+                <AlertDescription>{tr('Every zone could reach every other, the internet included.')}</AlertDescription>
               </Alert>
             )}
             <PolicyField
-              label="Input"
+              label={tr('Input')}
               opt="input"
-              hint="To the router from networks in no zone."
+              hint={tr('To the router from networks in no zone.')}
               value={f.input}
               onChange={(p) => {
                 set('input', p);
               }}
             />
             <PolicyField
-              label="Output"
+              label={tr('Output')}
               opt="output"
-              hint="From the router to networks in no zone."
+              hint={tr('From the router to networks in no zone.')}
               value={f.output}
               onChange={(p) => {
                 set('output', p);
@@ -609,12 +641,14 @@ function DefaultsSheet({
             />
             {toggle(
               'synFlood',
-              'SYN flood protection',
+              tr('SYN flood protection'),
               d.synFloodOption,
-              'Limits how fast each address may open new connections to the router itself. Connections through the router to the internet aren’t counted.',
+              tr(
+                'Limits how fast each address may open new connections to the router itself. Connections through the router to the internet aren’t counted.',
+              ),
             )}
             <div className="grid gap-1.5">
-              <FieldLabel htmlFor={`${id}-synrate`} label="New connections a second, per address" opt="synflood_rate" />
+              <FieldLabel htmlFor={`${id}-synrate`} label={tr('New connections a second, per address')} opt="synflood_rate" />
               <Input
                 id={`${id}-synrate`}
                 inputMode="numeric"
@@ -629,54 +663,67 @@ function DefaultsSheet({
               />
               <p className={cn('text-xs', rateError === undefined ? 'text-muted-foreground' : 'text-destructive')}>
                 {rateError ??
-                  `Each device, and each address on the internet, may open this many to the router (its pages, SSH, DNS over TCP), and twice as many at once (synflood_burst); more wait a second to be sent again. Empty is OpenWrt’s ${String(SYN_RATE_FW4)}; MilkFlint sets ${String(SYN_RATE_MILKFLINT)}.`}
+                  tr(
+                    'Each device, and each address on the internet, may open this many to the router (its pages, SSH, DNS over TCP), and twice as many at once (synflood_burst); more wait a second to be sent again. Empty is OpenWrt’s {0}; MilkFlint sets {1}.',
+                    String(SYN_RATE_FW4),
+                    String(SYN_RATE_MILKFLINT),
+                  )}
               </p>
             </div>
             {toggle(
               'dropInvalid',
-              'Drop invalid packets',
+              tr('Drop invalid packets'),
               'drop_invalid',
-              'Packets that belong to no known connection. Off is OpenWrt’s default.',
+              tr('Packets that belong to no known connection. Off is OpenWrt’s default.'),
             )}
             {toggle(
               'offload',
-              'Software flow offloading',
+              tr('Software flow offloading'),
               'flow_offloading',
-              'Established connections take a shortcut through the router: less CPU at high speeds. Smart Queue still shapes them. MilkFlint turns it on.',
+              tr(
+                'Established connections take a shortcut through the router: less CPU at high speeds. Smart Queue still shapes them. MilkFlint turns it on.',
+              ),
               false,
               <>
-                Once a connection is allowed, later packets skip most firewall and routing work. Recommended: On for home routers.
-                Turn Off only while troubleshooting. Hardware offloading and WED need this on too. UCI option:{' '}
-                <code className="font-mono">firewall.@defaults[0].flow_offloading</code>.
+                {trNodes(
+                  'Once a connection is allowed, later packets skip most firewall and routing work. Recommended: On for home routers. Turn Off only while troubleshooting. Hardware offloading and WED need this on too. UCI option: {0}.',
+                  <code className="font-mono">firewall.@defaults[0].flow_offloading</code>,
+                )}
               </>,
             )}
             {toggle(
               'offloadHw',
-              'Hardware flow offloading',
+              tr('Hardware flow offloading'),
               'flow_offloading_hw',
-              'The Ethernet chip forwards established connections by itself: no CPU at all, but Smart Queue can’t shape them. Needs software offloading.',
+              tr(
+                'The Ethernet chip forwards established connections by itself: no CPU at all, but Smart Queue can’t shape them. Needs software offloading.',
+              ),
               !f.offload && !f.offloadHw,
               <>
-                The SoC’s flow engine forwards established flows without the CPU. Recommended: leave Off unless you also run WED
-                from Tuning — hardware-forwarded packets bypass Smart Queue, so latency under load comes back. Needs software
-                offloading. UCI option: <code className="font-mono">firewall.@defaults[0].flow_offloading_hw</code>.
+                {trNodes(
+                  'The SoC’s flow engine forwards established flows without the CPU. Recommended: leave Off unless you also run WED from Tuning — hardware-forwarded packets bypass Smart Queue, so latency under load comes back. Needs software offloading. UCI option: {0}.',
+                  <code className="font-mono">firewall.@defaults[0].flow_offloading_hw</code>,
+                )}
               </>,
             )}
             {wed.on && (
-              <WedNotice title="Hardware offloading runs with Wireless Ethernet Dispatch (WED)" turningOff={wedOff}>
+              <WedNotice title={tr('Hardware offloading runs with Wireless Ethernet Dispatch (WED)')} turningOff={wedOff}>
                 {wedOff
-                  ? 'WED needs both software and hardware flow offloading.'
-                  : 'Both kinds of flow offloading are on for it, and Smart Queue is off. Turning either off here turns WED off too, and Smart Queue comes back.'}
+                  ? tr('WED needs both software and hardware flow offloading.')
+                  : tr(
+                      'Both kinds of flow offloading are on for it, and Smart Queue is off. Turning either off here turns WED off too, and Smart Queue comes back.',
+                    )}
               </WedNotice>
             )}
             {f.offloadHw && !wed.on && (
               <Alert variant="warning">
                 <AlertDescription>
-                  Smart Queue can’t shape what bypasses the CPU: latency under load comes back (
-                  <a href={href('sqm')} className="underline">
-                    Smart Queue
-                  </a>
-                  ).
+                  {trNodes(
+                    'Smart Queue can’t shape what bypasses the CPU: latency under load comes back ({0}).',
+                    <a href={href('sqm')} className="underline">
+                      Smart Queue
+                    </a>,
+                  )}
                 </AlertDescription>
               </Alert>
             )}
@@ -687,11 +734,11 @@ function DefaultsSheet({
         </div>
         <div className="flex items-center justify-between gap-3 border-t px-6 py-3">
           <p className="text-xs text-muted-foreground">
-            {changes.length === 0 ? 'No changes yet.' : 'Applies to the whole firewall.'}
+            {changes.length === 0 ? tr('No changes yet.') : tr('Applies to the whole firewall.')}
           </p>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               disabled={changes.length === 0 || rateError !== undefined}
@@ -699,7 +746,7 @@ function DefaultsSheet({
                 onSave([...(wedOff ? wed.offChanges({ keepFirewall: true }) : []), ...changes]);
               }}
             >
-              Save defaults
+              {tr('Save defaults')}
             </Button>
           </div>
         </div>
@@ -710,18 +757,48 @@ function DefaultsSheet({
 
 const columns = [
   { label: 'Zone' },
-  { label: 'Networks' },
-  { label: 'Input' },
-  { label: 'Output' },
-  { label: 'Forward' },
+  {
+    get label(): string {
+      return tr('Networks');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Input');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Output');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Forward');
+    },
+  },
   { label: 'Masq' },
   { label: 'MSS' },
-  { label: 'Forwards to' },
-  { label: 'Actions', className: 'w-24', hidden: true },
+  {
+    get label(): string {
+      return tr('Forwards to');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Actions');
+    },
+    className: 'w-24',
+    hidden: true,
+  },
 ] as const;
 
 function Flag({ on }: { on: boolean }): ReactElement {
-  return on ? <CheckIcon className="size-4 text-success" aria-label="on" /> : <span className="text-muted-foreground">—</span>;
+  return on ? (
+    <CheckIcon className="size-4 text-success" aria-label={tr('on')} />
+  ) : (
+    <span className="text-muted-foreground">—</span>
+  );
 }
 
 function Chips({ items }: { items: readonly string[] }): ReactElement {
@@ -761,11 +838,14 @@ export function ZonesTab({
   const remove = (z: Zone): void => {
     const users = zoneUsers(cfg, z.name);
     actions.confirm({
-      title: `Delete zone ${z.name}?`,
-      body: `Its networks are left in no zone, so only the defaults apply to them, and its forwardings go too.${
-        users.length === 0 ? '' : ` These still name it, and the firewall skips them until you change them: ${users.join(', ')}.`
-      }`,
-      action: 'Delete zone',
+      title: tr('Delete zone {0}?', z.name),
+      body: tr(
+        'Its networks are left in no zone, so only the defaults apply to them, and its forwardings go too.{0}',
+        users.length === 0
+          ? ''
+          : ' ' + tr('These still name it, and the firewall skips them until you change them: {0}.', users.join(', ')),
+      ),
+      action: tr('Delete zone'),
       changes: [
         { op: 'delete', config: 'firewall', section: z.section },
         ...cfg.forwardings
@@ -780,25 +860,25 @@ export function ZonesTab({
         setOpen({ kind: 'defaults' });
       }}
     >
-      <SettingsIcon /> Edit
+      <SettingsIcon /> {tr('Edit')}
     </HeaderButton>
   );
   const defaultsNotes = [
-    cfg.defaults.synFlood ? `SYN flood protection ${synRateLabel(cfg.defaults.synRate)}` : 'no SYN flood protection',
-    cfg.defaults.dropInvalid && 'drops invalid',
-    cfg.defaults.offloadHw ? 'hardware offloading' : cfg.defaults.offload && 'software offloading',
+    cfg.defaults.synFlood ? tr('SYN flood protection {0}', synRateLabel(cfg.defaults.synRate)) : tr('no SYN flood protection'),
+    cfg.defaults.dropInvalid && tr('drops invalid'),
+    cfg.defaults.offloadHw ? tr('hardware offloading') : cfg.defaults.offload && tr('software offloading'),
   ].filter((x): x is string => typeof x === 'string');
   const zoneActions = (z: Zone): ReactElement => (
     <span className="flex items-center justify-end">
       <RowButton
-        label={`Edit zone ${z.name}`}
+        label={tr('Edit zone {0}', z.name)}
         icon={SquarePenIcon}
         onClick={() => {
           setOpen({ kind: 'zone', zone: z });
         }}
       />
       <RowButton
-        label={`Delete zone ${z.name}`}
+        label={tr('Delete zone {0}', z.name)}
         icon={Trash2Icon}
         disabled={actions.applying}
         onClick={() => {
@@ -817,7 +897,7 @@ export function ZonesTab({
           <span className="font-mono text-xs font-medium">{z.name}</span>
         </span>
         <span className="text-xs text-muted-foreground">
-          {managed === undefined ? title : `${zoneTitle(z.name, cfg)} · ${managed.title} page`}
+          {managed === undefined ? title : tr('{0} · {1} page', zoneTitle(z.name, cfg), managed.title)}
         </span>
       </span>
     );
@@ -827,7 +907,8 @@ export function ZonesTab({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {cfg.zones.length} zone{cfg.zones.length === 1 ? '' : 's'}, {on.length} forwarding{on.length === 1 ? '' : 's'}
+          {tr(cfg.zones.length === 1 ? '{0} zone' : '{0} zones', cfg.zones.length)},{' '}
+          {tr(on.length === 1 ? '{0} forwarding' : '{0} forwardings', on.length)}
         </p>
         <Button
           size="sm"
@@ -836,7 +917,7 @@ export function ZonesTab({
             setOpen({ kind: 'zone', zone: undefined });
           }}
         >
-          <PlusIcon /> Add zone
+          <PlusIcon /> {tr('Add zone')}
         </Button>
       </div>
       <div className="flex flex-col gap-2">
@@ -848,7 +929,7 @@ export function ZonesTab({
               </thead>
               <tbody>
                 <GroupHeader
-                  title={<span className="font-medium">Zones</span>}
+                  title={<span className="font-medium">{tr('Zones')}</span>}
                   count={cfg.zones.length}
                   noun={['zone', 'zones']}
                   colSpan={columns.length}
@@ -888,12 +969,12 @@ export function ZonesTab({
                 ))}
               </tbody>
               <tbody>
-                <GroupHeader title={<span className="font-medium">Defaults</span>} colSpan={columns.length} />
+                <GroupHeader title={<span className="font-medium">{tr('Defaults')}</span>} colSpan={columns.length} />
                 <tr>
                   <td className="px-3 py-2">
                     <span className="flex flex-col">
-                      <span className="font-mono text-xs font-medium">defaults</span>
-                      <span className="text-xs text-muted-foreground">what no zone covers</span>
+                      <span className="font-mono text-xs font-medium">{tr('defaults')}</span>
+                      <span className="text-xs text-muted-foreground">{tr('what no zone covers')}</span>
                     </span>
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">—</td>
@@ -912,7 +993,7 @@ export function ZonesTab({
                   <td className="px-2 py-1">
                     <span className="flex justify-end">
                       <RowButton
-                        label="Edit the defaults"
+                        label={tr('Edit the defaults')}
                         icon={SquarePenIcon}
                         onClick={() => {
                           setOpen({ kind: 'defaults' });
@@ -925,7 +1006,11 @@ export function ZonesTab({
             </table>
           </div>
           <div className="lg:hidden">
-            <GroupHeader title={<span className="font-medium">Zones</span>} count={cfg.zones.length} noun={['zone', 'zones']} />
+            <GroupHeader
+              title={<span className="font-medium">{tr('Zones')}</span>}
+              count={cfg.zones.length}
+              noun={['zone', 'zones']}
+            />
             <ul className="divide-y">
               {cfg.zones.map((z) => (
                 <li key={z.section} className="flex flex-col gap-2 px-4 py-3">
@@ -934,27 +1019,27 @@ export function ZonesTab({
                     {zoneActions(z)}
                   </span>
                   <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 text-xs">
-                    <dt className="text-muted-foreground">Networks</dt>
+                    <dt className="text-muted-foreground">{tr('Networks')}</dt>
                     <dd>
                       <Chips items={z.networks} />
                     </dd>
-                    <dt className="text-muted-foreground">To the router (input)</dt>
+                    <dt className="text-muted-foreground">{tr('To the router (input)')}</dt>
                     <dd>
                       <VerdictBadge verdict={z.input} />
                     </dd>
-                    <dt className="text-muted-foreground">From the router (output)</dt>
+                    <dt className="text-muted-foreground">{tr('From the router (output)')}</dt>
                     <dd>
                       <VerdictBadge verdict={z.output} />
                     </dd>
-                    <dt className="text-muted-foreground">Within the zone (forward)</dt>
+                    <dt className="text-muted-foreground">{tr('Within the zone (forward)')}</dt>
                     <dd>
                       <VerdictBadge verdict={z.forward} />
                     </dd>
                     <dt className="text-muted-foreground">Masquerading</dt>
-                    <dd>{z.masq ? 'On' : 'Off'}</dd>
-                    <dt className="text-muted-foreground">MSS clamping</dt>
-                    <dd>{z.mtuFix ? 'On' : 'Off'}</dd>
-                    <dt className="text-muted-foreground">Forwards to</dt>
+                    <dd>{z.masq ? tr('On') : tr('Off')}</dd>
+                    <dt className="text-muted-foreground">{tr('MSS clamping')}</dt>
+                    <dd>{z.mtuFix ? tr('On') : tr('Off')}</dd>
+                    <dt className="text-muted-foreground">{tr('Forwards to')}</dt>
                     <dd>
                       <Chips items={on.filter((f) => f.src === z.name).map((f) => f.dest)} />
                     </dd>
@@ -962,28 +1047,28 @@ export function ZonesTab({
                 </li>
               ))}
             </ul>
-            <GroupHeader title={<span className="font-medium">Defaults</span>} action={editDefaults} />
+            <GroupHeader title={<span className="font-medium">{tr('Defaults')}</span>} action={editDefaults} />
             <div className="flex flex-col gap-2 px-4 py-3">
               <span className="flex flex-col">
-                <span className="font-mono text-xs font-medium">defaults</span>
-                <span className="text-xs text-muted-foreground">what no zone covers</span>
+                <span className="font-mono text-xs font-medium">{tr('defaults')}</span>
+                <span className="text-xs text-muted-foreground">{tr('what no zone covers')}</span>
               </span>
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 text-xs">
-                <dt className="text-muted-foreground">To the router (input)</dt>
+                <dt className="text-muted-foreground">{tr('To the router (input)')}</dt>
                 <dd>
                   <VerdictBadge verdict={cfg.defaults.input} />
                 </dd>
-                <dt className="text-muted-foreground">From the router (output)</dt>
+                <dt className="text-muted-foreground">{tr('From the router (output)')}</dt>
                 <dd>
                   <VerdictBadge verdict={cfg.defaults.output} />
                 </dd>
-                <dt className="text-muted-foreground">Between zones (forward)</dt>
+                <dt className="text-muted-foreground">{tr('Between zones (forward)')}</dt>
                 <dd>
                   <VerdictBadge verdict={cfg.defaults.forward} />
                 </dd>
                 {defaultsNotes.length > 0 && (
                   <>
-                    <dt className="text-muted-foreground">Also</dt>
+                    <dt className="text-muted-foreground">{tr('Also')}</dt>
                     <dd>{defaultsNotes.join(' · ')}</dd>
                   </>
                 )}
@@ -992,17 +1077,20 @@ export function ZonesTab({
           </div>
         </Card>
         <p className="text-xs text-muted-foreground lg:text-right">
-          Input: connections to the router · Output: from the router · Forward: between a zone’s own networks · Forwards to: zones
-          it may start connections to, one way; replies always come back.
+          {tr(
+            'Input: connections to the router · Output: from the router · Forward: between a zone’s own networks · Forwards to: zones it may start connections to, one way; replies always come back.',
+          )}
         </p>
       </div>
       <NatTable data={data} counters={counters} actions={actions} />
       {cfg.ipsets + cfg.includes > 0 && (
         <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-          Your firewall also has {cfg.ipsets > 0 && `${String(cfg.ipsets)} IP set${cfg.ipsets === 1 ? '' : 's'}`}
-          {cfg.ipsets > 0 && cfg.includes > 0 && ' and '}
-          {cfg.includes > 0 && `${String(cfg.includes)} custom include${cfg.includes === 1 ? '' : 's'}`}; they keep working, but
-          are preserved, but are not editable in this version of MilkFlint.
+          {trNodes(
+            'Your firewall also has {0}{1}{2}; they keep working, but are preserved, but are not editable in this version of MilkFlint.',
+            cfg.ipsets > 0 && tr(cfg.ipsets === 1 ? '{0} IP set' : '{0} IP sets', String(cfg.ipsets)),
+            cfg.ipsets > 0 && cfg.includes > 0 && ' ' + tr('and') + ' ',
+            cfg.includes > 0 && tr(cfg.includes === 1 ? '{0} custom include' : '{0} custom includes', String(cfg.includes)),
+          )}
         </p>
       )}
       {open?.kind === 'zone' && <ZoneSheet zone={open.zone} data={data} onClose={close} onSave={save} />}

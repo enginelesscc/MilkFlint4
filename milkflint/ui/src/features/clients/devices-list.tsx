@@ -1,6 +1,7 @@
 // The devices as a table on a wide screen and a card each on a phone, with
 // the same facts and the same action: a click on a row (or its edit button)
 // opens the device's side sheet; on a phone, its edit button.
+import { tr, trNodes } from '@/lib/i18n';
 import { CableIcon, MonitorSmartphoneIcon, PinIcon, SquarePenIcon, WifiIcon } from 'lucide-react';
 import type { MouseEvent, ReactElement } from 'react';
 import { SignalReading } from '@/components/charts/signal-bars';
@@ -15,12 +16,37 @@ import { connectionText, deviceLabel, reservedIp } from './model';
 import { displaySpeed } from './speed';
 
 const columns = [
-  { label: 'Device', className: 'pl-5' },
-  { label: 'Connection' },
+  {
+    get label(): string {
+      return tr('Device');
+    },
+    className: 'pl-5',
+  },
+  {
+    get label(): string {
+      return tr('Connection');
+    },
+  },
   { label: 'Signal' },
-  { label: 'Speed', className: 'text-right' },
-  { label: 'Connected', className: 'text-right' },
-  { label: 'Edit', className: 'w-14 pr-4', hidden: true },
+  {
+    get label(): string {
+      return tr('Speed');
+    },
+    className: 'text-right',
+  },
+  {
+    get label(): string {
+      return tr('Connected');
+    },
+    className: 'text-right',
+  },
+  {
+    get label(): string {
+      return tr('Edit');
+    },
+    className: 'w-14 pr-4',
+    hidden: true,
+  },
 ] as const;
 
 function KindIcon({ d }: { d: Device }): ReactElement {
@@ -37,7 +63,7 @@ function Name({ d }: { d: Device }): ReactElement {
       </span>
       {reservedIp(d.reservation) !== undefined && (
         <Badge variant="secondary" className="h-5 gap-1 px-2 font-normal">
-          <PinIcon /> Reserved
+          <PinIcon /> {tr('Reserved')}
         </Badge>
       )}
     </span>
@@ -69,7 +95,8 @@ function Connection({ d }: { d: Device }): ReactElement {
 function Address({ d }: { d: Device }): ReactElement {
   return (
     <span className="text-xs break-all text-muted-foreground">
-      {d.ip === undefined ? 'no address' : <span className="font-mono">{d.ip}</span>} · <span className="font-mono">{d.mac}</span>
+      {d.ip === undefined ? tr('no address') : <span className="font-mono">{d.ip}</span>} ·{' '}
+      <span className="font-mono">{d.mac}</span>
     </span>
   );
 }
@@ -80,7 +107,7 @@ function Speed({ d }: { d: Device }): ReactElement {
   return (
     <span
       className={cn('whitespace-nowrap tabular', !shown.live && 'text-muted-foreground')}
-      title={shown.live ? 'Live traffic' : 'Link rate'}
+      title={shown.live ? tr('Live traffic') : tr('Link rate')}
     >
       {shown.text}
     </span>
@@ -98,7 +125,7 @@ export function DevicesList({
 }): ReactElement {
   const edit = (d: Device): ReactElement => (
     <RowButton
-      label={`Edit ${d.name ?? d.mac}`}
+      label={tr('Edit {0}', d.name ?? d.mac)}
       icon={SquarePenIcon}
       disabled={busy}
       onClick={() => {
@@ -177,7 +204,7 @@ export function DevicesList({
             {(d.down !== undefined || d.up !== undefined || d.wifi?.rate !== undefined || d.wifi?.connected !== undefined) && (
               <span className="flex flex-wrap gap-x-4 pl-6.5 text-xs text-muted-foreground tabular">
                 <Speed d={d} />
-                {d.wifi?.connected !== undefined && <span>Connected {formatDuration(d.wifi.connected)}</span>}
+                {d.wifi?.connected !== undefined && <span>{trNodes('Connected {0}', formatDuration(d.wifi.connected))}</span>}
               </span>
             )}
           </li>

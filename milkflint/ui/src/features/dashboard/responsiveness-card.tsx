@@ -3,6 +3,7 @@
 // with the line's traffic while Home is open, load-store.ts), the hour's
 // typical, worst, lost, jitter, DNS lookup and gateway, and the hour as a
 // chart with the busy stretches Home saw shaded.
+import { tr, trNodes } from '@/lib/i18n';
 import { memo, type ReactElement, type ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Poll } from '@/hooks/use-poll';
@@ -41,7 +42,7 @@ const quietly = (text: string): ReactElement => <span className="text-sm font-no
 
 export const ResponsivenessCard = memo(function ResponsivenessCard({ live }: { live: Poll<Live> }): ReactElement {
   const pairs = useLoadPairs();
-  const link = <WidgetLink href={href('network-quality')}>Network quality</WidgetLink>;
+  const link = <WidgetLink href={href('network-quality')}>{tr('Network quality')}</WidgetLink>;
 
   if (live.data === undefined) {
     return (
@@ -52,7 +53,7 @@ export const ResponsivenessCard = memo(function ResponsivenessCard({ live }: { l
             <Skeleton className="h-28 w-full" />
           </div>
         ) : (
-          <OffNote action={link}>Network Quality didn’t answer, so there are no pings to show.</OffNote>
+          <OffNote action={link}>{tr('Network Quality didn’t answer, so there are no pings to show.')}</OffNote>
         )}
       </Widget>
     );
@@ -61,9 +62,9 @@ export const ResponsivenessCard = memo(function ResponsivenessCard({ live }: { l
   const { status, samples } = live.data;
   if (!status.enabled) {
     return (
-      <Widget aside={<StateBadge tone="off">Not measured</StateBadge>}>
-        <OffNote action={<WidgetLink href={href('network-quality')}>Turn on Network Quality</WidgetLink>}>
-          Network Quality pings the internet every few seconds to show how quickly it answers.
+      <Widget aside={<StateBadge tone="off">{tr('Not measured')}</StateBadge>}>
+        <OffNote action={<WidgetLink href={href('network-quality')}>{tr('Turn on Network Quality')}</WidgetLink>}>
+          {tr('Network Quality pings the internet every few seconds to show how quickly it answers.')}
         </OffNote>
       </Widget>
     );
@@ -95,7 +96,7 @@ export const ResponsivenessCard = memo(function ResponsivenessCard({ live }: { l
 
   return (
     <Widget
-      status={target === undefined ? undefined : `Ping to ${target}`}
+      status={target === undefined ? undefined : tr('Ping to {0}', target)}
       aside={
         <>
           <StateBadge tone={r.state.tone}>{r.state.label}</StateBadge>
@@ -107,12 +108,12 @@ export const ResponsivenessCard = memo(function ResponsivenessCard({ live }: { l
       <div className="grid flex-1 grid-rows-[auto_1fr] gap-x-6 gap-y-4 px-5 @lg:grid-cols-[13rem_minmax(0,1fr)] @lg:grid-rows-1">
         <dl className="grid grid-cols-3 content-start gap-x-4 gap-y-3 @lg:grid-cols-2">
           <div className="col-span-2 flex flex-col @lg:col-span-1">
-            <dt className="text-xs text-muted-foreground">Ping now</dt>
+            <dt className="text-xs text-muted-foreground">{tr('Ping now')}</dt>
             <dd className="text-3xl font-semibold tracking-tight tabular">
               {r.now === undefined ? (
                 '—'
               ) : r.now === null ? (
-                <span className="text-destructive">Lost</span>
+                <span className="text-destructive">{tr('Lost')}</span>
               ) : (
                 formatNumber(r.now, r.now < 10 ? 1 : 0)
               )}
@@ -122,31 +123,39 @@ export const ResponsivenessCard = memo(function ResponsivenessCard({ live }: { l
             </dd>
           </div>
           <div className="flex min-w-0 flex-col">
-            <dt className="text-xs text-muted-foreground">Score</dt>
+            <dt className="text-xs text-muted-foreground">{tr('Score')}</dt>
             <dd className="flex flex-col items-start gap-1">
               <span className="text-xl font-semibold tabular">
                 {score ?? '—'}
                 <span className="ml-0.5 text-xs font-normal text-muted-foreground">/100</span>
               </span>
-              {scored === undefined ? quietly('Measuring…') : <StateBadge tone={scored.tone}>{scored.label}</StateBadge>}
+              {scored === undefined ? quietly(tr('Measuring…')) : <StateBadge tone={scored.tone}>{scored.label}</StateBadge>}
             </dd>
           </div>
-          <Reading label="At rest">
-            {load.paired === 0 ? quietly('Measuring…') : load.atRest === undefined ? quietly('Not seen') : ms(load.atRest)}
+          <Reading label={tr('At rest')}>
+            {load.paired === 0
+              ? quietly(tr('Measuring…'))
+              : load.atRest === undefined
+                ? quietly(tr('Not seen'))
+                : ms(load.atRest)}
           </Reading>
           <Reading
-            label="Under load"
-            note={delta === undefined ? undefined : `${delta >= 0 ? '+' : '−'}${ms(Math.abs(delta))} on rest`}
+            label={tr('Under load')}
+            note={delta === undefined ? undefined : tr('{0}{1} on rest', delta >= 0 ? '+' : '−', ms(Math.abs(delta)))}
           >
-            {load.paired === 0 ? quietly('Measuring…') : load.underLoad === undefined ? quietly('None seen') : ms(load.underLoad)}
+            {load.paired === 0
+              ? quietly(tr('Measuring…'))
+              : load.underLoad === undefined
+                ? quietly(tr('None seen'))
+                : ms(load.underLoad)}
           </Reading>
-          <Figure label="Typical" value={r.hour.typical === undefined ? '—' : ms(r.hour.typical)} />
-          <Figure label="Slowest 5%" value={r.hour.worst === undefined ? '—' : ms(r.hour.worst)} />
-          <Figure label="Peak" value={r.hour.peak === undefined ? '—' : ms(r.hour.peak)} />
-          <Figure label="Lost" value={formatPercent(r.hour.loss)} tone={r.hour.loss > 0.02 ? 'warning' : undefined} />
+          <Figure label={tr('Typical')} value={r.hour.typical === undefined ? '—' : ms(r.hour.typical)} />
+          <Figure label={tr('Slowest 5%')} value={r.hour.worst === undefined ? '—' : ms(r.hour.worst)} />
+          <Figure label={tr('Peak')} value={r.hour.peak === undefined ? '—' : ms(r.hour.peak)} />
+          <Figure label={tr('Lost')} value={formatPercent(r.hour.loss)} tone={r.hour.loss > 0.02 ? 'warning' : undefined} />
           {/* these go before the graph does, when the widget is short of room */}
           <Figure fit={1} label="Jitter" value={time(hourly.jitter)} />
-          <Figure fit={1} label="DNS lookup" value={time(hourly.probes.dns.typical)} />
+          <Figure fit={1} label={tr('DNS lookup')} value={time(hourly.probes.dns.typical)} />
           {!hourly.gatewaySilent && <Figure fit={1} label="Gateway" value={time(hourly.probes.gateway.typical)} />}
         </dl>
         <div className="flex min-w-0 flex-col gap-1">
@@ -161,30 +170,35 @@ export const ResponsivenessCard = memo(function ResponsivenessCard({ live }: { l
             step={step}
             format={(v) => `${String(Math.round(v))} ms`}
             hoverFormat={ms}
-            label={`Ping over the last hour: typically ${r.hour.typical === undefined ? 'unknown' : ms(r.hour.typical)}, ${formatPercent(r.hour.loss)} lost`}
+            label={tr(
+              'Ping over the last hour: typically {0}, {1} lost',
+              r.hour.typical === undefined ? tr('unknown') : ms(r.hour.typical),
+              formatPercent(r.hour.loss),
+            )}
             xLabels={[
-              { t: from, label: '1 h ago' },
+              { t: from, label: tr('1 h ago') },
               ...ticks.filter((t) => t.t - from > 900 && status.now - t.t > 900),
-              { t: status.now, label: 'Now' },
+              { t: status.now, label: tr('Now') },
             ]}
-            marks={lost.length === 0 ? undefined : { label: 'Lost', color: 'var(--destructive)', times: lost }}
+            marks={lost.length === 0 ? undefined : { label: tr('Lost'), color: 'var(--destructive)', times: lost }}
             bands={load.stretches.map((b, i) => ({
               ...b,
               // the newest stretch is labelled; older ones would crowd it
-              label: i === load.stretches.length - 1 ? `Busy line ${hhmm(b.from)}` : undefined,
+              label: i === load.stretches.length - 1 ? tr('Busy line {0}', hhmm(b.from)) : undefined,
             }))}
             className="min-h-24"
           />
           <p data-fit className="text-xs text-muted-foreground">
-            {since === undefined
-              ? 'At rest and under load: measuring while Home is open.'
-              : load.busy === 0
-                ? `No load seen since you opened Home (${hhmm(since)}).`
-                : `At rest and under load: since ${hhmm(since)}, while Home is open; shaded where the line was busy.`}{' '}
-            Typical (the median), slowest 5% (95% of pings were quicker), peak (the single slowest ping), lost, jitter, DNS lookup
-            and gateway: the last hour; the score, as on Network quality: the last 5 minutes.
-            {lost.length > 0 && ' Ticks along the foot are pings that got no answer.'}
-            {cut !== undefined && ` The scale stops at ${String(top)} ms; the highest was ${ms(cut)}.`}
+            {trNodes(
+              '{0} Typical (the median), slowest 5% (95% of pings were quicker), peak (the single slowest ping), lost, jitter, DNS lookup and gateway: the last hour; the score, as on Network quality: the last 5 minutes.{1}{2}',
+              since === undefined
+                ? tr('At rest and under load: measuring while Home is open.')
+                : load.busy === 0
+                  ? tr('No load seen since you opened Home ({0}).', hhmm(since))
+                  : tr('At rest and under load: since {0}, while Home is open; shaded where the line was busy.', hhmm(since)),
+              lost.length > 0 && ' ' + tr('Ticks along the foot are pings that got no answer.'),
+              cut !== undefined && ' ' + tr('The scale stops at {0} ms; the highest was {1}.', String(top), ms(cut)),
+            )}
           </p>
         </div>
       </div>

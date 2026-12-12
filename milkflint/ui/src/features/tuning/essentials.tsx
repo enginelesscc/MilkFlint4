@@ -1,6 +1,7 @@
 // Performance tuning's essentials: how what the ports receive is spread over
 // the CPUs (packet steering), and the shortcut for established connections
 // (flow offloading, in software or in the chip with WED).
+import { tr, trNodes } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { CardHeading } from '@/components/card-heading';
 import { Field } from '@/components/field';
@@ -32,17 +33,23 @@ import { wedNeedsRestart, wedNow } from './wed';
 
 export type SetForm = <K extends keyof TuningForm>(key: K, value: TuningForm[K]) => void;
 
-const RSS_MISSING =
-  'Needs an image whose Ethernet has its four receive rings (MilkFlint’s RSS patches). This one doesn’t, so the RPS layout is used.';
-const PPPOE_RSS =
-  'Your internet connection is PPPoE, which RSS can’t spread: its downloads all arrive on ring 0, and only that ring is spread, in software. Automatic uses the RPS layout for it.';
+const getRssMissing = () =>
+  tr(
+    'Needs an image whose Ethernet has its four receive rings (MilkFlint’s RSS patches). This one doesn’t, so the RPS layout is used.',
+  );
+const getPppoeRss = () =>
+  tr(
+    'Your internet connection is PPPoE, which RSS can’t spread: its downloads all arrive on ring 0, and only that ring is spread, in software. Automatic uses the RPS layout for it.',
+  );
 
 /** What Automatic runs, and why when it isn't RSS */
 function autoText(inUse: SteeringInUse, line: { pppoe: boolean; rssMissing: boolean }): string {
   if (inUse === 'rss') return 'RSS';
   return line.pppoe
-    ? 'RPS, as your internet connection is PPPoE, which the hardware’s RSS can’t spread: CPU 0 receives every download and packet steering spreads the connections over CPUs 1–3, each with its own Smart Queue queue when multi-queue is on'
-    : 'RPS, as this image has no RSS rings';
+    ? tr(
+        'RPS, as your internet connection is PPPoE, which the hardware’s RSS can’t spread: CPU 0 receives every download and packet steering spreads the connections over CPUs 1–3, each with its own Smart Queue queue when multi-queue is on',
+      )
+    : tr('RPS, as this image has no RSS rings');
 }
 
 function isSteering(v: string): v is Steering {
@@ -67,10 +74,10 @@ export function SteeringCard({
   const queue = queueSwitch(form, data);
   const chosen = steeringOptions[form.steering].description;
   // RSS chosen where it can't be, or can't spread the internet connection
-  const status = form.steering !== 'rss' ? undefined : rssMissing ? RSS_MISSING : data.pppoe ? PPPOE_RSS : undefined;
+  const status = form.steering !== 'rss' ? undefined : rssMissing ? getRssMissing() : data.pppoe ? getPppoeRss() : undefined;
   return (
     <Card>
-      <CardHeading title="Packet steering" description="How what the ports receive is spread over the CPUs." />
+      <CardHeading title={tr('Packet steering')} description={tr('How what the ports receive is spread over the CPUs.')} />
       <CardContent className="divide-y">
         <Field
           id="steering"
@@ -84,7 +91,7 @@ export function SteeringCard({
                 {steeringIds.map((id) => (
                   <li key={id}>
                     <span className="font-medium">{steeringOptions[id].label}.</span>{' '}
-                    {id === 'rss' && rssMissing ? RSS_MISSING : steeringOptions[id].description}
+                    {id === 'rss' && rssMissing ? getRssMissing() : steeringOptions[id].description}
                   </li>
                 ))}
               </ul>
@@ -118,15 +125,19 @@ export function SteeringCard({
             </SelectContent>
           </Select>
         </Field>
-        {form.steering === 'auto' && <NowRow label="Automatic uses">{autoText(steeringInUse('auto', line), line)}</NowRow>}
+        {form.steering === 'auto' && <NowRow label={tr('Automatic uses')}>{autoText(steeringInUse('auto', line), line)}</NowRow>}
         {queue !== undefined && (
           <Field
             id="followQueue"
-            label={queue ? 'Also turn on multi-queue CAKE' : 'Also switch Smart Queue to single-queue CAKE'}
+            label={queue ? tr('Also turn on multi-queue CAKE') : tr('Also switch Smart Queue to single-queue CAKE')}
             {...explain(
               queue
-                ? 'Smart Queue then runs one CAKE queue per CPU that receives downloads, each on its own CPU, sharing your speed (cake_mq). It restarts for a moment.'
-                : 'This layout sends every download through one queue, so multi-queue CAKE would run as one queue anyway. Smart Queue restarts for a moment.',
+                ? tr(
+                    'Smart Queue then runs one CAKE queue per CPU that receives downloads, each on its own CPU, sharing your speed (cake_mq). It restarts for a moment.',
+                  )
+                : tr(
+                    'This layout sends every download through one queue, so multi-queue CAKE would run as one queue anyway. Smart Queue restarts for a moment.',
+                  ),
               [`sqm.${data.sqm?.section ?? '<queue>'}.use_mq`, 'milkflint.cake.multi_queue'],
             )}
           >
@@ -164,29 +175,31 @@ export function OffloadCard({
   return (
     <Card>
       <CardHeading
-        title="Flow offloading"
-        description="A shortcut through the router for connections the firewall has already let through."
+        title={tr('Flow offloading')}
+        description={tr('A shortcut through the router for connections the firewall has already let through.')}
       />
       <CardContent>
         {data.firewall === undefined ? (
           <p className="py-3.5 text-sm text-muted-foreground">
-            The firewall has no defaults section to set it in.{' '}
-            <a href={href('firewall')} className="font-medium link">
-              Open Firewall settings
-            </a>
-            .
+            {trNodes(
+              'The firewall has no defaults section to set it in. {0}.',
+              <a href={href('firewall')} className="font-medium link">
+                {tr('Open Firewall settings')}
+              </a>,
+            )}
           </p>
         ) : (
           <div className="divide-y">
             <Field
               id="offload"
-              label="Software flow offloading"
+              label={tr('Software flow offloading')}
               {...explain(
-                `Once a connection is established, its packets skip most of the firewall and routing work: much less CPU at high speeds. Smart Queue still shapes them. Off sends every packet the long way, for troubleshooting.${
+                tr(
+                  'Once a connection is established, its packets skip most of the firewall and routing work: much less CPU at high speeds. Smart Queue still shapes them. Off sends every packet the long way, for troubleshooting.{0}',
                   !form.offload && (data.form.wed || data.firewall.hardware)
-                    ? ' Hardware offloading, which needs it, is turned off too.'
-                    : ''
-                }`,
+                    ? ' ' + tr('Hardware offloading, which needs it, is turned off too.')
+                    : '',
+                ),
                 ['firewall.@defaults[0].flow_offloading', 'firewall.@defaults[0].flow_offloading_hw'],
               )}
             >
@@ -201,11 +214,13 @@ export function OffloadCard({
             </Field>
             <Field
               id="wed"
-              label="Hardware offloading (WED)"
+              label={tr('Hardware offloading (WED)')}
               {...(data.accessPoint
-                ? { status: 'Not as an access point: nothing is routed there that the hardware could take over.' }
+                ? { status: tr('Not as an access point: nothing is routed there that the hardware could take over.') }
                 : explain(
-                    'The router’s chip forwards established connections by itself, Wi-Fi included, and no CPU sees their packets: the least CPU and the highest speeds. Those packets also pass by everything the router does in software to keep latency low, so Smart Queue is turned off and the Wi-Fi’s own queue limits, fairness and pacing no longer reach them: expect more delay when the line or the Wi-Fi is busy. You’re shown what changes before it’s saved, and it takes a restart of the router.',
+                    tr(
+                      'The router’s chip forwards established connections by itself, Wi-Fi included, and no CPU sees their packets: the least CPU and the highest speeds. Those packets also pass by everything the router does in software to keep latency low, so Smart Queue is turned off and the Wi-Fi’s own queue limits, fairness and pacing no longer reach them: expect more delay when the line or the Wi-Fi is busy. You’re shown what changes before it’s saved, and it takes a restart of the router.',
+                    ),
                     ['milkflint.wifi.wed'],
                   ))}
             >
@@ -219,31 +234,36 @@ export function OffloadCard({
                     if (v) set('offload', true);
                   }}
                 />
-                <Badge variant="outline">Off by default</Badge>
+                <Badge variant="outline">{tr('Off by default')}</Badge>
               </div>
             </Field>
             {wed !== undefined && (data.form.wed || wed.loaded === true) && (
-              <NowRow label="WED in use now">{wedNow(data.form.wed, wed)}</NowRow>
+              <NowRow label={tr('WED in use now')}>{wedNow(data.form.wed, wed)}</NowRow>
             )}
             {pending && (
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
                 <Note tone="warning" icon={<RotateCwIcon />} className="min-w-0 flex-1">
                   {data.form.wed
-                    ? 'The Wi-Fi driver takes WED when the router restarts. Until then only wired connections are forwarded in hardware.'
-                    : 'The Wi-Fi driver lets go of WED when the router restarts. Until then the Wi-Fi’s fairness and the hold of a silent phone work only in part.'}
+                    ? tr(
+                        'The Wi-Fi driver takes WED when the router restarts. Until then only wired connections are forwarded in hardware.',
+                      )
+                    : tr(
+                        'The Wi-Fi driver lets go of WED when the router restarts. Until then the Wi-Fi’s fairness and the hold of a silent phone work only in part.',
+                      )}
                 </Note>
                 <Button size="sm" variant="outline" onClick={onRestart}>
-                  Restart the router
+                  {tr('Restart the router')}
                 </Button>
               </div>
             )}
             {!data.form.wed && data.firewall.hardware && (
               <p className="py-3.5 text-sm text-muted-foreground">
-                Hardware offloading without WED is on in the{' '}
-                <a href={href('firewall')} className="font-medium link">
-                  Firewall
-                </a>
-                : wired connections are forwarded in hardware, past Smart Queue.
+                {trNodes(
+                  'Hardware offloading without WED is on in the {0}: wired connections are forwarded in hardware, past Smart Queue.',
+                  <a href={href('firewall')} className="font-medium link">
+                    Firewall
+                  </a>,
+                )}
               </p>
             )}
           </div>

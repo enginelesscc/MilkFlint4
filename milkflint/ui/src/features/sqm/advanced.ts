@@ -12,6 +12,7 @@
 // download while squash_ingress is on (its default), and both add wash to
 // the download while squash_dscp is on (its default). The opts come last.
 // The fq_codel-only options (limits, targets, ECN) don't apply to CAKE.
+import { tr } from '@/lib/i18n';
 import { bool, type Change, type Section, sectionChanges, str } from '@/lib/api/uci';
 import { takesWhole, type Whole, wholeOf, wholeValue, words } from './gso';
 import { type MultiQueue, multiQueueOf, multiQueueValue, usesMultiQueue } from './multi-queue';
@@ -275,26 +276,26 @@ export function validateAdvanced(f: AdvancedForm, data: AdvancedData): AdvancedE
   const e: AdvancedErrors = {};
   // the kernel refuses it with multi-queue CAKE, and the download then goes unshaped
   if (f.down.autorate && downloadMq(f, data))
-    e['down.autorate'] = 'Not with multi-queue CAKE, which can’t: turn Multi-queue off first.';
+    e['down.autorate'] = tr('Not with multi-queue CAKE, which can’t: turn Multi-queue off first.');
   for (const dir of ['down', 'up'] as const) {
     const d = f[dir];
     if (d.rtt !== '' && !(RTT_PRESETS as readonly string[]).includes(d.rtt) && !TIME.test(d.rtt))
-      e[`${dir}.rtt`] = 'A time such as 50ms, 1s or 500us.';
-    if (d.memlimit !== '' && !SIZE.test(d.memlimit)) e[`${dir}.memlimit`] = 'Bytes, or with a unit: 4mb, 512kb.';
-    if (d.fwmark !== '' && !MARK.test(d.fwmark)) e[`${dir}.fwmark`] = 'A mask such as 0xff.';
+      e[`${dir}.rtt`] = tr('A time such as 50ms, 1s or 500us.');
+    if (d.memlimit !== '' && !SIZE.test(d.memlimit)) e[`${dir}.memlimit`] = tr('Bytes, or with a unit: 4mb, 512kb.');
+    if (d.fwmark !== '' && !MARK.test(d.fwmark)) e[`${dir}.fwmark`] = tr('A mask such as 0xff.');
     const extra = words(d.extra);
     const taken = extra.find((w) => groupOf(w) !== undefined || SQM_OWN.has(w));
     const last = extra.at(-1);
     if (taken !== undefined)
-      e[`${dir}.extra`] = SQM_OWN.has(taken) ? `sqm sets ${taken} itself.` : `${taken} has its own setting above.`;
-    else if (last !== undefined && TAKES_VALUE.has(last)) e[`${dir}.extra`] = `${last} needs a value after it.`;
+      e[`${dir}.extra`] = SQM_OWN.has(taken) ? tr('sqm sets {0} itself.', taken) : tr('{0} has its own setting above.', taken);
+    else if (last !== undefined && TAKES_VALUE.has(last)) e[`${dir}.extra`] = tr('{0} needs a value after it.', last);
     else if (extra.some((w) => !/^[\w.:-]+$/.test(w)))
-      e[`${dir}.extra`] = 'CAKE keywords only: letters, digits, dots, colons and dashes.';
+      e[`${dir}.extra`] = tr('CAKE keywords only: letters, digits, dots, colons and dashes.');
   }
-  if (!int(f.overhead, -64, 256)) e['overhead'] = 'Bytes, -64 to 256.';
-  if (f.mpu !== '' && !int(f.mpu, 0, 256)) e['mpu'] = 'Bytes, 0 to 256.';
-  if (f.mtu !== '' && !int(f.mtu, 0, 65535)) e['mtu'] = 'Bytes, up to 65535.';
-  if (f.tsize !== '' && !int(f.tsize, 1, 65535)) e['tsize'] = 'Entries, 1 to 65535.';
+  if (!int(f.overhead, -64, 256)) e['overhead'] = tr('Bytes, -64 to 256.');
+  if (f.mpu !== '' && !int(f.mpu, 0, 256)) e['mpu'] = tr('Bytes, 0 to 256.');
+  if (f.mtu !== '' && !int(f.mtu, 0, 65535)) e['mtu'] = tr('Bytes, up to 65535.');
+  if (f.tsize !== '' && !int(f.tsize, 1, 65535)) e['tsize'] = tr('Entries, 1 to 65535.');
   return e;
 }
 

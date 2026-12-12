@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { LockIcon } from 'lucide-react';
 import { lazyPage } from '../lazy-page';
 import type { Feature } from '../types';
@@ -6,7 +7,9 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'https',
   title: 'HTTPS',
-  description: 'Secure access to the router over HTTPS.',
+  get description(): string {
+    return tr('Secure access to the router over HTTPS.');
+  },
   icon: LockIcon,
   group: 'security',
   order: 70,

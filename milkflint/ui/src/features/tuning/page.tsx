@@ -5,6 +5,7 @@
 // the diagnostics that change how the router runs while chasing a problem,
 // and the live views of where the work runs. One save bar saves them all;
 // what each writes is in ./model.ts and ../logs/api.ts.
+import { tr } from '@/lib/i18n';
 import { ChevronDownIcon, LoaderCircleIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -160,22 +161,24 @@ export function TuningPage(): ReactElement {
   return (
     <>
       <PageHeader
-        title="Performance tuning"
-        description="How the router handles heavy traffic. Changes apply at once and Wi-Fi and the internet stay up, except hardware offloading (WED), which takes a restart."
+        title={tr('Performance tuning')}
+        description={tr(
+          'How the router handles heavy traffic. Changes apply at once and Wi-Fi and the internet stay up, except hardware offloading (WED), which takes a restart.',
+        )}
       />
       <div className="flex flex-col gap-8">
         <ApplyStatus state={state} />
         {restarting && (
           <Alert variant="info" role="status">
             <LoaderCircleIcon className="animate-spin" />
-            <AlertTitle>Restarting the router…</AlertTitle>
+            <AlertTitle>{tr('Restarting the router…')}</AlertTitle>
           </Alert>
         )}
         {data?.form.wed === true && (
-          <WedNotice title="Hardware offloading (WED) is on">
-            Smart Queue and the guest speed limits were turned off for it, and connections the hardware forwards pass by the Wi-Fi
-            queue limits, airtime fairness, packet steering and GRO settings below. Turning it off under Flow offloading puts
-            everything back.
+          <WedNotice title={tr('Hardware offloading (WED) is on')}>
+            {tr(
+              'Smart Queue and the guest speed limits were turned off for it, and connections the hardware forwards pass by the Wi-Fi queue limits, airtime fairness, packet steering and GRO settings below. Turning it off under Flow offloading puts everything back.',
+            )}
           </WedNotice>
         )}
         {error !== undefined && data === undefined ? (
@@ -196,7 +199,10 @@ export function TuningPage(): ReactElement {
               }}
             />
 
-            <Section title="Essentials" description="The two settings that decide most of how traffic moves through the router.">
+            <Section
+              title={tr('Essentials')}
+              description={tr('The two settings that decide most of how traffic moves through the router.')}
+            >
               <div className="grid items-start gap-4 xl:grid-cols-2">
                 <SteeringCard form={form} data={data} live={live.data} set={set} />
                 <OffloadCard
@@ -212,15 +218,16 @@ export function TuningPage(): ReactElement {
             </Section>
 
             <Section
-              title="Expert options"
+              title={tr('Expert options')}
               description={
                 <>
-                  Threads and interrupts, receive grouping, ECN and the Wi-Fi driver’s queue. Each one’s Why? names the option it
-                  writes.{' '}
+                  {tr(
+                    'Threads and interrupts, receive grouping, ECN and the Wi-Fi driver’s queue. Each one’s Why? names the option it writes.',
+                  )}{' '}
                   <span className="text-foreground">
                     {expertChanged.length === 0
-                      ? 'All at their defaults.'
-                      : `Changed: ${expertChanged.map((c) => c.label).join(', ')}.`}
+                      ? tr('All at their defaults.')
+                      : tr('Changed: {0}.', expertChanged.map((c) => c.label).join(', '))}
                   </span>
                 </>
               }
@@ -234,7 +241,7 @@ export function TuningPage(): ReactElement {
                     setExpertOpen(!expertShown);
                   }}
                 >
-                  {expertShown ? 'Hide' : 'Show'} expert options
+                  {expertShown ? tr('Hide') : tr('Show')} {tr('expert options')}
                   <ChevronDownIcon
                     className={cn('transition-transform duration-fast', expertShown && 'rotate-180')}
                     aria-hidden
@@ -266,7 +273,7 @@ export function TuningPage(): ReactElement {
               diag !== undefined && <DiagnosticsCard form={diag} set={setDiag} />
             )}
 
-            <Section title="Live" description="What the settings lead to, read every 2 s.">
+            <Section title="Live" description={tr('What the settings lead to, read every 2 s.')}>
               <WorkCard live={live} />
               <WaitsCard status={status.data} live={live.data} />
             </Section>

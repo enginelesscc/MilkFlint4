@@ -1,5 +1,6 @@
 // Settings supported by OpenWrt's glinet-panel-ui controller, presented in
 // MilkFlint. Keep the upstream UCI schema and its safe ranges explicit here.
+import { tr } from '@/lib/i18n';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 
 export type PanelPageId =
@@ -18,18 +19,112 @@ export type PanelPageId =
 export type IdleMode = 'on' | 'blank';
 
 export const PANEL_PAGES: readonly { id: PanelPageId; label: string; help: string }[] = [
-  { id: 'traffic', label: 'Traffic', help: 'Live upload and download activity.' },
-  { id: 'weather', label: 'Weather', help: 'Current conditions and forecast for the coordinates below.' },
-  { id: 'wifi', label: 'Wi-Fi networks', help: 'Wireless network names and their status.' },
-  { id: 'wifitoggles', label: 'Wi-Fi switches', help: 'Lets someone at the router turn wireless networks on or off.' },
-  { id: 'radio', label: 'Radios', help: 'Radio band and channel information.' },
-  { id: 'qrcodes', label: 'Wi-Fi QR codes', help: 'Displays QR codes that can reveal wireless credentials to nearby people.' },
-  { id: 'clients', label: 'Connected devices', help: 'Devices currently connected to the router.' },
-  { id: 'interfaces', label: 'Interfaces', help: 'Network interface addresses and link state.' },
-  { id: 'ports', label: 'Ethernet ports', help: 'Wired port link status and negotiated speed.' },
-  { id: 'system', label: 'System', help: 'Router load, memory, uptime, and temperature.' },
-  { id: 'brightness', label: 'Brightness', help: 'A touchscreen brightness control.' },
-  { id: 'reboot', label: 'Reboot', help: 'Allows a physical reboot from the touchscreen.' },
+  {
+    id: 'traffic',
+    get label(): string {
+      return tr('Traffic');
+    },
+    get help(): string {
+      return tr('Live upload and download activity.');
+    },
+  },
+  {
+    id: 'weather',
+    get label(): string {
+      return tr('Weather');
+    },
+    get help(): string {
+      return tr('Current conditions and forecast for the coordinates below.');
+    },
+  },
+  {
+    id: 'wifi',
+    get label(): string {
+      return tr('Wi-Fi networks');
+    },
+    get help(): string {
+      return tr('Wireless network names and their status.');
+    },
+  },
+  {
+    id: 'wifitoggles',
+    get label(): string {
+      return tr('Wi-Fi switches');
+    },
+    get help(): string {
+      return tr('Lets someone at the router turn wireless networks on or off.');
+    },
+  },
+  {
+    id: 'radio',
+    get label(): string {
+      return tr('Radios');
+    },
+    get help(): string {
+      return tr('Radio band and channel information.');
+    },
+  },
+  {
+    id: 'qrcodes',
+    get label(): string {
+      return tr('Wi-Fi QR codes');
+    },
+    get help(): string {
+      return tr('Displays QR codes that can reveal wireless credentials to nearby people.');
+    },
+  },
+  {
+    id: 'clients',
+    get label(): string {
+      return tr('Connected devices');
+    },
+    get help(): string {
+      return tr('Devices currently connected to the router.');
+    },
+  },
+  {
+    id: 'interfaces',
+    get label(): string {
+      return tr('Interfaces');
+    },
+    get help(): string {
+      return tr('Network interface addresses and link state.');
+    },
+  },
+  {
+    id: 'ports',
+    get label(): string {
+      return tr('Ethernet ports');
+    },
+    get help(): string {
+      return tr('Wired port link status and negotiated speed.');
+    },
+  },
+  {
+    id: 'system',
+    label: 'System',
+    get help(): string {
+      return tr('Router load, memory, uptime, and temperature.');
+    },
+  },
+  {
+    id: 'brightness',
+    get label(): string {
+      return tr('Brightness');
+    },
+    get help(): string {
+      return tr('A touchscreen brightness control.');
+    },
+  },
+  {
+    id: 'reboot',
+    get label(): string {
+      return tr('Reboot');
+    },
+    get help(): string {
+      return tr('Allows a physical reboot from the touchscreen.');
+    },
+  },
 ];
 
 export interface LcdForm {
@@ -122,7 +217,7 @@ function coordinate(value: string, min: number, max: number): boolean {
 }
 
 export function validateLcd(form: LcdForm): string | undefined {
-  if (form.pages.length === 0) return 'Keep at least one touchscreen page enabled.';
+  if (form.pages.length === 0) return tr('Keep at least one touchscreen page enabled.');
   if (form.pages.includes('weather')) {
     const latitudeSet = form.latitude.trim() !== '';
     const longitudeSet = form.longitude.trim() !== '';
@@ -131,13 +226,13 @@ export function validateLcd(form: LcdForm): string | undefined {
       (latitudeSet && !coordinate(form.latitude, -90, 90)) ||
       (longitudeSet && !coordinate(form.longitude, -180, 180))
     ) {
-      return 'Weather needs a valid latitude (−90 to 90) and longitude (−180 to 180).';
+      return tr('Weather needs a valid latitude (−90 to 90) and longitude (−180 to 180).');
     }
   }
   if (form.pinEnabled && !form.pinIsSet && !/^\d{6}$/.test(form.pinValue)) {
-    return 'Enter a six-digit PIN to enable the panel lock.';
+    return tr('Enter a six-digit PIN to enable the panel lock.');
   }
-  if (form.pinValue !== '' && !/^\d{6}$/.test(form.pinValue)) return 'Use exactly six digits for the panel PIN.';
+  if (form.pinValue !== '' && !/^\d{6}$/.test(form.pinValue)) return tr('Use exactly six digits for the panel PIN.');
   return undefined;
 }
 

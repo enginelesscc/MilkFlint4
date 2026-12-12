@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { snrOf } from '@/lib/snr';
 
 export type LinkGrade = 'strong' | 'good' | 'weak' | 'poor' | 'unknown';
@@ -69,24 +70,24 @@ export function classifyClientLink(
     return {
       grade: 'unknown',
       snr,
-      summary: 'Signal not reported yet.',
-      advice: 'Wait a moment for the radio to report signal and PHY rates.',
+      summary: tr('Signal not reported yet.'),
+      advice: tr('Wait a moment for the radio to report signal and PHY rates.'),
     };
   }
   if (signal >= -58 && (snr === undefined || snr >= 28) && !lowRate) {
     return {
       grade: 'strong',
       snr,
-      summary: 'Strong, clean Wi-Fi signal with high link headroom.',
-      advice: 'No action needed.',
+      summary: tr('Strong, clean Wi-Fi signal with high link headroom.'),
+      advice: tr('No action needed.'),
     };
   }
   if (signal >= -70 && (snr === undefined || snr >= 18) && !lowRate) {
     return {
       grade: 'good',
       snr,
-      summary: 'Healthy link suitable for everyday streaming and calls.',
-      advice: 'No action needed.',
+      summary: tr('Healthy link suitable for everyday streaming and calls.'),
+      advice: tr('No action needed.'),
     };
   }
   if (signal >= -79 && (snr === undefined || snr >= 10)) {
@@ -94,16 +95,20 @@ export function classifyClientLink(
       grade: 'weak',
       snr,
       summary: lowRate
-        ? `Weak link (${String(signal)} dBm, ${String(txMbps)} Mbps TX) — device is holding onto a distant or congested radio.`
-        : `Weak signal (${String(signal)} dBm) — throughput may drop and latency can spike.`,
-      advice: 'Move closer, switch to 2.4 GHz or another mesh AP, or enable 802.11k/v roaming + usteer.',
+        ? tr(
+            'Weak link ({0} dBm, {1} Mbps TX) — device is holding onto a distant or congested radio.',
+            String(signal),
+            String(txMbps),
+          )
+        : tr('Weak signal ({0} dBm) — throughput may drop and latency can spike.', String(signal)),
+      advice: tr('Move closer, switch to 2.4 GHz or another mesh AP, or enable 802.11k/v roaming + usteer.'),
     };
   }
   return {
     grade: 'poor',
     snr,
-    summary: `Very poor signal (${String(signal)} dBm) — likely experiencing stalls or sudden disconnects.`,
-    advice: 'Check placement or add a wired/mesh access point nearby.',
+    summary: tr('Very poor signal ({0} dBm) — likely experiencing stalls or sudden disconnects.', String(signal)),
+    advice: tr('Check placement or add a wired/mesh access point nearby.'),
   };
 }
 
@@ -118,10 +123,10 @@ export function explainWifiEvent(raw: string, source = 'syslog'): ExplainedWifiE
     return {
       kind: 'radar',
       mac,
-      title: isHit ? 'Radar detected on DFS channel' : 'DFS radar check event',
+      title: isHit ? tr('Radar detected on DFS channel') : tr('DFS radar check event'),
       explanation: isHit
-        ? 'The 5 GHz radio heard radar and moved to a clear channel as required by regulations.'
-        : 'The 5 GHz radio checked a DFS channel for radar before transmitting.',
+        ? tr('The 5 GHz radio heard radar and moved to a clear channel as required by regulations.')
+        : tr('The 5 GHz radio checked a DFS channel for radar before transmitting.'),
       raw,
       source,
     };
@@ -132,10 +137,10 @@ export function explainWifiEvent(raw: string, source = 'syslog'): ExplainedWifiE
     return {
       kind: 'steering',
       mac,
-      title: rejected ? 'Steering suggestion declined' : 'Steering / 802.11v transition',
+      title: rejected ? tr('Steering suggestion declined') : tr('Steering / 802.11v transition'),
       explanation: rejected
-        ? `${who} declined a BSS Transition request to move to a stronger AP.`
-        : `${who} was nudged via 802.11v / usteer toward a stronger or less busy AP.`,
+        ? tr('{0} declined a BSS Transition request to move to a stronger AP.', who)
+        : tr('{0} was nudged via 802.11v / usteer toward a stronger or less busy AP.', who),
       raw,
       source,
     };
@@ -146,10 +151,10 @@ export function explainWifiEvent(raw: string, source = 'syslog'): ExplainedWifiE
     return {
       kind: 'roaming',
       mac,
-      title: failed ? 'Roaming attempt failed' : 'Fast Transition (802.11r) roam',
+      title: failed ? tr('Roaming attempt failed') : tr('Fast Transition (802.11r) roam'),
       explanation: failed
-        ? `${who} tried to roam or re-authenticate but did not finish cleanly.`
-        : `${who} roamed using 802.11r Fast Transition without a full reconnect.`,
+        ? tr('{0} tried to roam or re-authenticate but did not finish cleanly.', who)
+        : tr('{0} roamed using 802.11r Fast Transition without a full reconnect.', who),
       raw,
       source,
     };
@@ -159,19 +164,23 @@ export function explainWifiEvent(raw: string, source = 'syslog'): ExplainedWifiE
     const reason = /reason=(\d+)/i.exec(raw)?.[1];
     const reasonHint =
       reason === '4'
-        ? ' (idle timeout)'
+        ? ' ' + tr('(idle timeout)')
         : reason === '8'
-          ? ' (device left BSS)'
+          ? ' ' + tr('(device left BSS)')
           : reason === '3'
-            ? ' (leaving network)'
+            ? ' ' + tr('(leaving network)')
             : reason === '1'
-              ? ' (unspecified disconnect)'
+              ? ' ' + tr('(unspecified disconnect)')
               : '';
     return {
       kind: 'disconnect',
       mac,
-      title: `Client disconnected${reasonHint}`,
-      explanation: `${who} left or was dropped from the Wi-Fi radio${reason !== undefined ? ` (IEEE 802.11 reason ${reason})` : ''}.`,
+      title: tr('Client disconnected{0}', reasonHint),
+      explanation: tr(
+        '{0} left or was dropped from the Wi-Fi radio{1}.',
+        who,
+        reason !== undefined ? ' ' + tr('(IEEE 802.11 reason {0})', reason) : '',
+      ),
       raw,
       source,
     };
@@ -181,8 +190,8 @@ export function explainWifiEvent(raw: string, source = 'syslog'): ExplainedWifiE
     return {
       kind: 'connect',
       mac,
-      title: 'Client connected',
-      explanation: `${who} completed association and authentication on Wi-Fi.`,
+      title: tr('Client connected'),
+      explanation: tr('{0} completed association and authentication on Wi-Fi.', who),
       raw,
       source,
     };
@@ -191,8 +200,8 @@ export function explainWifiEvent(raw: string, source = 'syslog'): ExplainedWifiE
   return {
     kind: 'other',
     mac,
-    title: 'Wi-Fi daemon event',
-    explanation: 'Logged by the router’s wireless subsystem.',
+    title: tr('Wi-Fi daemon event'),
+    explanation: tr('Logged by the router’s wireless subsystem.'),
     raw,
     source,
   };
@@ -223,16 +232,19 @@ export function summarizeWifiHealth({
   if (failedRadios.length > 0) {
     findings.push({
       severity: 'destructive',
-      title: 'A radio failed to start',
-      detail: `${failedRadios.map((r) => r.band.toUpperCase()).join(', ')} could not start hostapd. Check country code and channel settings.`,
+      title: tr('A radio failed to start'),
+      detail: tr(
+        '{0} could not start hostapd. Check country code and channel settings.',
+        failedRadios.map((r) => r.band.toUpperCase()).join(', '),
+      ),
     });
   }
 
   if (!wpadFull) {
     findings.push({
       severity: 'warning',
-      title: 'Full wpad not detected',
-      detail: '802.11k/r/v roaming features require wpad-mbedtls.',
+      title: tr('Full wpad not detected'),
+      detail: tr('802.11k/r/v roaming features require wpad-mbedtls.'),
     });
   }
 
@@ -240,24 +252,24 @@ export function summarizeWifiHealth({
   if (usteerRunning && activeIfaces.some((i) => !i.ieee80211k || !i.bss_transition)) {
     findings.push({
       severity: 'warning',
-      title: 'Steering needs 802.11k and 802.11v',
-      detail: 'usteer is running, but at least one active SSID has 802.11k or 802.11v off.',
+      title: tr('Steering needs 802.11k and 802.11v'),
+      detail: tr('usteer is running, but at least one active SSID has 802.11k or 802.11v off.'),
     });
   }
 
   if (weakCount > 0) {
     findings.push({
       severity: 'warning',
-      title: `${String(weakCount)} weak ${weakCount === 1 ? 'client' : 'clients'} connected`,
-      detail: 'Weak clients use more airtime at low rates and can slow down other devices on the same band.',
+      title: tr('{0} weak {1} connected', String(weakCount), weakCount === 1 ? tr('client') : tr('clients')),
+      detail: tr('Weak clients use more airtime at low rates and can slow down other devices on the same band.'),
     });
   }
 
   if (disconnectCount >= 6) {
     findings.push({
       severity: 'info',
-      title: `${String(disconnectCount)} recent disconnects logged`,
-      detail: 'Frequent disconnects can happen when a device sits on the edge of coverage or bounces between bands.',
+      title: tr('{0} recent disconnects logged', String(disconnectCount)),
+      detail: tr('Frequent disconnects can happen when a device sits on the edge of coverage or bounces between bands.'),
     });
   }
 
@@ -267,14 +279,14 @@ export function summarizeWifiHealth({
 
   const headline =
     status === 'degraded'
-      ? 'A Wi-Fi radio needs attention'
+      ? tr('A Wi-Fi radio needs attention')
       : status === 'attention'
         ? weakCount > 0
-          ? `${String(weakCount)} ${weakCount === 1 ? 'client has' : 'clients have'} weak Wi-Fi signal`
-          : 'Roaming or radio configuration needs attention'
+          ? tr('{0} {1} weak Wi-Fi signal', String(weakCount), weakCount === 1 ? tr('client has') : tr('clients have'))
+          : tr('Roaming or radio configuration needs attention')
         : radios.some((r) => r.up)
-          ? 'Radios and connected links look healthy'
-          : 'No active Wi-Fi radios right now';
+          ? tr('Radios and connected links look healthy')
+          : tr('No active Wi-Fi radios right now');
 
   return { status, headline, weakCount, roamingCount, steeringCount, disconnectCount, findings };
 }

@@ -1,4 +1,5 @@
 // 802.11s mesh via mesh11sd: role, shared identity, live peers, first-boot export.
+import { tr, trNodes } from '@/lib/i18n';
 import { CheckIcon, CopyIcon, DownloadIcon, RouterIcon, WaypointsIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useId, useMemo, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -91,10 +92,17 @@ function downloadText(filename: string, text: string): void {
 }
 
 const ROLE_HELP: Record<MeshRole, string> = {
-  'main-auto':
-    'The router checks the WAN connection to choose its role. Connect the main router to your modem. Leave WAN disconnected on peers.',
-  'main-fixed': 'Always use this router as the main mesh gateway, even when the WAN cable is disconnected.',
-  peer: 'Use this router as a mesh access point. Leave WAN disconnected so mesh11sd keeps it in peer mode.',
+  get 'main-auto'(): string {
+    return tr(
+      'The router checks the WAN connection to choose its role. Connect the main router to your modem. Leave WAN disconnected on peers.',
+    );
+  },
+  get 'main-fixed'(): string {
+    return tr('Always use this router as the main mesh gateway, even when the WAN cable is disconnected.');
+  },
+  get peer(): string {
+    return tr('Use this router as a mesh access point. Leave WAN disconnected so mesh11sd keeps it in peer mode.');
+  },
 };
 
 export function MeshPage(): ReactElement {
@@ -155,7 +163,7 @@ export function MeshPage(): ReactElement {
   if (error !== undefined && data === undefined) {
     return (
       <>
-        <PageHeader title="Mesh" description="Set up an 802.11s mesh network with mesh11sd." />
+        <PageHeader title="Mesh" description={tr('Set up an 802.11s mesh network with mesh11sd.')} />
         <LoadError
           error={error}
           retry={() => {
@@ -168,7 +176,7 @@ export function MeshPage(): ReactElement {
   if (data === undefined || current === undefined) {
     return (
       <>
-        <PageHeader title="Mesh" description="Set up an 802.11s mesh network with mesh11sd." />
+        <PageHeader title="Mesh" description={tr('Set up an 802.11s mesh network with mesh11sd.')} />
         <FormSkeleton />
       </>
     );
@@ -176,14 +184,19 @@ export function MeshPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Mesh" description="Choose a role for this router, configure the mesh network and add access points." />
+      <PageHeader
+        title="Mesh"
+        description={tr('Choose a role for this router, configure the mesh network and add access points.')}
+      />
 
       {!data.compatible && (
         <Alert variant="destructive" className="mb-4">
-          <AlertTitle>Check the OpenWrt version</AlertTitle>
+          <AlertTitle>{tr('Check the OpenWrt version')}</AlertTitle>
           <AlertDescription>
-            The mesh11sd setup script supports OpenWrt 25.12 or later and MilkFlint4 builds based on OpenWrt main. This device
-            reports <code className="font-mono">{data.versionLabel}</code>.
+            {trNodes(
+              'The mesh11sd setup script supports OpenWrt 25.12 or later and MilkFlint4 builds based on OpenWrt main. This device reports {0}.',
+              <code className="font-mono">{data.versionLabel}</code>,
+            )}
           </AlertDescription>
         </Alert>
       )}
@@ -195,21 +208,22 @@ export function MeshPage(): ReactElement {
           status.enabled !== undefined &&
           (status.enabled !== data.form.enabled || status.running !== data.form.enabled))) && (
         <Alert variant="warning" className="mb-4">
-          <AlertTitle>The mesh service does not match the saved settings</AlertTitle>
+          <AlertTitle>{tr('The mesh service does not match the saved settings')}</AlertTitle>
           <AlertDescription>
             <Button size="sm" variant="outline" onClick={syncService}>
-              Apply saved service settings
+              {tr('Apply saved service settings')}
             </Button>
           </AlertDescription>
         </Alert>
       )}
       {current.enabled && current.autoConfig && (
         <Alert variant="warning" className="mb-4">
-          <AlertTitle>Automatic mesh configuration is enabled</AlertTitle>
+          <AlertTitle>{tr('Automatic mesh configuration is enabled')}</AlertTitle>
           <AlertDescription>
-            Use this page to change the mesh role and network settings. Manual edits to the wireless or network configuration may
-            be overwritten. Use <GoLink href={href('wifi-roaming')}>Wi-Fi roaming</GoLink> to help devices move between access
-            points.
+            {tr(
+              'Use this page to change the mesh role and network settings. Manual edits to the wireless or network configuration may be overwritten. Use',
+            )}{' '}
+            <GoLink href={href('wifi-roaming')}>{tr('Wi-Fi roaming')}</GoLink> {tr('to help devices move between access points.')}
           </AlertDescription>
         </Alert>
       )}
@@ -217,20 +231,24 @@ export function MeshPage(): ReactElement {
       <div className="flex flex-col gap-4 pb-24">
         <Card>
           <CardHeading
-            title="Role"
-            description="Select Main for the router connected to your internet provider. Use Peer for each additional access point."
+            title={tr('Role')}
+            description={tr(
+              'Select Main for the router connected to your internet provider. Use Peer for each additional access point.',
+            )}
           />
           <CardContent className="flex flex-col gap-3">
             <p className="text-sm text-muted-foreground">
-              For a typical setup, select <strong className="text-foreground">Main · auto</strong> and connect the WAN port to
-              your modem. Use the script below to set up additional access points.
+              {trNodes(
+                'For a typical setup, select {0} and connect the WAN port to your modem. Use the script below to set up additional access points.',
+                <strong className="text-foreground">{tr('Main · auto')}</strong>,
+              )}
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
               {(
                 [
-                  { role: 'main-auto' as const, label: 'Main · auto', Icon: RouterIcon },
-                  { role: 'main-fixed' as const, label: 'Main · fixed', Icon: RouterIcon },
-                  { role: 'peer' as const, label: 'Access point', Icon: WaypointsIcon },
+                  { role: 'main-auto' as const, label: tr('Main · auto'), Icon: RouterIcon },
+                  { role: 'main-fixed' as const, label: tr('Main · fixed'), Icon: RouterIcon },
+                  { role: 'peer' as const, label: tr('Access point'), Icon: WaypointsIcon },
                 ] as const
               ).map(({ role, label, Icon }) => {
                 const on = current.role === role;
@@ -255,18 +273,21 @@ export function MeshPage(): ReactElement {
             </div>
             {current.role === 'peer' && (
               <Alert variant="warning">
-                <AlertTitle>Leave the WAN port disconnected</AlertTitle>
+                <AlertTitle>{tr('Leave the WAN port disconnected')}</AlertTitle>
                 <AlertDescription>
-                  Automatic role detection stays enabled for access points. Connecting a WAN cable can make this node the main
-                  router.
+                  {tr(
+                    'Automatic role detection stays enabled for access points. Connecting a WAN cable can make this node the main router.',
+                  )}
                 </AlertDescription>
               </Alert>
             )}
             <Field
               id={`${id}-auto`}
-              label="Auto-config (mesh11sd)"
+              label={tr('Auto-config (mesh11sd)')}
               {...explain(
-                'Let mesh11sd configure the network and wireless interfaces. Leave this off if you configured a mesh interface manually.',
+                tr(
+                  'Let mesh11sd configure the network and wireless interfaces. Leave this off if you configured a mesh interface manually.',
+                ),
                 ['mesh11sd.setup.auto_config'],
               )}
             >
@@ -280,19 +301,20 @@ export function MeshPage(): ReactElement {
             </Field>
             <Field
               id={`${id}-en`}
-              label="mesh11sd daemon"
+              label={tr('mesh11sd daemon')}
               status={
                 status === undefined || status.error !== undefined ? (
-                  <Badge variant="secondary">Status unavailable</Badge>
+                  <Badge variant="secondary">{tr('Status unavailable')}</Badge>
                 ) : status.running === true ? (
-                  <Badge variant="success">Running</Badge>
+                  <Badge variant="success">{tr('Running')}</Badge>
                 ) : (
-                  <Badge variant="secondary">Stopped</Badge>
+                  <Badge variant="secondary">{tr('Stopped')}</Badge>
                 )
               }
-              {...explain('Start mesh11sd now and at boot. Turning this off stops the service and disables automatic startup.', [
-                'mesh11sd.setup.enabled',
-              ])}
+              {...explain(
+                tr('Start mesh11sd now and at boot. Turning this off stops the service and disables automatic startup.'),
+                ['mesh11sd.setup.enabled'],
+              )}
             >
               <Switch
                 id={`${id}-en`}
@@ -307,14 +329,14 @@ export function MeshPage(): ReactElement {
 
         <Card>
           <CardHeading
-            title="Shared identity"
-            description="Use the same settings on every node. You can copy them manually or use the setup script."
+            title={tr('Shared identity')}
+            description={tr('Use the same settings on every node. You can copy them manually or use the setup script.')}
           />
           <CardContent className="flex flex-col gap-1">
             <Field
               id={`${id}-mid`}
-              label="Mesh ID"
-              {...explain('Enter the same name on every access point. The router uses it to generate the 802.11s mesh ID.', [
+              label={tr('Mesh ID')}
+              {...explain(tr('Enter the same name on every access point. The router uses it to generate the 802.11s mesh ID.'), [
                 'mesh11sd.setup.auto_mesh_id',
               ])}
             >
@@ -329,9 +351,11 @@ export function MeshPage(): ReactElement {
             </Field>
             <Field
               id={`${id}-mkey`}
-              label="Mesh key (optional)"
+              label={tr('Mesh key (optional)')}
               {...explain(
-                'An optional secret used to generate the mesh encryption key. If you set one, use the same value on all nodes.',
+                tr(
+                  'An optional secret used to generate the mesh encryption key. If you set one, use the same value on all nodes.',
+                ),
                 ['mesh11sd.setup.auto_mesh_key'],
               )}
             >
@@ -348,9 +372,11 @@ export function MeshPage(): ReactElement {
             </Field>
             <Field
               id={`${id}-band`}
-              label="Mesh band"
+              label={tr('Mesh band')}
               {...explain(
-                'Choose the band that connects the access points. Use the same band on every node. Nearby access points generally work well on 5 GHz. Try 2.4 GHz for longer distances or through walls.',
+                tr(
+                  'Choose the band that connects the access points. Use the same band on every node. Nearby access points generally work well on 5 GHz. Try 2.4 GHz for longer distances or through walls.',
+                ),
                 ['mesh11sd.setup.auto_mesh_band'],
               )}
             >
@@ -364,8 +390,8 @@ export function MeshPage(): ReactElement {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="2g">2.4 GHz (20 MHz)</SelectItem>
-                  <SelectItem value="2g40">2.4 GHz (40 MHz)</SelectItem>
+                  <SelectItem value="2g">{tr('2.4 GHz (20 MHz)')}</SelectItem>
+                  <SelectItem value="2g40">{tr('2.4 GHz (40 MHz)')}</SelectItem>
                   <SelectItem value="5g">5 GHz</SelectItem>
                   <SelectItem value="6g">6 GHz</SelectItem>
                 </SelectContent>
@@ -373,9 +399,11 @@ export function MeshPage(): ReactElement {
             </Field>
             <Field
               id={`${id}-ssid`}
-              label="Gate SSID base"
+              label={tr('Gate SSID base')}
               {...explain(
-                'The Wi-Fi name that devices see. The limit is 22 bytes with the MAC suffix or 30 bytes without it. mesh11sd removes spaces.',
+                tr(
+                  'The Wi-Fi name that devices see. The limit is 22 bytes with the MAC suffix or 30 bytes without it. mesh11sd removes spaces.',
+                ),
                 ['mesh11sd.setup.mesh_gate_base_ssid'],
               )}
             >
@@ -391,9 +419,11 @@ export function MeshPage(): ReactElement {
             </Field>
             <Field
               id={`${id}-suffix`}
-              label="SSID MAC suffix"
+              label={tr('SSID MAC suffix')}
               {...explain(
-                'Append the last four digits of each mesh MAC address to the network name. This helps identify access points during setup.',
+                tr(
+                  'Append the last four digits of each mesh MAC address to the network name. This helps identify access points during setup.',
+                ),
                 ['mesh11sd.setup.ssid_suffix_enable'],
               )}
             >
@@ -407,9 +437,11 @@ export function MeshPage(): ReactElement {
             </Field>
             <Field
               id={`${id}-enc`}
-              label="Gate encryption"
+              label={tr('Gate encryption')}
               {...explain(
-                'mesh11sd uses one security mode for every gate access point. Choose WPA3 SAE for a password or OWE to encrypt traffic while allowing anyone nearby to join.',
+                tr(
+                  'mesh11sd uses one security mode for every gate access point. Choose WPA3 SAE for a password or OWE to encrypt traffic while allowing anyone nearby to join.',
+                ),
                 ['mesh11sd.setup.mesh_gate_encryption'],
               )}
             >
@@ -425,7 +457,7 @@ export function MeshPage(): ReactElement {
                 <SelectContent>
                   {!gates.includes(current.gateEncryption) && (
                     <SelectItem value={current.gateEncryption} disabled>
-                      {encryptionLabel(current.gateEncryption)} (unsupported)
+                      {trNodes('{0} (unsupported)', encryptionLabel(current.gateEncryption))}
                     </SelectItem>
                   )}
                   {gates.map((v) => (
@@ -439,8 +471,8 @@ export function MeshPage(): ReactElement {
             {current.gateEncryption !== '0' && current.gateEncryption !== '4' && (
               <Field
                 id={`${id}-gkey`}
-                label="Gate key"
-                {...explain('Use the same Wi-Fi password on every access point that shares this network.', [
+                label={tr('Gate key')}
+                {...explain(tr('Use the same Wi-Fi password on every access point that shares this network.'), [
                   'mesh11sd.setup.mesh_gate_key',
                 ])}
               >
@@ -460,35 +492,37 @@ export function MeshPage(): ReactElement {
         </Card>
 
         <Card>
-          <CardHeading title="Topology" description="View this router and its connected mesh peers." />
+          <CardHeading title={tr('Topology')} description={tr('View this router and its connected mesh peers.')} />
           <CardContent className="flex flex-col gap-3">
             <p className="text-sm text-muted-foreground">
-              The map shows this router’s role and its peers. Signal strength improves as dBm approaches zero. Lower routing
-              metrics indicate a preferred path.
+              {tr(
+                'The map shows this router’s role and its peers. Signal strength improves as dBm approaches zero. Lower routing metrics indicate a preferred path.',
+              )}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline">{status?.local?.hostname ?? 'This node'}</Badge>
+              <Badge variant="outline">{status?.local?.hostname ?? tr('This node')}</Badge>
               {status?.running === true &&
                 status.local?.portalType !== undefined &&
                 status.local.portalType !== null &&
                 status.local.portalType !== '' && (
                   <Badge variant="outline">
                     {status.local.portalType === 'MRP'
-                      ? 'Main'
+                      ? tr('Main')
                       : status.local.portalType === 'MPE'
                         ? 'Peer'
                         : status.local.portalType}
                   </Badge>
                 )}
               {status?.error === undefined && status?.installed === false && (
-                <Badge variant="warning">mesh11sd is not installed</Badge>
+                <Badge variant="warning">{tr('mesh11sd is not installed')}</Badge>
               )}
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {(status?.peers ?? []).length === 0 && (
                 <p className="text-sm text-muted-foreground sm:col-span-2">
-                  No peers connected. Check that the mesh ID, key and band match on all access points. Allow a minute after
-                  startup for peers to appear.
+                  {tr(
+                    'No peers connected. Check that the mesh ID, key and band match on all access points. Allow a minute after startup for peers to appear.',
+                  )}
                 </p>
               )}
               {(status?.peers ?? []).map((p) => (
@@ -501,7 +535,7 @@ export function MeshPage(): ReactElement {
                     {p.role !== undefined && p.role !== null && p.role !== '' && <span>{p.role}</span>}
                     {p.mac !== undefined && p.mac !== null && p.mac !== '' && <span>{p.mac}</span>}
                     {p.signal !== null && p.signal !== undefined && <span>{p.signal} dBm</span>}
-                    {p.metric !== null && p.metric !== undefined && <span>metric {p.metric}</span>}
+                    {p.metric !== null && p.metric !== undefined && <span>{trNodes('metric {0}', p.metric)}</span>}
                   </div>
                 </div>
               ))}
@@ -511,40 +545,49 @@ export function MeshPage(): ReactElement {
 
         <Card>
           <CardHeading
-            title="Deploy other APs"
-            description="Add the first-boot script to an OpenWrt 25.12 or later image for another access point."
+            title={tr('Deploy other APs')}
+            description={tr('Add the first-boot script to an OpenWrt 25.12 or later image for another access point.')}
           />
           <CardContent className="flex flex-col gap-3">
             <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
               <li>
-                Open{' '}
-                <a
-                  className="link underline-offset-2 hover:underline"
-                  href="https://firmware-selector.openwrt.org"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  firmware-selector.openwrt.org
-                </a>
-                , choose the access point model and OpenWrt <strong className="text-foreground">25.12+</strong>.
+                {trNodes(
+                  'Open {0}, choose the access point model and OpenWrt {1}.',
+                  <a
+                    className="link underline-offset-2 hover:underline"
+                    href="https://firmware-selector.openwrt.org"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    firmware-selector.openwrt.org
+                  </a>,
+                  <strong className="text-foreground">25.12+</strong>,
+                )}
               </li>
               <li>
-                In the package list, replace the basic wpad package and add the mesh packages using{' '}
-                <code className="font-mono text-foreground">-wpad-basic-mbedtls wpad-mbedtls mesh11sd ip-full vxlan</code>.
-              </li>
-              <li>Paste the script into the first-boot field, request the build and install it on the new access point.</li>
-              <li>
-                Start the new access point with <strong className="text-foreground">WAN unplugged</strong>. Only the main router
-                needs a WAN connection. Check that the mesh ID and band match.
+                {trNodes(
+                  'In the package list, replace the basic wpad package and add the mesh packages using {0}.',
+                  <code className="font-mono text-foreground">-wpad-basic-mbedtls wpad-mbedtls mesh11sd ip-full vxlan</code>,
+                )}
               </li>
               <li>
-                The script leaves <code className="font-mono text-foreground">mesh11sd</code> disabled. To start it, configure a
-                mesh interface manually or enable auto-configuration, then enable and start the service. The script includes the
-                commands.
+                {tr('Paste the script into the first-boot field, request the build and install it on the new access point.')}
               </li>
               <li>
-                Then open <GoLink href={href('wifi-roaming')}>Wi-Fi roaming</GoLink> and enable the same Fast Transition options
-                on every gate SSID.
+                {trNodes(
+                  'Start the new access point with {0}. Only the main router needs a WAN connection. Check that the mesh ID and band match.',
+                  <strong className="text-foreground">{tr('WAN unplugged')}</strong>,
+                )}
+              </li>
+              <li>
+                {trNodes(
+                  'The script leaves {0} disabled. To start it, configure a mesh interface manually or enable auto-configuration, then enable and start the service. The script includes the commands.',
+                  <code className="font-mono text-foreground">mesh11sd</code>,
+                )}
+              </li>
+              <li>
+                {tr('Then open')} <GoLink href={href('wifi-roaming')}>{tr('Wi-Fi roaming')}</GoLink>{' '}
+                {tr('and enable the same Fast Transition options on every gate SSID.')}
               </li>
             </ol>
             <pre className="max-h-56 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-5">
@@ -564,7 +607,7 @@ export function MeshPage(): ReactElement {
                   }, 1500);
                 }}
               >
-                {copied ? <CheckIcon /> : <CopyIcon />} {copied ? 'Copied' : 'Copy first-boot script'}
+                {copied ? <CheckIcon /> : <CopyIcon />} {copied ? tr('Copied') : tr('Copy first-boot script')}
               </Button>
               <Button
                 type="button"
@@ -606,7 +649,7 @@ export function MeshPage(): ReactElement {
           sync === 'pending'
             ? { phase: 'applying' }
             : sync === 'failed'
-              ? { phase: 'failed', message: 'Settings saved. mesh11sd could not apply them.' }
+              ? { phase: 'failed', message: tr('Settings saved. mesh11sd could not apply them.') }
               : state
         }
       />

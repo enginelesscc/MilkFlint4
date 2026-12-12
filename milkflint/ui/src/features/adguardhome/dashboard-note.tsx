@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { LoaderCircleIcon, ShieldAlertIcon, WrenchIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -21,22 +22,22 @@ export function AdGuardHomeNote(): ReactElement | null {
   const [failed, setFailed] = useState<string>();
   const { fallback, blocking, broken } = needsAttention(data);
   if (!fallback && !blocking && broken.length === 0) return null;
-  const down = data?.reason === 'stopped' ? 'has stopped' : 'isn’t answering';
+  const down = data?.reason === 'stopped' ? tr('has stopped') : tr('isn’t answering');
   return (
     <Alert variant="warning">
       <ShieldAlertIcon />
       <AlertTitle>
         {blocking
-          ? 'AdGuard Home is down: lookups fail'
+          ? tr('AdGuard Home is down: lookups fail')
           : fallback
-            ? 'AdGuard Home isn’t filtering'
-            : 'AdGuard Home’s settings break the DNS chain'}
+            ? tr('AdGuard Home isn’t filtering')
+            : tr('AdGuard Home’s settings break the DNS chain')}
       </AlertTitle>
       <AlertDescription>
         {blocking
-          ? `It ${down}: your devices’ lookups fail until it’s back, so nothing gets through unfiltered.`
+          ? tr('It {0}: your devices’ lookups fail until it’s back, so nothing gets through unfiltered.', down)
           : fallback
-            ? `It ${down}: your devices get answers from the router itself, unfiltered, until it does again.`
+            ? tr('It {0}: your devices get answers from the router itself, unfiltered, until it does again.', down)
             : broken.map((b) => b.what).join(' ')}
         {failed !== undefined && <span className="text-destructive">{failed}</span>}
         <div className="mt-2 flex flex-wrap gap-2">
@@ -60,11 +61,11 @@ export function AdGuardHomeNote(): ReactElement | null {
                 );
               }}
             >
-              {busy ? <LoaderCircleIcon className="animate-spin" /> : <WrenchIcon />} Put back
+              {trNodes('{0} Put back', busy ? <LoaderCircleIcon className="animate-spin" /> : <WrenchIcon />)}
             </Button>
           )}
           <Button size="sm" variant="outline" asChild>
-            <a href="#/adguardhome">AdGuard Home page</a>
+            <a href="#/adguardhome">{tr('AdGuard Home page')}</a>
           </Button>
         </div>
       </AlertDescription>

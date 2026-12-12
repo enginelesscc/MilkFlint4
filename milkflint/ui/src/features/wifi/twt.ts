@@ -6,6 +6,7 @@
 // them, a device is offered the nearest terms inside them. Unset is the driver's
 // defaults, which is what Balanced is.
 
+import { tr } from '@/lib/i18n';
 export type TwtTrigger = 'allow' | 'never';
 export type TwtPreset = 'balanced' | 'responsive' | 'battery';
 
@@ -39,22 +40,32 @@ export const TWT_PRESETS: Record<TwtPreset, TwtLimits> = {
 };
 
 export const TWT_PRESET_LABELS: Record<TwtPreset | 'custom', string> = {
-  balanced: 'Balanced',
-  responsive: 'Responsive',
-  battery: 'Longest battery',
-  custom: 'Custom',
+  get balanced(): string {
+    return tr('Balanced');
+  },
+  get responsive(): string {
+    return tr('Responsive');
+  },
+  get battery(): string {
+    return tr('Longest battery');
+  },
+  get custom(): string {
+    return tr('Custom');
+  },
 };
 
 export function twtPresetHint(preset: TwtPreset | 'custom'): string {
   switch (preset) {
     case 'balanced':
-      return 'Devices choose their own schedule, sleeping up to a minute at a time.';
+      return tr('Devices choose their own schedule, sleeping up to a minute at a time.');
     case 'responsive':
-      return 'Devices wake at least once a second, so nothing waits long for them.';
+      return tr('Devices wake at least once a second, so nothing waits long for them.');
     case 'battery':
-      return 'Devices may sleep up to 4 minutes at a time. Anything sent to them waits that long. A group key change can drop one that sleeps through it; it joins again by itself.';
+      return tr(
+        'Devices may sleep up to 4 minutes at a time. Anything sent to them waits that long. A group key change can drop one that sleeps through it; it joins again by itself.',
+      );
     case 'custom':
-      return 'Limits of your own. Only new requests go by them: the agreements devices have stay until they end.';
+      return tr('Limits of your own. Only new requests go by them: the agreements devices have stay until they end.');
   }
 }
 
@@ -65,24 +76,32 @@ export const TWT_FLOWS = [1, 2, 4, 8, 16] as const;
 export const TWT_STA_FLOWS = [1, 2, 4, 8] as const;
 
 export const TWT_TRIGGER_LABELS: Record<TwtTrigger, string> = {
-  allow: 'Allow',
-  never: 'Never',
+  get allow(): string {
+    return tr('Allow');
+  },
+  get never(): string {
+    return tr('Never');
+  },
 };
 
 export function twtTriggerHint(trigger: TwtTrigger): string {
   switch (trigger) {
     case 'allow':
-      return 'In a trigger-enabled schedule a device sends when the router asks, during its wake times. Many devices ask for these.';
+      return tr(
+        'In a trigger-enabled schedule a device sends when the router asks, during its wake times. Many devices ask for these.',
+      );
     case 'never':
-      return 'A device that asks for one is offered a schedule without. Try this if a device has trouble sending on a schedule.';
+      return tr(
+        'A device that asks for one is offered a schedule without. Try this if a device has trouble sending on a schedule.',
+      );
   }
 }
 
 export function twtIntervalLabel(ms: number): string {
-  if (ms === 0) return 'No limit';
+  if (ms === 0) return tr('No limit');
   if (ms < 1_000) return `${String(ms)} ms`;
   if (ms < 60_000) return `${String(ms / 1_000)} s`;
-  return `${String(ms / 60_000)} min`;
+  return tr('{0} min', String(ms / 60_000));
 }
 
 /** The driver's 256 us units, as the page shows them */
@@ -174,6 +193,6 @@ export function twtScheduleLabel(intervalUs: number, wakeUs: number): string {
       ? `${String(Math.round(ms))} ms`
       : ms < 60_000
         ? `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`
-        : `${(ms / 60_000).toFixed(1)} min`;
-  return `Sleeps ${part(sleep)}, awake ${part(wakeUs / 1000)}`;
+        : tr('{0} min', (ms / 60_000).toFixed(1));
+  return tr('Sleeps {0}, awake {1}', part(sleep), part(wakeUs / 1000));
 }

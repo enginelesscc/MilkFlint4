@@ -2,6 +2,7 @@
 // what speeds, and whether CAKE keeps the queues short (its own figures
 // for each direction, every 2 s). While it's off: what it does, and how to
 // set it up, with the pages that measure the line.
+import { tr, trNodes } from '@/lib/i18n';
 import { ArrowDownIcon, ArrowUpIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -50,34 +51,34 @@ function DirectionCell({ d }: { d: LiveDirection }): ReactElement {
         <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{d.dev}</span>
       </div>
       <dl className="flex flex-col gap-0.5">
-        <dt className="text-xs text-muted-foreground">Queue delay</dt>
+        <dt className="text-xs text-muted-foreground">{tr('Queue delay')}</dt>
         <dd className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-2xl font-semibold tracking-tight tabular">{delayMs(s.avgDelayUs)}</span>
           <span className="text-sm text-muted-foreground tabular">
-            average · peak <span className="font-medium text-foreground">{delayMs(s.peakDelayUs)}</span>
+            {tr('average · peak')} <span className="font-medium text-foreground">{delayMs(s.peakDelayUs)}</span>
           </span>
         </dd>
       </dl>
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground tabular">
           <span>
-            <span className="font-medium text-foreground">{d.rate === undefined ? '—' : formatBitrate(d.rate)}</span> of{' '}
-            {s.bandwidth === undefined ? 'no limit' : `${formatBitrate(s.bandwidth)} shaped`}
+            <span className="font-medium text-foreground">{d.rate === undefined ? '—' : formatBitrate(d.rate)}</span> {tr('of')}{' '}
+            {s.bandwidth === undefined ? tr('no limit') : tr('{0} shaped', formatBitrate(s.bandwidth))}
           </span>
-          {share !== undefined && <span>{formatPercent(share)} in use</span>}
+          {share !== undefined && <span>{trNodes('{0} in use', formatPercent(share))}</span>}
         </div>
         <Progress
           value={(share ?? 0) * 100}
-          aria-label={`${name}, share of its shaped speed in use`}
+          aria-label={tr('{0}, share of its shaped speed in use', name)}
           indicatorClassName={
             share !== undefined && share >= SHAPING_BUSY ? 'bg-warning' : d.download ? 'bg-chart-2' : 'bg-chart-1'
           }
         />
       </div>
       <dl className="grid grid-cols-3 gap-3 border-t pt-3">
-        <Figure label="Dropped" value={formatNumber(s.drops)} />
-        <Figure label="ECN-marked" value={formatNumber(s.ecnMarks)} />
-        <Figure label="Active flows" value={formatNumber(s.flows)} />
+        <Figure label={tr('Dropped')} value={formatNumber(s.drops)} />
+        <Figure label={tr('ECN-marked')} value={formatNumber(s.ecnMarks)} />
+        <Figure label={tr('Active flows')} value={formatNumber(s.flows)} />
       </dl>
     </div>
   );
@@ -88,24 +89,26 @@ function SetUp(): ReactElement {
   return (
     <CardContent className="grid gap-4 lg:grid-cols-2 lg:gap-0">
       <div className="flex flex-col gap-2 lg:pr-6">
-        <h3 className="text-sm font-medium">What it does</h3>
+        <h3 className="text-sm font-medium">{tr('What it does')}</h3>
         <p className="max-w-prose text-sm">
-          When the line is full, a queue builds up in your modem or at your provider, and everything waits behind it, calls and
-          games included. Smart Queue shapes traffic just below your line’s speed, so the queue stays on the router, where CAKE
-          keeps it short and fair.
+          {tr(
+            'When the line is full, a queue builds up in your modem or at your provider, and everything waits behind it, calls and games included. Smart Queue shapes traffic just below your line’s speed, so the queue stays on the router, where CAKE keeps it short and fair.',
+          )}
         </p>
       </div>
       <div className="flex flex-col gap-2 border-t pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-        <h3 className="text-sm font-medium">To set it up</h3>
+        <h3 className="text-sm font-medium">{tr('To set it up')}</h3>
         <ol className="flex max-w-prose list-decimal flex-col gap-1.5 pl-5 text-sm marker:text-muted-foreground">
           <li>
-            Measure your line’s download and upload speeds with Smart Queue off: a speed test from a device on a cable, or a run
-            on the <PageLink to="test-bench">Test bench</PageLink>.
+            {tr(
+              'Measure your line’s download and upload speeds with Smart Queue off: a speed test from a device on a cable, or a run on the',
+            )}{' '}
+            <PageLink to="test-bench">{tr('Test bench')}</PageLink>.
           </li>
-          <li>Enter about 90% of each below, and choose your connection type.</li>
+          <li>{tr('Enter about 90% of each below, and choose your connection type.')}</li>
           <li>
-            Turn Smart Queue on at the top of the page and save. While the line is busy,{' '}
-            <PageLink to="network-quality">Network quality</PageLink> shows whether latency stays low.
+            {tr('Turn Smart Queue on at the top of the page and save. While the line is busy,')}{' '}
+            <PageLink to="network-quality">{tr('Network quality')}</PageLink> {tr('shows whether latency stays low.')}
           </li>
         </ol>
       </div>
@@ -128,38 +131,38 @@ export function ShapingNow({
   const unavailable = live.error !== undefined && live.data === undefined;
   const badge =
     problems.length > 0 ? (
-      <Badge variant="destructive">Not as saved</Badge>
+      <Badge variant="destructive">{tr('Not as saved')}</Badge>
     ) : directions.length > 0 ? (
-      <Badge variant="success">Shaping</Badge>
+      <Badge variant="success">{tr('Shaping')}</Badge>
     ) : live.data === undefined ? (
-      <Badge variant="secondary">{unavailable ? 'Unknown' : 'Reading…'}</Badge>
+      <Badge variant="secondary">{unavailable ? tr('Unknown') : tr('Reading…')}</Badge>
     ) : savedOn ? (
-      <Badge variant="info">Starting</Badge>
+      <Badge variant="info">{tr('Starting')}</Badge>
     ) : (
-      <Badge variant="outline">Off</Badge>
+      <Badge variant="outline">{tr('Off')}</Badge>
     );
   const description =
     directions.length > 0
-      ? 'CAKE’s own figures for each direction, every 2 s'
+      ? tr('CAKE’s own figures for each direction, every 2 s')
       : unavailable
-        ? 'The router doesn’t give CAKE’s figures now'
+        ? tr('The router doesn’t give CAKE’s figures now')
         : savedOn
-          ? 'Smart Queue is on; CAKE’s figures show here once it runs'
-          : 'Smart Queue is off: nothing is shaped';
+          ? tr('Smart Queue is on; CAKE’s figures show here once it runs')
+          : tr('Smart Queue is off: nothing is shaped');
 
   return (
     <Card className={directions.length > 0 ? 'pb-0' : undefined}>
-      <CardHeading title="Shaping now" status={description} action={badge} />
+      <CardHeading title={tr('Shaping now')} status={description} action={badge} />
       {problems.length > 0 && (
         <CardContent>
-          <Note tone="destructive" icon={<TriangleAlertIcon />} title="Smart Queue isn’t running as saved">
+          <Note tone="destructive" icon={<TriangleAlertIcon />} title={tr('Smart Queue isn’t running as saved')}>
             <div className="flex flex-col gap-1">
               {problems.map((p) => (
                 <span key={p}>{p}</span>
               ))}
               <span>
-                sqm-scripts may have failed to start CAKE with these settings: the <PageLink to="logs">Logs</PageLink> have its
-                messages.
+                {tr('sqm-scripts may have failed to start CAKE with these settings: the')}{' '}
+                <PageLink to="logs">{tr('Logs')}</PageLink> {tr('have its messages.')}
               </span>
             </div>
           </Note>

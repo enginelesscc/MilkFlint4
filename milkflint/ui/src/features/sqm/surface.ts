@@ -2,6 +2,7 @@
 // figures, kept apart from the drawing so it can be tested: what's folded
 // under More settings and not at its usual value, whether the connection
 // type was ever chosen, and each direction's live rate against its limit.
+import { tr } from '@/lib/i18n';
 import type { CakeQdisc } from '@/lib/api/stats';
 import type { SqmData, SqmForm } from './model';
 
@@ -20,12 +21,12 @@ export function linkUnasked(data: SqmData): boolean {
  */
 export function moreSummary(form: SqmForm, data: SqmData): string[] {
   const out: string[] = [];
-  if (form.prioritise) out.push('Prioritise by traffic type');
-  if (form.latency === 'low') out.push('Low latency target');
-  else if (form.latency === 'custom') out.push('Custom latency target');
-  if (form.perDevice) out.push('Fair share per device');
-  if (form.restoreDscp) out.push('Devices’ priorities kept');
-  if (data.wanDevice !== undefined && form.device !== data.wanDevice) out.push(`Shapes ${form.device}`);
+  if (form.prioritise) out.push(tr('Prioritise by traffic type'));
+  if (form.latency === 'low') out.push(tr('Low latency target'));
+  else if (form.latency === 'custom') out.push(tr('Custom latency target'));
+  if (form.perDevice) out.push(tr('Fair share per device'));
+  if (form.restoreDscp) out.push(tr('Devices’ priorities kept'));
+  if (data.wanDevice !== undefined && form.device !== data.wanDevice) out.push(tr('Shapes {0}', form.device));
   return out;
 }
 

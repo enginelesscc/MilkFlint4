@@ -4,6 +4,7 @@
 // how to set it up. The line's speeds and connection type come next, the
 // rest under More settings, and everything sqm-scripts and CAKE take in the
 // advanced sheet. How the queues sit on the CPUs is at the bottom.
+import { tr, trNodes } from '@/lib/i18n';
 import { SlidersHorizontalIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useEffect, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -89,7 +90,7 @@ function AdvancedButton({ why, onClick }: { why: string | undefined; onClick: ()
       }}
     >
       <SlidersHorizontalIcon />
-      Advanced
+      {tr('Advanced')}
     </Button>
   );
   if (why === undefined) return button;
@@ -134,13 +135,13 @@ export function SqmPage(): ReactElement {
   const offloadConflict = !wed.on && offloadOn && form?.enabled === true && !form.offloadOff;
   const advancedWhy =
     data === undefined
-      ? 'Loading…'
+      ? tr('Loading…')
       : data.queue === undefined
-        ? 'Enable Smart Queue and save your changes first.'
+        ? tr('Enable Smart Queue and save your changes first.')
         : dirty
-          ? 'Save or discard your pending changes first.'
+          ? tr('Save or discard your pending changes first.')
           : state.phase === 'applying'
-            ? 'Saving…'
+            ? tr('Saving…')
             : undefined;
   // multi-queue as saved, and why its queues don't spread over the CPUs now
   const saved = data?.form;
@@ -150,25 +151,33 @@ export function SqmPage(): ReactElement {
   // a download queue per CPU: by the RSS rings, or by packet steering (a PPPoE
   // line's, or an Ethernet line's with RSS off: sqm-scripts' XPS)
   const perCpu = net?.queues.some((q) => q.download && q.cpu !== undefined) === true;
-  const spreadBy = !mqOn || !perCpu ? undefined : net.rss?.spreading === true ? 'RSS' : 'packet steering';
+  const spreadBy = !mqOn || !perCpu ? undefined : net.rss?.spreading === true ? 'RSS' : tr('packet steering');
   const multiQueueText =
     saved === undefined
       ? '—'
       : (saved.multiQueue === 'auto'
-          ? `Automatic, ${mqOn ? 'on' : 'off'} at this speed (from ${String(multiQueueThresholdKbit(pppoeLine) / 1000)} Mbit/s${pppoeLine ? ' on PPPoE' : ''})`
+          ? tr(
+              'Automatic, {0} at this speed (from {1} Mbit/s{2})',
+              mqOn ? 'on' : 'off',
+              String(multiQueueThresholdKbit(pppoeLine) / 1000),
+              pppoeLine ? ' ' + tr('on PPPoE') : '',
+            )
           : saved.multiQueue === 'on'
-            ? 'On'
-            : 'Off') + (spreadBy === undefined ? '' : `, a queue per CPU by ${spreadBy}`);
+            ? tr('On')
+            : tr('Off')) + (spreadBy === undefined ? '' : tr(', a queue per CPU by {0}', spreadBy));
   const rssNote =
     net !== undefined && net.rss?.spreading !== true && !perCpu
-      ? `RSS isn’t spreading downloads now, so they all use one queue${net.rps.length > 0 ? `, and packet steering spreads the rest over ${cpuText(net.rps)}` : ''}.`
+      ? tr(
+          'RSS isn’t spreading downloads now, so they all use one queue{0}.',
+          net.rps.length > 0 ? tr(', and packet steering spreads the rest over {0}', cpuText(net.rps)) : '',
+        )
       : undefined;
 
   return (
     <>
       <PageHeader
         title="Smart Queue"
-        description="Reduce latency on busy connections with Smart Queue Management (SQM) and CAKE."
+        description={tr('Reduce latency on busy connections with Smart Queue Management (SQM) and CAKE.')}
         actions={
           <>
             {form !== undefined && data?.installed === true && (
@@ -216,25 +225,25 @@ export function SqmPage(): ReactElement {
             {!data.installed && (
               <Alert variant="warning">
                 <TriangleAlertIcon />
-                <AlertTitle>Smart Queue is unavailable</AlertTitle>
+                <AlertTitle>{tr('Smart Queue is unavailable')}</AlertTitle>
                 <AlertDescription>
-                  This firmware is missing sqm-scripts. Install the package or use a firmware image that includes it.
+                  {tr('This firmware is missing sqm-scripts. Install the package or use a firmware image that includes it.')}
                 </AlertDescription>
               </Alert>
             )}
             {wed.on && (
-              <WedNotice title="Hardware offloading (WED) is active" turningOff={form.enabled}>
+              <WedNotice title={tr('Hardware offloading (WED) is active')} turningOff={form.enabled}>
                 {form.enabled
-                  ? 'Traffic handled by WED bypasses Smart Queue.'
-                  : 'Your previous queue settings are saved. Enabling Smart Queue here will disable WED.'}
+                  ? tr('Traffic handled by WED bypasses Smart Queue.')
+                  : tr('Your previous queue settings are saved. Enabling Smart Queue here will disable WED.')}
               </WedNotice>
             )}
             {offloadConflict && (
               <Alert variant="warning">
                 <TriangleAlertIcon />
-                <AlertTitle>Hardware flow offloading bypasses Smart Queue</AlertTitle>
+                <AlertTitle>{tr('Hardware flow offloading bypasses Smart Queue')}</AlertTitle>
                 <AlertDescription>
-                  CAKE cannot shape connections handled by hardware offloading. You can leave software offloading enabled.
+                  {tr('CAKE cannot shape connections handled by hardware offloading. You can leave software offloading enabled.')}
                   <Button
                     size="sm"
                     variant="outline"
@@ -243,7 +252,7 @@ export function SqmPage(): ReactElement {
                       set('offloadOff', true);
                     }}
                   >
-                    Disable hardware offloading when I save
+                    {tr('Disable hardware offloading when I save')}
                   </Button>
                 </AlertDescription>
               </Alert>
@@ -251,11 +260,13 @@ export function SqmPage(): ReactElement {
             {form.enabled && data.pppoe !== undefined && form.device !== data.pppoe && (
               <Alert variant="warning">
                 <TriangleAlertIcon />
-                <AlertTitle>Smart Queue is using the physical port</AlertTitle>
+                <AlertTitle>{tr('Smart Queue is using the physical port')}</AlertTitle>
                 <AlertDescription>
-                  This connection uses PPPoE, but Smart Queue is attached to {form.device}. CAKE cannot inspect the traffic inside
-                  PPPoE frames, so per-device fairness, ECN, ACK filtering and priorities are unavailable. Use the PPPoE interface{' '}
-                  {data.pppoe} to shape the IP traffic directly.
+                  {tr('This connection uses PPPoE, but Smart Queue is attached to')} {form.device}
+                  {tr(
+                    '. CAKE cannot inspect the traffic inside PPPoE frames, so per-device fairness, ECN, ACK filtering and priorities are unavailable. Use the PPPoE interface',
+                  )}{' '}
+                  {data.pppoe} {tr('to shape the IP traffic directly.')}
                   <Button
                     size="sm"
                     variant="outline"
@@ -264,7 +275,7 @@ export function SqmPage(): ReactElement {
                       if (data.pppoe !== undefined) set('device', data.pppoe);
                     }}
                   >
-                    Shape {data.pppoe} instead
+                    {trNodes('Shape {0} instead', data.pppoe)}
                   </Button>
                 </AlertDescription>
               </Alert>

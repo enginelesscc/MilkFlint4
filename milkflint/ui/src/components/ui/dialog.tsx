@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { XIcon } from 'lucide-react';
 import type { ComponentProps, ReactElement } from 'react';
@@ -28,7 +29,7 @@ export function DialogContent({
         {showClose && (
           <DialogPrimitive.Close className="absolute top-3.5 right-3.5 flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-accent hover:text-foreground">
             <XIcon className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{tr('Close')}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

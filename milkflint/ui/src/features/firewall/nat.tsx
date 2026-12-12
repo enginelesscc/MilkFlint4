@@ -1,6 +1,7 @@
 // NAT rules (fw4 nat sections): which address traffic leaves with, as a
 // table, and the dialog that edits one. Zones that share the router's
 // address (masquerading) need none; these are the exceptions.
+import { tr } from '@/lib/i18n';
 import { MonitorIcon, PlusIcon, SquarePenIcon, Trash2Icon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -84,12 +85,12 @@ export function NatSheet({
   };
   const ports = f.proto !== 'all';
   const e: Partial<Record<keyof NatForm, string>> = {};
-  if (!isShortName(f.name)) e.name = 'A short name.';
+  if (!isShortName(f.name)) e.name = tr('A short name.');
   // one address or network each: fw4 takes no lists in NAT rules
   const addrError = (v: string): string | undefined => {
     const a = splitList(v);
-    if (a.length > 1) return 'One address or network.';
-    return a[0] !== undefined && !isAddress(a[0]) ? `“${a[0]}” isn’t an address or network.` : undefined;
+    if (a.length > 1) return tr('One address or network.');
+    return a[0] !== undefined && !isAddress(a[0]) ? tr('“{0}” isn’t an address or network.', a[0]) : undefined;
   };
   const bs = addrError(f.srcIp);
   if (bs !== undefined) e.srcIp = bs;
@@ -97,7 +98,7 @@ export function NatSheet({
   if (bd !== undefined) e.destIp = bd;
   const portProblem = ports && f.destPort !== '' ? portError(f.destPort) : undefined;
   if (portProblem !== undefined) e.destPort = portProblem;
-  if (f.target === 'SNAT' && !isIpv4(f.snatIp)) e.snatIp = 'The address to send from, e.g. 203.0.113.9.';
+  if (f.target === 'SNAT' && !isIpv4(f.snatIp)) e.snatIp = tr('The address to send from, e.g. 203.0.113.9.');
   const snatPortProblem = f.target === 'SNAT' && ports && f.snatPort !== '' ? portError(f.snatPort) : undefined;
   if (snatPortProblem !== undefined) e.snatPort = snatPortProblem;
   const section = nat === undefined ? undefined : data.sections.find((s) => s['.name'] === nat.section);
@@ -117,21 +118,23 @@ export function NatSheet({
 
   return (
     <EditorSheet
-      title={nat === undefined ? 'New NAT rule' : (nat.name ?? 'Edit NAT rule')}
-      description="Choose the source address for outgoing traffic. Most networks already use the address of their firewall zone."
+      title={nat === undefined ? tr('New NAT rule') : (nat.name ?? tr('Edit NAT rule'))}
+      description={tr(
+        'Choose the source address for outgoing traffic. Most networks already use the address of their firewall zone.',
+      )}
       onClose={onClose}
       status={
         nat !== undefined &&
         onDelete !== undefined && (
           <Button variant="ghost" className="-ml-2 text-destructive hover:text-destructive" onClick={onDelete}>
-            <Trash2Icon /> Delete
+            <Trash2Icon /> {tr('Delete')}
           </Button>
         )
       }
       actions={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {tr('Cancel')}
           </Button>
           <Button
             disabled={Object.keys(e).length > 0 || changes.length === 0}
@@ -139,7 +142,7 @@ export function NatSheet({
               onSave(changes);
             }}
           >
-            Save NAT rule
+            {tr('Save NAT rule')}
           </Button>
         </>
       }
@@ -155,22 +158,22 @@ export function NatSheet({
           />
         </DialogField>
         <div className="grid gap-1.5">
-          <span className="text-sm font-medium">Action</span>
+          <span className="text-sm font-medium">{tr('Action')}</span>
           <Segmented<NatTarget>
-            label="Action"
+            label={tr('Action')}
             value={f.target}
             onChange={(v) => {
               set('target', v);
             }}
             options={[
-              { value: 'SNAT', label: 'Send from an address' },
-              { value: 'MASQUERADE', label: 'Share the router’s' },
-              { value: 'ACCEPT', label: 'No NAT' },
+              { value: 'SNAT', label: tr('Send from an address') },
+              { value: 'MASQUERADE', label: tr('Share the router’s') },
+              { value: 'ACCEPT', label: tr('No NAT') },
             ]}
           />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <DialogField id="nat-zone" label="Leaving through">
+          <DialogField id="nat-zone" label={tr('Leaving through')}>
             <Select
               value={f.src}
               onValueChange={(v) => {
@@ -189,7 +192,7 @@ export function NatSheet({
               </SelectContent>
             </Select>
           </DialogField>
-          <DialogField id="nat-proto" label="Protocol">
+          <DialogField id="nat-proto" label={tr('Protocol')}>
             <Select
               value={f.proto}
               onValueChange={(v) => {
@@ -200,42 +203,42 @@ export function NatSheet({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Everything</SelectItem>
-                <SelectItem value="tcp udp">TCP and UDP</SelectItem>
+                <SelectItem value="all">{tr('Everything')}</SelectItem>
+                <SelectItem value="tcp udp">{tr('TCP and UDP')}</SelectItem>
                 <SelectItem value="tcp">TCP</SelectItem>
                 <SelectItem value="udp">UDP</SelectItem>
               </SelectContent>
             </Select>
           </DialogField>
-          <DialogField id="nat-src-ip" label="From address" hint="Or network. Empty: any." error={e.srcIp}>
+          <DialogField id="nat-src-ip" label={tr('From address')} hint={tr('Or network. Empty: any.')} error={e.srcIp}>
             <Input
               id="nat-src-ip"
               className="font-mono"
               value={f.srcIp}
-              placeholder="Any"
+              placeholder={tr('Any')}
               onChange={(ev) => {
                 set('srcIp', ev.target.value);
               }}
             />
           </DialogField>
-          <DialogField id="nat-dest-ip" label="To address" hint="Or network. Empty: any." error={e.destIp}>
+          <DialogField id="nat-dest-ip" label={tr('To address')} hint={tr('Or network. Empty: any.')} error={e.destIp}>
             <Input
               id="nat-dest-ip"
               className="font-mono"
               value={f.destIp}
-              placeholder="Any"
+              placeholder={tr('Any')}
               onChange={(ev) => {
                 set('destIp', ev.target.value);
               }}
             />
           </DialogField>
           {ports && (
-            <DialogField id="nat-port" label="To port" hint="Empty: any." error={e.destPort}>
+            <DialogField id="nat-port" label={tr('To port')} hint={tr('Empty: any.')} error={e.destPort}>
               <Input
                 id="nat-port"
                 className="tabular"
                 value={f.destPort}
-                placeholder="Any"
+                placeholder={tr('Any')}
                 onChange={(ev) => {
                   set('destPort', ev.target.value.trim());
                 }}
@@ -245,7 +248,7 @@ export function NatSheet({
         </div>
         {f.target === 'SNAT' && (
           <div className="grid gap-3 sm:grid-cols-2">
-            <DialogField id="nat-snat-ip" label="Send from address" error={f.snatIp === '' ? undefined : e.snatIp}>
+            <DialogField id="nat-snat-ip" label={tr('Send from address')} error={f.snatIp === '' ? undefined : e.snatIp}>
               <Input
                 id="nat-snat-ip"
                 className="font-mono"
@@ -256,7 +259,7 @@ export function NatSheet({
               />
             </DialogField>
             {ports && (
-              <DialogField id="nat-snat-port" label="Send from port" hint="Empty: keep it." error={e.snatPort}>
+              <DialogField id="nat-snat-port" label={tr('Send from port')} hint={tr('Empty: keep it.')} error={e.snatPort}>
                 <Input
                   id="nat-snat-port"
                   className="tabular"
@@ -270,9 +273,9 @@ export function NatSheet({
           </div>
         )}
         <div className="grid gap-1.5">
-          <span className="text-sm font-medium">IP version</span>
+          <span className="text-sm font-medium">{tr('IP version')}</span>
           <Segmented<Family>
-            label="IP version"
+            label={tr('IP version')}
             value={f.family}
             onChange={(v) => {
               set('family', v);
@@ -280,7 +283,7 @@ export function NatSheet({
             options={[
               { value: 'ipv4', label: 'IPv4' },
               { value: 'ipv6', label: 'IPv6' },
-              { value: 'any', label: 'Both' },
+              { value: 'any', label: tr('Both') },
             ]}
           />
         </div>
@@ -292,19 +295,65 @@ export function NatSheet({
   );
 }
 
-const natLabels: Record<string, string> = { MASQUERADE: 'masquerade', SNAT: 'snat', ACCEPT: 'no nat' };
+const natLabels: Record<string, string> = {
+  MASQUERADE: 'masquerade',
+  SNAT: 'snat',
+  get ACCEPT(): string {
+    return tr('no nat');
+  },
+};
 
 const columns = [
   { label: 'Name' },
-  { label: 'Leaves via' },
-  { label: 'From' },
-  { label: 'To' },
-  { label: 'Proto' },
-  { label: 'Action' },
-  { label: 'Sent as' },
-  { label: 'Hits', className: 'text-right' },
-  { label: 'On', className: 'w-14' },
-  { label: 'Edit', className: 'w-12', hidden: true },
+  {
+    get label(): string {
+      return tr('Leaves via');
+    },
+  },
+  {
+    get label(): string {
+      return tr('From');
+    },
+  },
+  {
+    get label(): string {
+      return tr('To');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Proto');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Action');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Sent as');
+    },
+  },
+  {
+    get label(): string {
+      return tr('Hits');
+    },
+    className: 'text-right',
+  },
+  {
+    get label(): string {
+      return tr('On');
+    },
+    className: 'w-14',
+  },
+  {
+    get label(): string {
+      return tr('Edit');
+    },
+    className: 'w-12',
+    hidden: true,
+  },
 ] as const;
 
 /** Where a NAT rule's traffic goes: addresses and the port in mono, "anywhere" in words. */
@@ -313,7 +362,7 @@ function To({ r }: { r: NatRule }): ReactElement {
   if (r.destIp.length > 0) return <span className="font-mono">{`${r.destIp.join(' ')}${port}`}</span>;
   return (
     <>
-      anywhere
+      {tr('anywhere')}
       {port !== '' && <span className="font-mono">{port}</span>}
     </>
   );
@@ -323,7 +372,7 @@ function To({ r }: { r: NatRule }): ReactElement {
 function SentAs({ r }: { r: NatRule }): ReactElement {
   if (r.target === 'SNAT')
     return <span className="font-mono">{`${r.snatIp ?? '?'}${r.snatPort === undefined ? '' : `:${r.snatPort}`}`}</span>;
-  return <>{r.target === 'MASQUERADE' ? 'the router’s address' : 'its own address'}</>;
+  return <>{r.target === 'MASQUERADE' ? tr('the router’s address') : tr('its own address')}</>;
 }
 
 export function NatTable({
@@ -339,7 +388,7 @@ export function NatTable({
   const masq = data.cfg.zones.filter((z) => z.masq).map((z) => z.name);
   const header = (colSpan?: number): ReactElement => (
     <GroupHeader
-      title={<span className="font-medium">NAT rules</span>}
+      title={<span className="font-medium">{tr('NAT rules')}</span>}
       count={nats.length}
       noun={['rule', 'rules']}
       {...(colSpan === undefined ? {} : { colSpan })}
@@ -350,7 +399,7 @@ export function NatTable({
             actions.editNat(undefined);
           }}
         >
-          <PlusIcon /> Add NAT rule
+          <PlusIcon /> {tr('Add NAT rule')}
         </HeaderButton>
       }
     />
@@ -367,14 +416,22 @@ export function NatTable({
   );
   const edit = (r: NatRule): ReactElement => (
     <RowButton
-      label={`Edit ${r.name ?? r.label}`}
+      label={tr('Edit {0}', r.name ?? r.label)}
       icon={SquarePenIcon}
       onClick={() => {
         actions.editNat(r);
       }}
     />
   );
-  const empty = `None: ${masq.length === 0 ? 'no zone shares the router’s address' : `${masq.join(', ')} share${masq.length === 1 ? 's' : ''} the router’s address (masquerading)`}, which covers ordinary use.`;
+  const empty = tr(
+    'None: {0}, which covers ordinary use.',
+    masq.length === 0
+      ? tr('no zone shares the router’s address')
+      : tr(
+          masq.length === 1 ? '{0} shares the router’s address (masquerading)' : '{0} share the router’s address (masquerading)',
+          masq.join(', '),
+        ),
+  );
   return (
     <Card className="gap-0 overflow-hidden py-0">
       <div className="hidden overflow-x-auto lg:block">
@@ -408,7 +465,7 @@ export function NatTable({
                 <td className="px-3 py-1.5 font-mono text-xs">{r.src ?? '—'}</td>
                 <td className="px-3 py-1.5">
                   {r.srcIp.length === 0 ? (
-                    <span className="text-muted-foreground">anyone</span>
+                    <span className="text-muted-foreground">{tr('anyone')}</span>
                   ) : (
                     <Who icon={MonitorIcon} mono={r.srcIp.some((ip) => !data.names.byIp.has(ip))}>
                       {r.srcIp.map((ip) => data.names.byIp.get(ip) ?? ip).join(' ')}
@@ -418,7 +475,7 @@ export function NatTable({
                 <td className="px-3 py-1.5 text-xs">
                   <To r={r} />
                 </td>
-                <td className="px-3 py-1.5 text-xs">{r.proto.includes('all') ? 'any' : r.proto.join('/')}</td>
+                <td className="px-3 py-1.5 text-xs">{r.proto.includes('all') ? tr('any') : r.proto.join('/')}</td>
                 <td className="px-3 py-1.5">
                   <Badge variant="secondary" className="font-normal">
                     {natLabels[r.target] ?? r.target.toLowerCase()}
@@ -451,13 +508,14 @@ export function NatTable({
                 </Badge>
               </span>
               <span className="text-xs break-words text-muted-foreground">
-                {r.srcIp.length === 0 ? 'anyone' : <span className="font-mono">{r.srcIp.join(' ')}</span>} → <To r={r} /> via{' '}
-                {zoneTitle(r.src ?? '', data.cfg)}, sent as <SentAs r={r} />
+                {r.srcIp.length === 0 ? 'anyone' : <span className="font-mono">{r.srcIp.join(' ')}</span>} → <To r={r} />{' '}
+                {tr('via')} {zoneTitle(r.src ?? '', data.cfg)}
+                {tr(', sent as')} <SentAs r={r} />
               </span>
               <span className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   {toggle(r)}
-                  {r.enabled ? 'On' : 'Off'}
+                  {r.enabled ? tr('On') : tr('Off')}
                 </span>
                 {edit(r)}
               </span>

@@ -17,6 +17,7 @@
 // Turning it off puts those back as they were and forgets them. The Wi-Fi
 // driver takes the setting when the router next starts.
 // Shared by the pages whose settings it turns off or passes by.
+import { tr } from '@/lib/i18n';
 import { bool, type Change, type Section, sectionChanges, str } from '@/lib/api/uci';
 
 /** The VPN's queue is inside its tunnel, whose traffic is never hardware-forwarded. */
@@ -190,8 +191,8 @@ export function wedOffChanges(cfg: WedConfig, { keepFirewall = false } = {}): Ch
 export function speedsText(download: number, upload: number): string {
   const mbit = (kbit: number): string => String(Math.round(kbit / 100) / 10);
   if (download > 0 && upload > 0) return `${mbit(download)} / ${mbit(upload)} Mbit/s`;
-  if (download > 0) return `${mbit(download)} Mbit/s down`;
-  if (upload > 0) return `${mbit(upload)} Mbit/s up`;
+  if (download > 0) return tr('{0} Mbit/s down', mbit(download));
+  if (upload > 0) return tr('{0} Mbit/s up', mbit(upload));
   return '';
 }
 
@@ -212,8 +213,8 @@ export function wedNeedsRestart(on: boolean, status: WedStatus | undefined): boo
 /** In a few words, what's in effect now. */
 export function wedNow(on: boolean, status: WedStatus | undefined): string {
   if (status === undefined) return '…';
-  if (status.loaded === null) return 'No Wi-Fi driver that has it';
-  if (wedNeedsRestart(on, status)) return on ? 'Not yet: once the router restarts' : 'Still on until the router restarts';
-  if (!on) return 'Off';
-  return status.active ? 'On' : 'On in the driver, but no radio took it: see the kernel log';
+  if (status.loaded === null) return tr('No Wi-Fi driver that has it');
+  if (wedNeedsRestart(on, status)) return on ? tr('Not yet: once the router restarts') : tr('Still on until the router restarts');
+  if (!on) return tr('Off');
+  return status.active ? tr('On') : tr('On in the driver, but no radio took it: see the kernel log');
 }

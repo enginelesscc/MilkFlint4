@@ -4,6 +4,7 @@
 // functions without the app's imports, so ui/tests can run them.
 
 /** An interface's address with its prefix, as netifd has it ("192.168.0.2/24"); none: undefined. */
+import { tr } from '@/lib/i18n';
 export function addressText(
   a: { ipaddr?: string | null | undefined; prefix?: number | null | undefined } | null | undefined,
 ): string | undefined {
@@ -11,7 +12,7 @@ export function addressText(
   return a.prefix === undefined || a.prefix === null ? a.ipaddr : `${a.ipaddr}/${String(a.prefix)}`;
 }
 
-export const modeName = (m: 'router' | 'ap'): string => (m === 'ap' ? 'access point' : 'router');
+export const modeName = (m: 'router' | 'ap'): string => (m === 'ap' ? tr('access point') : 'router');
 
 export interface ApForm {
   proto: 'dhcp' | 'static';
@@ -85,16 +86,16 @@ export function validate(f: ApForm): Partial<Record<'ipaddr' | 'gateway' | 'dns'
   const prefix = Number(f.prefix);
   const size = 2 ** (32 - prefix);
   const network = (n: number): number => Math.floor(n / size);
-  if (ip === undefined) e.ipaddr = 'Enter an IPv4 address on your main router’s network, e.g. 192.168.0.2.';
-  else if (ip % size === 0 || ip % size === size - 1) e.ipaddr = 'Network and broadcast addresses are reserved.';
+  if (ip === undefined) e.ipaddr = tr('Enter an IPv4 address on your main router’s network, e.g. 192.168.0.2.');
+  else if (ip % size === 0 || ip % size === size - 1) e.ipaddr = tr('Network and broadcast addresses are reserved.');
   const gw = ipToInt(f.gateway);
-  if (gw === undefined) e.gateway = 'Enter your main router’s address, e.g. 192.168.0.1.';
+  if (gw === undefined) e.gateway = tr('Enter your main router’s address, e.g. 192.168.0.1.');
   else if (ip !== undefined && network(gw) !== network(ip))
-    e.gateway = 'Your main router has to be on the same network as this address.';
-  else if (gw === ip) e.gateway = 'MilkFlint already uses this address.';
+    e.gateway = tr('Your main router has to be on the same network as this address.');
+  else if (gw === ip) e.gateway = tr('MilkFlint already uses this address.');
   const dns = dnsList(f.dns);
-  if (dns.length > 3) e.dns = 'Up to three.';
-  else if (dns.some((d) => ipToInt(d) === undefined)) e.dns = 'IPv4 addresses, separated by spaces.';
+  if (dns.length > 3) e.dns = tr('Up to three.');
+  else if (dns.some((d) => ipToInt(d) === undefined)) e.dns = tr('IPv4 addresses, separated by spaces.');
   return e;
 }
 

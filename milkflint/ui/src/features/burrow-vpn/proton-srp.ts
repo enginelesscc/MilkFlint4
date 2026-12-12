@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { loginBurrowAccount, type BurrowLoginResponse } from './api';
 
 interface ProtonProofs {
@@ -34,7 +35,7 @@ function loadScript(path: string): Promise<void> {
       resolve();
     };
     script.onerror = () => {
-      reject(new Error('Could not load Proton SRP support.'));
+      reject(new Error(tr('Could not load Proton SRP support.')));
     };
     document.head.append(script);
   });
@@ -45,7 +46,7 @@ async function loadCrypto(): Promise<ProtonSrpLibrary> {
   cryptoLoad ??= (async () => {
     await loadScript('vendor/proton-srp/bcrypt.js');
     await loadScript('vendor/proton-srp/srp.js');
-    if (window.ProtonSRP === undefined) throw new Error('Proton SRP support did not initialize.');
+    if (window.ProtonSRP === undefined) throw new Error(tr('Proton SRP support did not initialize.'));
     return window.ProtonSRP;
   })();
   return cryptoLoad;
@@ -61,14 +62,14 @@ function fail(response: BurrowLoginResponse): never {
   if (typeof error === 'object' && typeof error['message'] === 'string') {
     throw new Error(error['message']);
   }
-  throw new Error('Proton did not complete sign-in. Check the credentials and try again.');
+  throw new Error(tr('Proton did not complete sign-in. Check the credentials and try again.'));
 }
 
 function verifyServer(response: BurrowLoginResponse, srp: ProtonSrpLibrary, proofs: ProtonProofs): void {
   const data = response.next?.data ?? response.data;
   const serverProof = text(data?.['server_proof']);
   if (serverProof !== '' && !srp.verifyServerProof(proofs.expectedServerProof, serverProof)) {
-    throw new Error('The Proton server proof did not verify; sign-in was stopped.');
+    throw new Error(tr('The Proton server proof did not verify; sign-in was stopped.'));
   }
 }
 
@@ -84,7 +85,7 @@ export async function beginProtonLogin(account: string, username: string, passwo
   const salt = text(data['salt']);
   const session = text(data['srp_session']);
   if (modulus === '' || serverEphemeral === '' || session === '') {
-    throw new Error('Proton returned incomplete SRP parameters.');
+    throw new Error(tr('Proton returned incomplete SRP parameters.'));
   }
 
   const proofs = await srp.prepareLogin({
@@ -112,7 +113,7 @@ export async function beginProtonLogin(account: string, username: string, passwo
 
 export async function finishProtonSecondFactor(account: string, code: string): Promise<void> {
   const value = code.trim();
-  if (!/^\d{6,8}$/.test(value)) throw new Error('Enter the 6 to 8 digit Proton verification code.');
+  if (!/^\d{6,8}$/.test(value)) throw new Error(tr('Enter the 6 to 8 digit Proton verification code.'));
   const result = await loginBurrowAccount(account, { step: 'totp', code: value });
   if (result.ok !== true) fail(result);
 }

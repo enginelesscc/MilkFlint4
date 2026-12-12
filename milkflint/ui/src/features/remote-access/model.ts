@@ -5,6 +5,7 @@
 // the router, and, as set, the internet through home, the home network, the
 // router's settings and each other. Off keeps every part (LuCI shows them
 // turned off) and closes the port; Remove deletes them.
+import { tr } from '@/lib/i18n';
 import { intToIp, ipToInt } from '@/lib/api/network';
 import { type Owned, reconcile, type Wanted } from '@/lib/api/owned';
 import type { Section } from '@/lib/api/uci';
@@ -121,7 +122,7 @@ export function subnetOf(address: string, prefix: number): string {
 }
 
 function clashes(ip: number, prefix: number, d: ServerData): string | undefined {
-  if (d.lan !== undefined && overlaps(ip, prefix, d.lan.ip, d.lan.prefix)) return 'your home network';
+  if (d.lan !== undefined && overlaps(ip, prefix, d.lan.ip, d.lan.prefix)) return tr('your home network');
   return d.taken.find((t) => overlaps(ip, prefix, t.ip, t.prefix))?.name;
 }
 
@@ -204,36 +205,37 @@ function covers(spec: string, port: number): boolean {
 /** A device's name, or its address for one set up in LuCI without a name. */
 export function peerLabel(p: PeerForm): string {
   const name = p.name.trim();
-  return name !== '' ? name : `Device ${p.ip}`;
+  return name !== '' ? name : tr('Device {0}', p.ip);
 }
 
 export function validate(f: ServerForm, d: ServerData): Errors {
   const e: Errors = {};
   const port = Number(f.port);
-  if (!/^\d+$/.test(f.port) || port < 1 || port > 65535) e['port'] = 'A port from 1 to 65535.';
-  else if (d.portsInUse.includes(port)) e['port'] = 'Something on the router already uses this UDP port.';
+  if (!/^\d+$/.test(f.port) || port < 1 || port > 65535) e['port'] = tr('A port from 1 to 65535.');
+  else if (d.portsInUse.includes(port)) e['port'] = tr('Something on the router already uses this UDP port.');
   else {
     const fwd = d.forwards.find((x) => covers(x.port, port));
-    if (fwd !== undefined) e['port'] = `The port forward “${fwd.name}” already sends this port to a device.`;
+    if (fwd !== undefined) e['port'] = tr('The port forward “{0}” already sends this port to a device.', fwd.name);
   }
   const ip = ipToInt(f.address);
-  if (ip === undefined) e['address'] = 'An IPv4 address, like 10.42.17.1.';
-  else if (!isPrivate(ip)) e['address'] = 'A private address: 10.x.x.x, 172.16–31.x.x or 192.168.x.x.';
+  if (ip === undefined) e['address'] = tr('An IPv4 address, like 10.42.17.1.');
+  else if (!isPrivate(ip)) e['address'] = tr('A private address: 10.x.x.x, 172.16–31.x.x or 192.168.x.x.');
   else if (ip === networkOf(ip, f.prefix) || ip === lastOf(ip, f.prefix))
-    e['address'] = `Not the first or last address of its /${String(f.prefix)}.`;
+    e['address'] = tr('Not the first or last address of its /{0}.', String(f.prefix));
   else {
     const c = clashes(ip, f.prefix, d);
-    if (c !== undefined) e['address'] = `It overlaps ${c === 'your home network' ? c : `the ${c} network`}: pick another.`;
+    if (c !== undefined)
+      e['address'] = tr('It overlaps {0}: pick another.', c === tr('your home network') ? c : tr('the {0} network', c));
   }
   const endpoint = f.endpoint.trim();
   if (endpoint !== '' && ipToInt(endpoint) === undefined && !isIpv6(endpoint) && !HOSTNAME.test(endpoint))
-    e['endpoint'] = 'A hostname (home.example.com) or an address.';
+    e['endpoint'] = tr('A hostname (home.example.com) or an address.');
   const names = new Set<string>();
   const ips = new Set<number>();
   for (const p of f.peers) {
     const at = `peer-${p.section}`;
     const name = p.name.trim().toLowerCase();
-    if (name !== '' && names.has(name)) e[`${at}-name`] = 'Another device has this name.';
+    if (name !== '' && names.has(name)) e[`${at}-name`] = tr('Another device has this name.');
     names.add(name);
     const pip = ipToInt(p.ip);
     if (
@@ -244,10 +246,10 @@ export function validate(f: ServerForm, d: ServerData): Errors {
       pip === networkOf(ip, f.prefix) ||
       pip === lastOf(ip, f.prefix)
     ) {
-      e[`${at}-ip`] = 'An address in the tunnel’s network.';
-    } else if (ips.has(pip)) e[`${at}-ip`] = 'Another device has this address.';
+      e[`${at}-ip`] = tr('An address in the tunnel’s network.');
+    } else if (ips.has(pip)) e[`${at}-ip`] = tr('Another device has this address.');
     if (pip !== undefined) ips.add(pip);
-    if (!isKey(p.publicKey)) e[`${at}-key`] = 'Its public key isn’t a WireGuard key.';
+    if (!isKey(p.publicKey)) e[`${at}-key`] = tr('Its public key isn’t a WireGuard key.');
   }
   return e;
 }
@@ -367,29 +369,36 @@ export interface Line {
 
 /** What the settings set up, one line per part, for "What this sets up". */
 export function describe(f: ServerForm, d: ServerData): Line[] {
-  if (!f.enabled) return [{ ok: false, text: 'Off: no port is open on the internet side, and no device can connect.' }];
+  if (!f.enabled) return [{ ok: false, text: tr('Off: no port is open on the internet side, and no device can connect.') }];
   return [
     {
       ok: true,
-      text: `Opens UDP port ${f.port} on the internet side, to the router only. WireGuard answers nothing without a device’s key, so the router still looks closed to scans.`,
+      text: tr(
+        'Opens UDP port {0} on the internet side, to the router only. WireGuard answers nothing without a device’s key, so the router still looks closed to scans.',
+        f.port,
+      ),
     },
     {
       ok: f.internet,
       text: f.internet
-        ? 'Devices that send all their traffic home use the internet through your connection.'
-        : 'Devices can’t use the internet through home.',
+        ? tr('Devices that send all their traffic home use the internet through your connection.')
+        : tr('Devices can’t use the internet through home.'),
     },
-    { ok: f.lan, text: f.lan ? 'Devices can reach your home network.' : 'Devices can’t reach your home network.' },
+    { ok: f.lan, text: f.lan ? tr('Devices can reach your home network.') : tr('Devices can’t reach your home network.') },
     {
       ok: f.admin,
-      text: f.admin ? 'Devices can open this router’s settings and SSH.' : 'Devices can’t open this router’s settings or SSH.',
+      text: f.admin
+        ? tr('Devices can open this router’s settings and SSH.')
+        : tr('Devices can’t open this router’s settings or SSH.'),
     },
-    { ok: f.between, text: f.between ? 'Devices can reach each other.' : 'Devices can’t reach each other.' },
+    { ok: f.between, text: f.between ? tr('Devices can reach each other.') : tr('Devices can’t reach each other.') },
     {
       ok: true,
       text: d.dnsIntercept
-        ? 'Devices ask this router for names (DNS), so the DNS page’s settings cover them, even ones set to use their own DNS.'
-        : 'Devices ask this router for names (DNS), so the DNS page’s settings cover them.',
+        ? tr(
+            'Devices ask this router for names (DNS), so the DNS page’s settings cover them, even ones set to use their own DNS.',
+          )
+        : tr('Devices ask this router for names (DNS), so the DNS page’s settings cover them.'),
     },
   ];
 }
@@ -398,35 +407,39 @@ export function describe(f: ServerForm, d: ServerData): Line[] {
 export function summary(before: ServerForm | undefined, after: ServerForm): string[] {
   const out: string[] = [];
   if (after.enabled && before?.enabled !== true)
-    out.push(`Opened UDP port ${after.port} on the internet side, to the router only.`);
+    out.push(tr('Opened UDP port {0} on the internet side, to the router only.', after.port));
   if (before?.enabled === true && !after.enabled)
-    out.push(`Closed UDP port ${before.port}: no device can connect until you turn it back on.`);
+    out.push(tr('Closed UDP port {0}: no device can connect until you turn it back on.', before.port));
   if (before?.enabled === true && after.enabled && before.port !== after.port) {
-    out.push(`Moved the open port from UDP ${before.port} to ${after.port}: every device needs its config again.`);
+    out.push(tr('Moved the open port from UDP {0} to {1}: every device needs its config again.', before.port, after.port));
   }
   if (before !== undefined && before.address !== after.address && before.peers.length > 0) {
-    out.push(`Moved the tunnel to ${subnetOf(after.address, after.prefix)}: every device needs its config again.`);
+    out.push(tr('Moved the tunnel to {0}: every device needs its config again.', subnetOf(after.address, after.prefix)));
   }
   const flag = (key: 'internet' | 'lan' | 'admin' | 'between', yes: string, no: string): void => {
     if (before !== undefined && before[key] !== after[key]) out.push(after[key] ? yes : no);
   };
-  flag('internet', 'Devices can now use the internet through home.', 'Devices can no longer use the internet through home.');
-  flag('lan', 'Devices can now reach your home network.', 'Devices can no longer reach your home network.');
+  flag(
+    'internet',
+    tr('Devices can now use the internet through home.'),
+    tr('Devices can no longer use the internet through home.'),
+  );
+  flag('lan', tr('Devices can now reach your home network.'), tr('Devices can no longer reach your home network.'));
   flag(
     'admin',
-    'Devices can now open this router’s settings and SSH.',
-    'Devices can no longer open this router’s settings or SSH.',
+    tr('Devices can now open this router’s settings and SSH.'),
+    tr('Devices can no longer open this router’s settings or SSH.'),
   );
-  flag('between', 'Devices can now reach each other.', 'Devices can no longer reach each other.');
+  flag('between', tr('Devices can now reach each other.'), tr('Devices can no longer reach each other.'));
   for (const p of after.peers) {
     const old = before?.peers.find((x) => x.section === p.section);
-    if (old === undefined) out.push(`Added ${peerLabel(p)}: show its QR code to connect it.`);
+    if (old === undefined) out.push(tr('Added {0}: show its QR code to connect it.', peerLabel(p)));
     else if (old.enabled !== p.enabled)
-      out.push(p.enabled ? `${peerLabel(p)} can connect again.` : `Paused ${peerLabel(p)}: it can’t connect.`);
+      out.push(p.enabled ? tr('{0} can connect again.', peerLabel(p)) : tr('Paused {0}: it can’t connect.', peerLabel(p)));
   }
   for (const p of before?.peers ?? [])
-    if (!after.peers.some((x) => x.section === p.section)) out.push(`Removed ${peerLabel(p)}: its key no longer works.`);
-  if (out.length === 0) out.push('Saved.');
+    if (!after.peers.some((x) => x.section === p.section)) out.push(tr('Removed {0}: its key no longer works.', peerLabel(p)));
+  if (out.length === 0) out.push(tr('Saved.'));
   return out;
 }
 

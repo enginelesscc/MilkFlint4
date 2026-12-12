@@ -1,5 +1,6 @@
 // The Wi-Fi country, searchable, with what that country's law lets Wi-Fi
 // do (Linux's regulatory database, read on the router for any country).
+import { language, tr, trNodes } from '@/lib/i18n';
 import { TriangleAlertIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Field } from '@/components/field';
@@ -48,9 +49,15 @@ function channelRanges(band: string, rule: RegRule): string {
 // adopt one of these three rather than their own (the channels and power are
 // still the country's).
 const regionNames: Record<string, string> = {
-  ETSI: 'the ETSI standard',
-  FCC: 'the FCC standard',
-  JP: 'the Japanese radar detection standard',
+  get ETSI(): string {
+    return tr('the ETSI standard');
+  },
+  get FCC(): string {
+    return tr('the FCC standard');
+  },
+  get JP(): string {
+    return tr('the Japanese radar detection standard');
+  },
 };
 
 function Rules({ country, bandsHere }: { country: string; bandsHere: readonly string[] }): ReactElement | null {
@@ -66,20 +73,20 @@ function Rules({ country, bandsHere }: { country: string; bandsHere: readonly st
     // one compact table for every band: channels, the most power, the widest width, and what's special
     <div className="@container flex min-w-0 flex-col gap-2">
       <table className="w-full text-sm">
-        <caption className="sr-only">What {country} allows on each band</caption>
+        <caption className="sr-only">{trNodes('What {0} allows on each band', country)}</caption>
         <thead>
           <tr className="border-b text-left text-xs whitespace-nowrap text-muted-foreground">
             <th scope="col" className="pr-3 pb-1.5 font-medium">
               Band
             </th>
             <th scope="col" className="pr-3 pb-1.5 font-medium">
-              Channels
+              {tr('Channels')}
             </th>
             <th scope="col" className="pr-3 pb-1.5 font-medium">
-              Max power
+              {tr('Max power')}
             </th>
             <th scope="col" className="pb-1.5 text-right font-medium">
-              Max width
+              {tr('Max width')}
             </th>
           </tr>
         </thead>
@@ -91,7 +98,7 @@ function Rules({ country, bandsHere }: { country: string; bandsHere: readonly st
                   {label}
                 </th>
                 <td colSpan={3} className="py-1.5 text-destructive">
-                  Not allowed in this country
+                  {tr('Not allowed in this country')}
                 </td>
               </tr>
             ) : (
@@ -105,15 +112,19 @@ function Rules({ country, bandsHere }: { country: string; bandsHere: readonly st
                   <td className="py-1.5 pr-3">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="whitespace-nowrap tabular">{channelRanges(band, r)}</span>
-                      {r.indoor_only && <span className="text-xs whitespace-nowrap text-muted-foreground">indoors only</span>}
+                      {r.indoor_only && (
+                        <span className="text-xs whitespace-nowrap text-muted-foreground">{tr('indoors only')}</span>
+                      )}
                       {r.dfs && (
                         <span className="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-warning">
                           <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-                          radar check
+                          {tr('radar check')}
                         </span>
                       )}
                       {r.no_ir && (
-                        <span className="text-xs whitespace-nowrap text-muted-foreground">Access points are restricted</span>
+                        <span className="text-xs whitespace-nowrap text-muted-foreground">
+                          {tr('Access points are restricted')}
+                        </span>
                       )}
                     </span>
                   </td>
@@ -129,8 +140,10 @@ function Rules({ country, bandsHere }: { country: string; bandsHere: readonly st
         ))}
       </table>
       <p className="text-xs text-muted-foreground">
-        Limits come from the router’s wireless-regdb database.
-        {reg.dfs_region in regionNames ? ` Radar detection follows ${regionNames[reg.dfs_region] ?? ''}.` : ''}
+        {trNodes(
+          'Limits come from the router’s wireless-regdb database.{0}',
+          reg.dfs_region in regionNames ? ' ' + tr('Radar detection follows {0}.', regionNames[reg.dfs_region] ?? '') : '',
+        )}
       </p>
     </div>
   );
@@ -157,50 +170,58 @@ export function CountryCard({
   bandsHere: readonly string[];
   onChange: (country: string) => void;
 }): ReactElement {
+  const regions = language === 'de' ? new Intl.DisplayNames('de', { type: 'region', fallback: 'none' }) : undefined;
   const options: SearchOption[] = countries.map((c) => ({
     value: c.code,
-    label: `${c.name} (${c.code})`,
-    ...(aliases[c.code] === undefined ? {} : { keywords: aliases[c.code] }),
+    label: `${(/^[A-Z]{2}$/.test(c.code) ? regions?.of(c.code) : undefined) ?? c.name} (${c.code})`,
+    keywords: [c.name, aliases[c.code]].filter(Boolean).join(' '),
   }));
   // set before (LuCI, or an older version of this page) to a country with no rules
   const unregulated = value !== '' && !countries.some((c) => c.code === value);
-  if (unregulated) options.unshift({ value, label: `${value} (no Wi-Fi rules)` });
+  if (unregulated) options.unshift({ value, label: tr('{0} (no Wi-Fi rules)', value) });
   return (
     // condensed: the heading, the picker and its hint on the left, what the country allows on the right
     <Card aria-labelledby="wifi-country-title">
       <CardContent>
         <div className="grid items-start gap-x-8 gap-y-4 lg:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)]">
           <div className="flex flex-col gap-1">
-            <CardTitle id="wifi-country-title">Country</CardTitle>
+            <CardTitle id="wifi-country-title">{tr('Country')}</CardTitle>
             <Field
               id="wifi-country"
-              label="Country of installation"
+              label={tr('Country of installation')}
               labelHidden
               className="pt-1 pb-0"
               {...explain(
-                'Choose the country where the router is installed. It determines allowed channels, transmit power, indoor restrictions and radar checks. Check local requirements before using a network outdoors.',
+                tr(
+                  'Choose the country where the router is installed. It determines allowed channels, transmit power, indoor restrictions and radar checks. Check local requirements before using a network outdoors.',
+                ),
                 radios.map((r) => `wireless.${r}.country`),
               )}
             >
-              <SearchSelect id="wifi-country" options={options} value={value} onChange={onChange} placeholder="Not set" />
+              <SearchSelect id="wifi-country" options={options} value={value} onChange={onChange} placeholder={tr('Not set')} />
             </Field>
             {unregulated && (
               <Note tone="warning" icon={<TriangleAlertIcon />}>
-                This firmware has no regulatory data for {value}. The previous limits remain in effect. Select the country where
-                the router is installed.
+                {trNodes(
+                  'This firmware has no regulatory data for {0}. The previous limits remain in effect. Select the country where the router is installed.',
+                  value,
+                )}
               </Note>
             )}
             {saved === '' && mixed.length > 0 && (
               <Note tone="warning" icon={<TriangleAlertIcon />}>
-                The radios have different country settings (
-                {mixed.map((r) => `${bandLabel(r.band)}: ${r.code === '' ? 'not set' : r.code}`).join(', ')}
-                ). Saving a country here applies it to every radio.
+                {trNodes(
+                  'The radios have different country settings ({0}). Saving a country here applies it to every radio.',
+                  mixed.map((r) => `${bandLabel(r.band)}: ${r.code === '' ? tr('not set') : r.code}`).join(', '),
+                )}
               </Note>
             )}
             {saved === '' && mixed.length === 0 && (
               <Note tone="warning" icon={<TriangleAlertIcon />}>
-                Choose the country where the router is installed. Some bands may be unavailable until you save it.
-                {value === '' ? '' : ` ${value} will apply to all bands.`}
+                {trNodes(
+                  'Choose the country where the router is installed. Some bands may be unavailable until you save it.{0}',
+                  value === '' ? '' : ' ' + tr('{0} will apply to all bands.', value),
+                )}
               </Note>
             )}
           </div>

@@ -5,6 +5,7 @@
 // any in its text (a browser's error message, a member that joined over a
 // global IPv6 address) is replaced by "hidden". A file can be opened again
 // in the report.
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import {
   memberRtts,
@@ -221,10 +222,10 @@ export function parseExport(text: string): { data: RunData; thresholds: Threshol
   try {
     v = JSON.parse(text);
   } catch {
-    throw new Error('not a JSON file');
+    throw new Error(tr('not a JSON file'));
   }
   const f = fileSchema.safeParse(v);
-  if (!f.success) throw new Error(`not a ${EXPORT_FORMAT} file`);
+  if (!f.success) throw new Error(tr('not a {0} file', EXPORT_FORMAT));
   const x = f.data;
   const lines = (vs: readonly unknown[]): string[] => vs.map((l) => JSON.stringify(l));
   const records = new Map<string, RunRecord[]>();

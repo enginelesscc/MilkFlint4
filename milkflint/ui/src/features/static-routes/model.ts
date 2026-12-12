@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { ipToInt } from '@/lib/api/network';
 import { bool, type Change, type Section, str } from '@/lib/api/uci';
 
@@ -94,28 +95,28 @@ function validIpv6CidrOrIp(v: string): boolean {
 
 export function validateRoute(d: RouteDraft): Partial<Record<keyof RouteDraft, string>> {
   const e: Partial<Record<keyof RouteDraft, string>> = {};
-  if (d.interface.trim() === '') e.interface = 'Choose an interface.';
+  if (d.interface.trim() === '') e.interface = tr('Choose an interface.');
   const target = d.target.trim();
   if (d.family === 'ipv4') {
-    if (!validIpv4CidrOrIp(target)) e.target = 'Enter an IPv4 network or host, e.g. 10.20.0.0/16 or 192.168.50.0.';
+    if (!validIpv4CidrOrIp(target)) e.target = tr('Enter an IPv4 network or host, e.g. 10.20.0.0/16 or 192.168.50.0.');
     if (d.netmask.trim() !== '' && ipToInt(d.netmask.trim()) === undefined) {
-      e.netmask = 'Enter a netmask like 255.255.255.0 or use CIDR in Target.';
+      e.netmask = tr('Enter a netmask like 255.255.255.0 or use CIDR in Target.');
     }
-    if (d.gateway.trim() !== '' && ipToInt(d.gateway.trim()) === undefined) e.gateway = 'Enter a valid IPv4 gateway.';
-    if (d.source.trim() !== '' && !validIpv4CidrOrIp(d.source.trim())) e.source = 'Enter a valid source IPv4 address.';
+    if (d.gateway.trim() !== '' && ipToInt(d.gateway.trim()) === undefined) e.gateway = tr('Enter a valid IPv4 gateway.');
+    if (d.source.trim() !== '' && !validIpv4CidrOrIp(d.source.trim())) e.source = tr('Enter a valid source IPv4 address.');
   } else {
-    if (!validIpv6CidrOrIp(target)) e.target = 'Enter an IPv6 prefix or address, e.g. fd00:10::/64.';
-    if (d.gateway.trim() !== '' && !validIpv6CidrOrIp(d.gateway.trim())) e.gateway = 'Enter a valid IPv6 gateway.';
-    if (d.source.trim() !== '' && !validIpv6CidrOrIp(d.source.trim())) e.source = 'Enter a valid source IPv6 address.';
+    if (!validIpv6CidrOrIp(target)) e.target = tr('Enter an IPv6 prefix or address, e.g. fd00:10::/64.');
+    if (d.gateway.trim() !== '' && !validIpv6CidrOrIp(d.gateway.trim())) e.gateway = tr('Enter a valid IPv6 gateway.');
+    if (d.source.trim() !== '' && !validIpv6CidrOrIp(d.source.trim())) e.source = tr('Enter a valid source IPv6 address.');
   }
   if (d.metric.trim() !== '' && (!/^\d+$/.test(d.metric.trim()) || Number(d.metric.trim()) > 65535)) {
-    e.metric = 'Enter 0–65535.';
+    e.metric = tr('Enter 0–65535.');
   }
   if (d.mtu.trim() !== '' && (!/^\d+$/.test(d.mtu.trim()) || Number(d.mtu.trim()) < 576 || Number(d.mtu.trim()) > 9000)) {
-    e.mtu = 'Enter 576–9000.';
+    e.mtu = tr('Enter 576–9000.');
   }
   if (d.table.trim() !== '' && !/^[A-Za-z0-9_]+$/.test(d.table.trim())) {
-    e.table = 'Use letters, digits, or underscores (or a numeric table ID).';
+    e.table = tr('Use letters, digits, or underscores (or a numeric table ID).');
   }
   return e;
 }

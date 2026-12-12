@@ -3,6 +3,7 @@
 // rules there are (yours, MilkFlint's other pages', OpenWrt's own). Also how
 // the rules table folds OpenWrt's standard rules away for a newcomer and
 // where a rule moves to when they're folded.
+import { locale, tr } from '@/lib/i18n';
 import { type FirewallConfig, isBuiltIn, isDmz, isInternetForward, isInternetZone, managerOf, type Rule } from './model';
 import { deviceRules } from '../device-control/model';
 
@@ -148,8 +149,8 @@ export function firewallSummary(cfg: FirewallConfig, upnp = 0): FirewallSummary 
 /** "Allow-SSH", "Allow-SSH and Plex", "Allow-SSH, Plex and 2 more". */
 export function namesText(rules: readonly Rule[], max = 2): string {
   const names = rules.map((r) => r.name ?? r.label);
-  if (names.length <= max) return new Intl.ListFormat('en-GB').format(names);
-  return `${names.slice(0, max).join(', ')} and ${String(names.length - max)} more`;
+  if (names.length <= max) return new Intl.ListFormat(locale).format(names);
+  return tr('{0} and {1} more', names.slice(0, max).join(', '), String(names.length - max));
 }
 
 export const plural = (n: number, one: string, many = `${one}s`): string => `${String(n)} ${n === 1 ? one : many}`;

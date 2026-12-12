@@ -1,5 +1,6 @@
 // A select with a search box, for long lists (countries, time zones): type to filter by
 // label, value or keywords; arrow keys, Enter and Escape as in a combobox.
+import { tr } from '@/lib/i18n';
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { type KeyboardEvent, type ReactElement, useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
@@ -71,7 +72,7 @@ export function SearchSelect({
         autoComplete="off"
         spellCheck={false}
         className="pr-9"
-        placeholder={open ? 'Type to search' : placeholder}
+        placeholder={open ? tr('Type to search') : placeholder}
         value={query ?? selected?.label ?? ''}
         onFocus={(e) => {
           setQuery('');
@@ -101,7 +102,7 @@ export function SearchSelect({
           className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg"
         >
           {shown.length === 0 ? (
-            <div className="px-2 py-1.5 text-sm text-muted-foreground">No match</div>
+            <div className="px-2 py-1.5 text-sm text-muted-foreground">{tr('No match')}</div>
           ) : (
             shown.map((o, i) => (
               <div

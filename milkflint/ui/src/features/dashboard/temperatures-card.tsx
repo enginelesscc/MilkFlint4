@@ -3,6 +3,7 @@
 // lowest and highest in that time. The history is recorded on the router
 // (every 10 s, kept in RAM), so it's there when the page opens; the current
 // reading comes with the dashboard's own poll. A row of its own on Home.
+import { tr, trNodes } from '@/lib/i18n';
 import { type ReactElement, useState } from 'react';
 import { Sparkline } from '@/components/charts/sparkline';
 import { Segmented } from '@/components/ui/segmented';
@@ -14,14 +15,30 @@ import { Widget } from './widget';
 import { useWidgetInfo } from './widget-info';
 
 const windows = {
-  '10': { minutes: 10, label: '10 min', description: 'Last 10 minutes' },
-  '60': { minutes: 60, label: '1 hour', description: 'Last hour' },
+  '10': {
+    minutes: 10,
+    get label(): string {
+      return tr('10 min');
+    },
+    get description(): string {
+      return tr('Last 10 minutes');
+    },
+  },
+  '60': {
+    minutes: 60,
+    get label(): string {
+      return tr('1 hour');
+    },
+    get description(): string {
+      return tr('Last hour');
+    },
+  },
 } as const;
 type WindowKey = keyof typeof windows;
 /** Warm and hot by how close a chip is to protecting itself (model.ts), said in words too, not by colour alone. */
 function heat(c: number): { tone: string; word?: string } {
   const level = temperatureLevel(c);
-  if (level === 'hot') return { tone: 'text-destructive', word: 'Hot' };
+  if (level === 'hot') return { tone: 'text-destructive', word: tr('Hot') };
   if (level === 'warm') return { tone: 'text-warning', word: 'Warm' };
   return { tone: 'text-foreground' };
 }
@@ -43,7 +60,7 @@ export function TemperaturesCard({ d }: { d: Dashboard }): ReactElement {
   if (sensors.length === 0) {
     return (
       <Widget>
-        <p className="px-5 text-sm text-muted-foreground">This router doesn’t report any temperature sensors.</p>
+        <p className="px-5 text-sm text-muted-foreground">{tr('This router doesn’t report any temperature sensors.')}</p>
       </Widget>
     );
   }
@@ -52,18 +69,18 @@ export function TemperaturesCard({ d }: { d: Dashboard }): ReactElement {
     <Widget
       status={
         sample
-          ? 'Sample readings: the dev VM has no sensors (pnpm dev only)'
+          ? tr('Sample readings: the dev VM has no sensors (pnpm dev only)')
           : recorded
             ? brief
               ? shown.description
-              : `${shown.description}: now, and the lowest to highest`
+              : tr('{0}: now, and the lowest to highest', shown.description)
             : history.error !== undefined && history.data === undefined
-              ? 'Now only: this firmware doesn’t record them'
-              : 'Recording: the graphs fill in every 10 s'
+              ? tr('Now only: this firmware doesn’t record them')
+              : tr('Recording: the graphs fill in every 10 s')
       }
       aside={
         <Segmented
-          label="Time shown"
+          label={tr('Time shown')}
           value={range}
           options={(Object.keys(windows) as WindowKey[]).map((key) => ({ value: key, label: windows[key].label }))}
           onChange={setRange}
@@ -92,7 +109,7 @@ export function TemperaturesCard({ d }: { d: Dashboard }): ReactElement {
           const span = Math.max(10, hi - lo);
           const floor = (lo + hi - span) / 2;
           const h = heat(t.celsius);
-          const lowHigh = `Lowest ${lo.toFixed(0)} °C, highest ${hi.toFixed(0)} °C`;
+          const lowHigh = tr('Lowest {0} °C, highest {1} °C', lo.toFixed(0), hi.toFixed(0));
           const reading = (
             <span className={cn('flex items-baseline justify-end gap-2', !brief && '@2xl:justify-start')}>
               <span className={cn('font-semibold tracking-tight tabular', brief ? 'text-base' : 'text-lg @2xl:text-2xl', h.tone)}>
@@ -104,7 +121,7 @@ export function TemperaturesCard({ d }: { d: Dashboard }): ReactElement {
           );
           const graph = values.every((v) => v === undefined) ? (
             <span className={cn('flex items-center text-xs text-muted-foreground', brief ? 'h-5' : 'h-6 @2xl:h-10')}>
-              {brief ? '' : 'No readings recorded yet'}
+              {brief ? '' : tr('No readings recorded yet')}
             </span>
           ) : (
             <Sparkline
@@ -148,17 +165,20 @@ export function TemperaturesCard({ d }: { d: Dashboard }): ReactElement {
                 <span className="@2xl:hidden">
                   {lo.toFixed(0)}–{hi.toFixed(0)} °C
                 </span>
-                <span className="hidden @2xl:inline">
-                  Low {lo.toFixed(0)} · High {hi.toFixed(0)} °C
-                </span>
+                <span className="hidden @2xl:inline">{trNodes('Low {0} · High {1} °C', lo.toFixed(0), hi.toFixed(0))}</span>
               </span>
             </li>
           );
         })}
       </ul>
       <p data-fit className="px-5 text-xs text-muted-foreground">
-        Warm from {WARM_C} °C, hot from {HOT_C} °C. The chips start protecting themselves at {CHIP_LIMIT_C} °C: the Wi-Fi slows
-        its sending, and at {CHIP_LIMIT_C + 5} °C the router turns itself off.
+        {trNodes(
+          'Warm from {0} °C, hot from {1} °C. The chips start protecting themselves at {2} °C: the Wi-Fi slows its sending, and at {3} °C the router turns itself off.',
+          WARM_C,
+          HOT_C,
+          CHIP_LIMIT_C,
+          CHIP_LIMIT_C + 5,
+        )}
       </p>
     </Widget>
   );

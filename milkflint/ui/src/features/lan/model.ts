@@ -1,16 +1,37 @@
 // The LAN page's settings: the router's own address and network size, and
 // the DHCP server's pool (first address, how many, lease time), with the UCI
 // changes that make them. Plain functions, so ui/tests can run them.
+import { tr } from '@/lib/i18n';
 import { intToIp, ipToInt } from '@/lib/api/network';
 import type { Change } from '@/lib/api/uci';
 
 export const prefixes = ['24', '23', '22', '16'] as const;
 
 export const leaseTimes = [
-  { value: '1h', label: '1 hour' },
-  { value: '12h', label: '12 hours' },
-  { value: '24h', label: '1 day' },
-  { value: '7d', label: '1 week' },
+  {
+    value: '1h',
+    get label(): string {
+      return tr('1 hour');
+    },
+  },
+  {
+    value: '12h',
+    get label(): string {
+      return tr('12 hours');
+    },
+  },
+  {
+    value: '24h',
+    get label(): string {
+      return tr('1 day');
+    },
+  },
+  {
+    value: '7d',
+    get label(): string {
+      return tr('1 week');
+    },
+  },
 ] as const;
 
 export interface LanForm {
@@ -53,20 +74,21 @@ export function validate(f: LanForm): Partial<Record<keyof LanForm, string>> {
   const e: Partial<Record<keyof LanForm, string>> = {};
   const ip = ipToInt(f.ipaddr);
   const size = 2 ** (32 - Number(f.prefix));
-  if (ip === undefined) e.ipaddr = 'Enter an IPv4 address, e.g. 192.168.1.1.';
+  if (ip === undefined) e.ipaddr = tr('Enter an IPv4 address, e.g. 192.168.1.1.');
   else {
     const host = ip % size;
     const first = Math.floor(ip / 16777216);
     const second = Math.floor(ip / 65536) % 256;
     const isPrivate = first === 10 || (first === 172 && second >= 16 && second <= 31) || (first === 192 && second === 168);
-    if (!isPrivate) e.ipaddr = 'Use a private address (10.x, 172.16–31.x or 192.168.x).';
-    else if (host === 0 || host === size - 1) e.ipaddr = 'Choose a host address. Network and broadcast addresses are reserved.';
+    if (!isPrivate) e.ipaddr = tr('Use a private address (10.x, 172.16–31.x or 192.168.x).');
+    else if (host === 0 || host === size - 1)
+      e.ipaddr = tr('Choose a host address. Network and broadcast addresses are reserved.');
   }
   const start = Number(f.start);
   const limit = Number(f.limit);
-  if (!Number.isInteger(start) || start < 1 || start >= size - 1) e.start = `Use 1 to ${String(size - 2)}.`;
+  if (!Number.isInteger(start) || start < 1 || start >= size - 1) e.start = tr('Use 1 to {0}.', String(size - 2));
   if (!Number.isInteger(limit) || limit < 1 || start + limit > size - 1)
-    e.limit = 'The range would run past the end of the network.';
+    e.limit = tr('The range would run past the end of the network.');
   return e;
 }
 
@@ -95,18 +117,39 @@ export function moves(f: LanForm, before: LanForm): boolean {
 
 /** What's under More settings, as one line: the network size and, with DHCP on, the pool and lease time. */
 export function moreSummary(f: LanForm): string {
-  const size = `/${f.prefix} network`;
+  const size = tr('/{0} network', f.prefix);
   if (!f.dhcp) return size;
   const r = range(f);
-  return `${size} · ${f.limit} addresses${r === undefined ? '' : ` from ${r.first}`} · lease ${leaseLabel(f.leasetime)}`;
+  return tr(
+    '{0} · {1} addresses{2} · lease {3}',
+    size,
+    f.limit,
+    r === undefined ? '' : ' ' + tr('from {0}', r.first),
+    leaseLabel(f.leasetime),
+  );
 }
 
 export type LanTab = 'settings' | 'addresses' | 'connections';
 
 export const lanTabs: readonly { id: LanTab; label: string }[] = [
-  { id: 'settings', label: 'Settings' },
-  { id: 'addresses', label: 'Addresses' },
-  { id: 'connections', label: 'Connections' },
+  {
+    id: 'settings',
+    get label(): string {
+      return tr('Settings');
+    },
+  },
+  {
+    id: 'addresses',
+    get label(): string {
+      return tr('Addresses');
+    },
+  },
+  {
+    id: 'connections',
+    get label(): string {
+      return tr('Connections');
+    },
+  },
 ];
 
 /** Whether a lease row matches the search box. */

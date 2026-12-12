@@ -4,6 +4,7 @@
 // each DSCP mark gets on Wi-Fi, and the beamforming the bands run with. The
 // everyday settings (names, passwords, channels) are on Networks & radios;
 // this page writes only its own options, so a save here never rewrites those.
+import { tr, trNodes } from '@/lib/i18n';
 import { type ReactElement, useCallback, useMemo, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { PageHeader } from '@/components/layout/page-header';
@@ -74,15 +75,16 @@ export function WifiDriverPage(): ReactElement {
   return (
     <>
       <PageHeader
-        title="Wi-Fi driver"
-        description="Configure airtime sharing, power saving and traffic priorities for each Wi-Fi band."
+        title={tr('Wi-Fi driver')}
+        description={tr('Configure airtime sharing, power saving and traffic priorities for each Wi-Fi band.')}
         status={
           <>
-            Network names, passwords and channels are on{' '}
-            <a href={href('wifi')} className="font-medium link">
-              Networks &amp; radios
-            </a>
-            .
+            {trNodes(
+              'Network names, passwords and channels are on {0}.',
+              <a href={href('wifi')} className="font-medium link">
+                {tr('Networks & radios')}
+              </a>,
+            )}
           </>
         }
       />

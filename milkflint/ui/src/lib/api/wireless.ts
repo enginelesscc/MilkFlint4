@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { snrOf } from '@/lib/snr';
 import { call } from '@/lib/ubus';
@@ -168,7 +169,7 @@ export function generationOf(r: z.output<typeof rate> | undefined): number | und
 export function describeRate(r: z.output<typeof rate> | undefined): string | undefined {
   const g = generationOf(r);
   if (r === undefined || g === undefined) return undefined;
-  const parts = [g === 0 ? 'legacy' : `Wi-Fi ${String(g)}`];
+  const parts = [g === 0 ? 'legacy' : tr('Wi-Fi {0}', String(g))];
   if (r.mcs !== undefined) parts.push(`MCS ${String(r.mcs)}`);
   if (r.nss !== undefined) parts.push(`${String(r.nss)}×${String(r.nss)}`);
   if (r.mhz !== undefined) parts.push(`${String(r.mhz)} MHz`);

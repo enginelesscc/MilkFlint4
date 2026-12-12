@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { LoaderCircleIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
@@ -21,19 +22,23 @@ export function SaveBar({
   return (
     <div
       role="region"
-      aria-label="Unsaved changes"
+      aria-label={tr('Unsaved changes')}
       className="sticky bottom-4 z-20 mt-6 flex animate-[mf-pop-in_var(--mf-duration-base)_var(--mf-ease-enter)] flex-wrap items-center justify-between gap-3 rounded-xl border bg-popover px-4 py-3 shadow-lg"
     >
       <p aria-live="polite" className={cn('text-sm', invalid ? 'font-medium text-destructive' : 'text-muted-foreground')}>
-        {invalid ? 'Fix the highlighted fields to save.' : busy ? 'Applying your changes…' : 'You have unsaved changes.'}
+        {invalid
+          ? tr('Fix the highlighted fields to save.')
+          : busy
+            ? tr('Applying your changes…')
+            : tr('You have unsaved changes.')}
       </p>
       <div className="flex gap-2">
         <Button variant="ghost" size="sm" onClick={onRevert} disabled={busy}>
-          Discard
+          {tr('Discard')}
         </Button>
         <Button size="sm" onClick={onSave} disabled={busy || invalid}>
           {busy && <LoaderCircleIcon className="animate-spin" />}
-          Save &amp; apply
+          {tr('Save & apply')}
         </Button>
       </div>
     </div>

@@ -1,6 +1,7 @@
 // What the Guest Wi-Fi page reads: OpenWrt's own config (UCI) for each
 // guest network's parts, MilkFlint's for their labels, and the access
 // points' connected devices.
+import { tr } from '@/lib/i18n';
 import { getInterfaces, getLeases, ipToInt, type NetworkInterface, prefixLength } from '@/lib/api/network';
 import { bool, getConfig, list, type Section, str } from '@/lib/api/uci';
 import { apBand, getAccessPoints, stationSnr } from '@/lib/api/wireless';
@@ -116,7 +117,7 @@ export async function loadGuest(): Promise<GuestData> {
       const kbit = Number(str(shaper ?? undefined, option) ?? '0');
       return limited && kbit > 0 ? String(kbit / 1000) : '';
     };
-    const fresh: Creds = { ssid: 'Guest', encryption: 'sae-mixed', cipher: '', key: generateKey() };
+    const fresh: Creds = { ssid: tr('Guest'), encryption: 'sae-mixed', cipher: '', key: generateKey() };
     const first = guestAps[0];
     const shared = credsOf(first, fresh);
     // a band with no access point yet starts from the others' settings

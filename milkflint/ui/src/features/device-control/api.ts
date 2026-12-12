@@ -4,6 +4,7 @@
 // paused or given extra time, the router's clock, each device's data today
 // and when it was last seen come from milkflint.devicecontrol; pause, extra
 // time and resume go there too, applied at once without a firewall reload.
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { getNeighbors, isPrivateMac, isReachable } from '@/lib/api/network';
 import { getConfig, type Section } from '@/lib/api/uci';
@@ -64,15 +65,23 @@ export function overridesOf(s: DcStatus): Overrides {
 const resultSchema = z.object({ ok: z.boolean().optional(), error: z.string().optional() });
 
 const errors: Record<string, string> = {
-  devices: 'Those devices’ addresses weren’t right.',
-  until: 'That time isn’t in the next week.',
-  write: 'The router couldn’t save it.',
-  nft: 'The firewall didn’t take it: is it running?',
+  get devices(): string {
+    return tr('Those devices’ addresses weren’t right.');
+  },
+  get until(): string {
+    return tr('That time isn’t in the next week.');
+  },
+  get write(): string {
+    return tr('The router couldn’t save it.');
+  },
+  get nft(): string {
+    return tr('The firewall didn’t take it: is it running?');
+  },
 };
 
 async function act(method: 'pause' | 'extra' | 'resume', params: Record<string, unknown>): Promise<void> {
   const r = await call('milkflint.devicecontrol', method, params, resultSchema);
-  if (r.error !== undefined) throw new Error(errors[r.error] ?? `The router couldn’t: ${r.error}.`);
+  if (r.error !== undefined) throw new Error(errors[r.error] ?? tr('The router couldn’t: {0}.', r.error));
 }
 
 /** Their internet off until then (null: until resumed); open connections end. */

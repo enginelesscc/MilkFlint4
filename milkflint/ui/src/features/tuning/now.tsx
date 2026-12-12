@@ -2,6 +2,7 @@
 // read from the drivers and the kernel every 5 s (the steering every 2 s),
 // and which settings differ from what MilkFlint ships with, with the way
 // back to the defaults.
+import { tr } from '@/lib/i18n';
 import { RotateCcwIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -54,61 +55,63 @@ export function InEffectNow({
     diagnostics === undefined
       ? []
       : [
-          diagnostics.counters && 'debug counters',
-          diagnostics.snapshot && 'snapshot on trouble',
-          diagnostics.kfence && 'memory error checker',
+          diagnostics.counters && tr('debug counters'),
+          diagnostics.snapshot && tr('snapshot on trouble'),
+          diagnostics.kfence && tr('memory error checker'),
         ].filter((x) => x !== false);
   const waiting = status === undefined ? '…' : undefined;
 
   return (
     <Card>
       <CardHeading
-        title="In effect now"
+        title={tr('In effect now')}
         status={
           changed.length === 0
-            ? 'Every setting is at MilkFlint’s default.'
-            : `Changed from the defaults: ${changed.map((c) => c.label).join(', ')}.`
+            ? tr('Every setting is at MilkFlint’s default.')
+            : tr('Changed from the defaults: {0}.', changed.map((c) => c.label).join(', '))
         }
         action={
           <Button variant="outline" size="sm" disabled={restoreDisabled} onClick={onRestore}>
-            <RotateCcwIcon /> Restore defaults
+            <RotateCcwIcon /> {tr('Restore defaults')}
           </Button>
         }
       />
       <CardContent>
         <dl className="grid divide-y border-t lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0 lg:[&>div]:border-b">
-          <Row label="Packet steering">
+          <Row label={tr('Packet steering')}>
             {live === undefined ? '…' : <Badge variant={spreadBadge(live).variant}>{spreadBadge(live).text}</Badge>}
           </Row>
-          <Row label="Flow offloading">
-            {offload === undefined ? 'Not set in the firewall' : offload ? 'Software, on' : 'Off'}
+          <Row label={tr('Flow offloading')}>
+            {offload === undefined ? tr('Not set in the firewall') : offload ? tr('Software, on') : tr('Off')}
             {wed !== undefined && (data.form.wed || wed.loaded === true) && `; WED ${wedNow(data.form.wed, wed).toLowerCase()}`}
           </Row>
-          <Row label={port === undefined ? 'GRO' : `GRO on ${port.dev}`}>
+          <Row label={port === undefined ? 'GRO' : tr('GRO on {0}', port.dev)}>
             {port === undefined ? (waiting ?? '—') : groNow(port)}
           </Row>
-          <Row label="Receive interrupt delay">
+          <Row label={tr('Receive interrupt delay')}>
             {waiting ??
-              (knobs?.rx_delay === null || knobs?.rx_delay === undefined ? 'Not in this image' : rxDelayLabel(knobs.rx_delay))}
+              (knobs?.rx_delay === null || knobs?.rx_delay === undefined
+                ? tr('Not in this image')
+                : rxDelayLabel(knobs.rx_delay))}
           </Row>
           <Row label="Smart Queue ECN">{waiting ?? (knobs === undefined ? '—' : ecnNow(knobs.cake_ecn, knobs.cake_loaded))}</Row>
           <Row label="Smart Queue L4S">
             {waiting ?? (knobs === undefined ? '—' : l4sNow(knobs.cake_l4s, knobs.cake_loaded, data.sqm?.targetMs ?? null))}
           </Row>
-          <Row label="Wi-Fi queue limit">
+          <Row label={tr('Wi-Fi queue limit')}>
             {waiting ??
               (first === undefined
-                ? 'No radios'
+                ? tr('No radios')
                 : same
                   ? aqlInUse(first)
                   : radios.map((r) => `${r.phy} ${aqlInUse(r)}`).join('; '))}
           </Row>
-          <Row label="Wi-Fi sends per frame">
+          <Row label={tr('Wi-Fi sends per frame')}>
             {waiting ??
               (knobs?.wifi_retries === null || knobs?.wifi_retries === undefined ? '—' : retriesLabel(knobs.wifi_retries))}
           </Row>
-          <Row label="Diagnostics">
-            {diagnostics === undefined ? '…' : diag.length === 0 ? 'All off' : `On: ${diag.join(', ')}`}
+          <Row label={tr('Diagnostics')}>
+            {diagnostics === undefined ? '…' : diag.length === 0 ? tr('All off') : tr('On: {0}', diag.join(', '))}
           </Row>
         </dl>
       </CardContent>

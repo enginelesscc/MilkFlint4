@@ -1,6 +1,7 @@
 // root's crontab on the router, read and written through rpcd's file object
 // as LuCI's Scheduled Tasks does (the feature's ACL allows that one file and
 // cron's enable and reload): the router's cron runs it, on its own clock.
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { call, exec, UbusError, UbusStatus } from '@/lib/ubus';
 
@@ -22,7 +23,7 @@ async function cron(action: 'enable' | 'reload'): Promise<void> {
   const r = await call('file', 'exec', { command: '/etc/init.d/cron', params: [action] }, execResult);
   if (r.code === 0) return;
   const said = (r.stderr ?? r.stdout ?? '').trim();
-  throw new Error(`cron’s ${action} failed: ${said === '' ? `exit ${String(r.code)}` : said}`);
+  throw new Error(tr('cron’s {0} failed: {1}', action, said === '' ? tr('exit {0}', String(r.code)) : said));
 }
 
 /**
@@ -33,7 +34,9 @@ async function cron(action: 'enable' | 'reload'): Promise<void> {
  */
 export async function saveCrontab(text: string, before: string): Promise<void> {
   if ((await readCrontab()) !== before)
-    throw new Error('The crontab changed on the router since this page read it. Reload the page, then make the change again.');
+    throw new Error(
+      tr('The crontab changed on the router since this page read it. Reload the page, then make the change again.'),
+    );
   await exec('file', 'write', { path: CRONTAB, data: text, mode: 0o600 });
   await cron('enable');
   await cron('reload');

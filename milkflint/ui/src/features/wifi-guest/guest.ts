@@ -6,6 +6,7 @@
 // after its interface: guest (the first, as the page has always made it),
 // guest2 and guest3. Shared by the Wi-Fi, SQM and Firewall pages, which
 // leave the guest networks' parts out of their own settings.
+import { tr } from '@/lib/i18n';
 import { bool, list, type Section, str } from '@/lib/api/uci';
 import { ifaceOnRadio, ifaceRadios, isMloIface } from '@/lib/wifi-iface';
 
@@ -25,7 +26,7 @@ export function guestBridge(id: GuestId): string {
 /** "Guests", "Guest network 2"…: a guest network's label when it has none of its own. */
 export function defaultGuestLabel(id: GuestId): string {
   const n = GUEST_IDS.indexOf(id) + 1;
-  return n === 1 ? 'Guests' : `Guest network ${String(n)}`;
+  return n === 1 ? tr('Guests') : tr('Guest network {0}', String(n));
 }
 
 /** What the Guest Wi-Fi page calls each guest network: its label in /etc/config/milkflint, or the default. */

@@ -1,11 +1,16 @@
+import { tr } from '@/lib/i18n';
 import { RouteIcon } from 'lucide-react';
 import { lazyPage } from '../lazy-page';
 import type { Feature } from '../types';
 
 export const feature = {
   id: 'wifi-roaming',
-  title: 'Wi-Fi roaming',
-  description: 'Configure how devices switch between access points.',
+  get title(): string {
+    return tr('Wi-Fi roaming');
+  },
+  get description(): string {
+    return tr('Configure how devices switch between access points.');
+  },
   icon: RouteIcon,
   group: 'wifi',
   order: 25,

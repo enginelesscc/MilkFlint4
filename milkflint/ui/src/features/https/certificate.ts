@@ -3,6 +3,7 @@
 // is valid. Only the fields shown; anything that isn't a certificate of the
 // expected shape gives undefined.
 
+import { tr } from '@/lib/i18n';
 export interface Certificate {
   /** The subject's common name (CN), e.g. "MilkFlint". */
   commonName: string | undefined;
@@ -30,7 +31,7 @@ function tlv(b: Uint8Array, at: number, limit: number): Tlv {
   let p = at + 2;
   if ((len & 0x80) !== 0) {
     const n = len & 0x7f;
-    if (n === 0 || n > 3 || p + n > limit) throw new DerError('bad length');
+    if (n === 0 || n > 3 || p + n > limit) throw new DerError(tr('bad length'));
     len = 0;
     for (let i = 0; i < n; i++) len = len * 256 + (b[p++] ?? 0);
   }
@@ -50,7 +51,7 @@ function children(b: Uint8Array, parent: Tlv): Tlv[] {
 }
 
 function expect(t: Tlv | undefined, tag: number): Tlv {
-  if (t?.tag !== tag) throw new DerError(`expected tag ${tag.toString(16)}`);
+  if (t?.tag !== tag) throw new DerError(tr('expected tag {0}', tag.toString(16)));
   return t;
 }
 
@@ -87,7 +88,7 @@ function time(b: Uint8Array, t: Tlv): Date {
       : t.tag === GENERALIZED_TIME
         ? /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/.exec(s)
         : null;
-  if (m === null) throw new DerError(`bad time ${s}`);
+  if (m === null) throw new DerError(tr('bad time {0}', s));
   const [, y = '', mo = '', d = '', h = '', mi = '', sec = ''] = m;
   const year = t.tag === UTC_TIME ? (Number(y) >= 50 ? 1900 : 2000) + Number(y) : Number(y);
   return new Date(Date.UTC(year, Number(mo) - 1, Number(d), Number(h), Number(mi), Number(sec)));

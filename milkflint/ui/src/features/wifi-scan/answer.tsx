@@ -1,6 +1,7 @@
 // The Nearby networks page's opening answer: for each of this router's bands,
 // how crowded its channel is and where it's quietest, by the last scan; then
 // the scan itself (every band, or one) and what it costs.
+import { tr, trNodes } from '@/lib/i18n';
 import { ChevronRightIcon, ClockIcon, InfoIcon, LoaderCircleIcon, RadarIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { CardHeading } from '@/components/card-heading';
@@ -16,17 +17,27 @@ import { type BandAnswer, bandAnswer, type BandState, type Block, blockLabel, ho
 import { bandLabel } from './spectrum';
 
 const stateBadge: Record<BandState, ReactElement> = {
-  off: <Badge variant="outline">Off</Badge>,
-  unscanned: <Badge variant="secondary">Not scanned</Badge>,
-  clear: <Badge variant="success">Clear</Badge>,
-  shared: <Badge variant="info">Shared</Badge>,
-  quieter: <Badge variant="warning">Quieter elsewhere</Badge>,
+  get off() {
+    return <Badge variant="outline">{tr('Off')}</Badge>;
+  },
+  get unscanned() {
+    return <Badge variant="secondary">{tr('Not scanned')}</Badge>;
+  },
+  get clear() {
+    return <Badge variant="success">{tr('Clear')}</Badge>;
+  },
+  get shared() {
+    return <Badge variant="info">{tr('Shared')}</Badge>;
+  },
+  get quieter() {
+    return <Badge variant="warning">{tr('Quieter elsewhere')}</Badge>;
+  },
 };
 
-const RADAR_NOTE = ' (radar channels: it listens for radar for a minute before it starts)';
+const getRadarNote = () => ' ' + tr('(radar channels: it listens for radar for a minute before it starts)');
 
 function blocksText(blocks: readonly Block[]): string {
-  return blocks.map((b) => `${blockLabel(b.channels)}${b.dfs ? RADAR_NOTE : ''}`).join(' or ');
+  return blocks.map((b) => `${blockLabel(b.channels)}${b.dfs ? getRadarNote() : ''}`).join(' ' + tr('or') + ' ');
 }
 
 function Link({ children }: { children: ReactNode }): ReactElement {
@@ -41,44 +52,63 @@ function Link({ children }: { children: ReactNode }): ReactElement {
 /** What the scan says about the band, in sentences. */
 function BandText({ radio, a }: { radio: Radio; a: BandAnswer }): ReactElement {
   const band = bandLabel(radio.band);
-  const yours = radio.width > 20 ? 'your channels' : 'your channel';
+  const yours = radio.width > 20 ? tr('your channels') : tr('your channel');
   if (a.state === 'off')
     return (
       <p className="text-sm text-muted-foreground">
-        Not on air now, so it has no channel to share. <Link>Networks &amp; radios</Link>
+        {trNodes('Not on air now, so it has no channel to share. {0}', <Link>{tr('Networks & radios')}</Link>)}
       </p>
     );
-  if (a.state === 'unscanned') return <p className="text-sm text-muted-foreground">Scan it to see who shares {yours}.</p>;
+  if (a.state === 'unscanned')
+    return <p className="text-sm text-muted-foreground">{trNodes('Scan it to see who shares {0}.', yours)}</p>;
   const loudest =
     a.loudest === undefined
       ? ''
-      : `, the loudest ${a.loudest.ssid ?? 'a hidden one'}${a.loudest.signal === null ? '' : ` at ${String(a.loudest.signal)} dBm`}`;
+      : tr(
+          ', the loudest {0}{1}',
+          a.loudest.ssid ?? 'a hidden one',
+          a.loudest.signal === null ? '' : ' ' + tr('at {0} dBm', String(a.loudest.signal)),
+        );
   return (
     <>
       <p className="text-sm">
         {a.sharing === 0
-          ? `No other network overlaps ${yours}.`
-          : `${String(a.sharing)} other network${a.sharing === 1 ? ' overlaps' : 's overlap'} ${yours}${loudest}.`}{' '}
+          ? tr('No other network overlaps {0}.', yours)
+          : tr(
+              '{0} other network{1} {2}{3}.',
+              String(a.sharing),
+              a.sharing === 1 ? ' overlaps' : tr('s overlap'),
+              yours,
+              loudest,
+            )}{' '}
         <span className="text-muted-foreground">
-          {a.heard === 0 ? `Nothing else heard on ${band}.` : `${String(a.heard)} heard on ${band} in all.`}
+          {a.heard === 0 ? tr('Nothing else heard on {0}.', band) : tr('{0} heard on {1} in all.', String(a.heard), band)}
         </span>
       </p>
       {a.move !== undefined ? (
         <p className="text-sm">
-          Quieter at {radio.width} MHz: channel {blockLabel(a.move.channels)}
-          {a.move.dfs ? RADAR_NOTE : ''}. <Link>Change it</Link>
+          {trNodes(
+            'Quieter at {0} MHz: channel {1}{2}. {3}',
+            radio.width,
+            blockLabel(a.move.channels),
+            a.move.dfs ? getRadarNote() : '',
+            <Link>{tr('Change it')}</Link>,
+          )}
         </p>
       ) : (
         a.heard > 0 && (
-          <p className="text-sm text-muted-foreground">
-            As quiet as anywhere on {band} at {radio.width} MHz.
-          </p>
+          <p className="text-sm text-muted-foreground">{trNodes('As quiet as anywhere on {0} at {1} MHz.', band, radio.width)}</p>
         )
       )}
       {a.free !== undefined && (
         <Note tone="info" icon={<InfoIcon />} className="text-muted-foreground">
-          No other network at all on channel {blocksText(a.free.blocks)}: room for {a.free.width === 80 ? 'an' : 'a'}{' '}
-          {a.free.width} MHz network there. Yours is {radio.width} MHz, which no empty stretch here fits.
+          {trNodes(
+            'No other network at all on channel {0}: room for {1} {2} MHz network there. Yours is {3} MHz, which no empty stretch here fits.',
+            blocksText(a.free.blocks),
+            a.free.width === 80 ? 'an' : 'a',
+            a.free.width,
+            radio.width,
+          )}
         </Note>
       )}
     </>
@@ -107,7 +137,7 @@ function BandRow({
             {listening ? (
               <Badge variant="info">
                 <LoaderCircleIcon className="motion-safe:animate-spin" aria-hidden />
-                Listening
+                {tr('Listening')}
               </Badge>
             ) : (
               stateBadge[a.state]
@@ -115,7 +145,7 @@ function BandRow({
           </div>
           {a.where !== undefined && (
             <p className="text-xs text-muted-foreground tabular">
-              Yours: {a.where} · {radio.width} MHz{radio.auto ? ' · picked by Auto' : ''}
+              {trNodes('Yours: {0} · {1} MHz{2}', a.where, radio.width, radio.auto ? ' ' + tr('· picked by Auto') : '')}
             </p>
           )}
         </div>
@@ -157,15 +187,15 @@ export function ScanAnswer({
 }): ReactElement {
   const all =
     scannable.length === 2
-      ? 'Scan both bands'
+      ? tr('Scan both bands')
       : scannable.length > 2
-        ? 'Scan every band'
+        ? tr('Scan every band')
         : scannable[0] === undefined
-          ? 'Scan'
-          : `Scan ${bandLabel(scannable[0].band)}`;
+          ? tr('Scan')
+          : tr('Scan {0}', bandLabel(scannable[0].band));
   return (
     <Card className="gap-0 pb-0">
-      <CardHeading title="Your channels" description="Channel activity near the router at the last scan." />
+      <CardHeading title={tr('Your channels')} description={tr('Channel activity near the router at the last scan.')} />
       {radios === undefined ? (
         <div className="flex flex-col gap-3 px-5 py-4">
           <Skeleton className="h-20 rounded-lg" />
@@ -191,12 +221,12 @@ export function ScanAnswer({
                       variant="outline"
                       size="sm"
                       disabled={scanning}
-                      aria-label={`Scan ${bandLabel(r.band)} only`}
+                      aria-label={tr('Scan {0} only', bandLabel(r.band))}
                       onClick={() => {
                         onScan([r]);
                       }}
                     >
-                      Scan this band
+                      {tr('Scan this band')}
                     </Button>
                   )
                 }
@@ -216,19 +246,22 @@ export function ScanAnswer({
               }}
             >
               {scanning ? <LoaderCircleIcon className="motion-safe:animate-spin" /> : <RadarIcon />}
-              {scanning ? 'Scanning…' : all}
+              {scanning ? tr('Scanning…') : all}
             </Button>
           )}
         </div>
         {stale !== undefined && (
           <Note tone="warning" icon={<ClockIcon />}>
-            It’s been {howLong(stale)} since that scan. Networks come and go, and change channel, so scan again for what’s there
-            now.
+            {trNodes(
+              'It’s been {0} since that scan. Networks come and go, and change channel, so scan again for what’s there now.',
+              howLong(stale),
+            )}
           </Note>
         )}
         <p className="text-xs text-muted-foreground">
-          Bands scan one after another. While a band scans, its devices can’t send or receive: a second or a few, as it listens on
-          every channel.
+          {tr(
+            'Bands scan one after another. While a band scans, its devices can’t send or receive: a second or a few, as it listens on every channel.',
+          )}
         </p>
       </div>
     </Card>

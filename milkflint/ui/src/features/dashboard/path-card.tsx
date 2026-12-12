@@ -1,6 +1,7 @@
 // The way from the internet to the devices, one step at a time, each with
 // what the router measures there and a link to its page. Shared steps first,
 // then the last hop (each device uses one of them).
+import { tr } from '@/lib/i18n';
 import { ChevronRightIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import type { Poll } from '@/hooks/use-poll';
@@ -164,10 +165,10 @@ export function PathCard({ d, ap, live }: { d: Dashboard; ap: boolean; live: Pol
 
   return (
     <Widget
-      description="Follow traffic from the internet to your devices and check each part of the connection."
+      description={tr('Follow traffic from the internet to your devices and check each part of the connection.')}
       aside={
         flagged.length === 0 ? (
-          <StateBadge tone="success">Nothing busy</StateBadge>
+          <StateBadge tone="success">{tr('Nothing busy')}</StateBadge>
         ) : (
           <StateBadge tone={flagged.some((s) => s.state === 'down') ? 'destructive' : 'warning'}>
             {flagged.map((s) => `${s.name} ${s.status.toLowerCase()}`).join(', ')}
@@ -184,12 +185,13 @@ export function PathCard({ d, ap, live }: { d: Dashboard; ap: boolean; live: Pol
             : 'flex flex-col gap-4 @xl:flex-row @xl:gap-6',
         )}
       >
-        <Group title="Shared by all traffic" steps={shared} chain full={full} />
-        <Group title="The last hop: each device uses one" steps={last} chain={false} full={full} />
+        <Group title={tr('Shared by all traffic')} steps={shared} chain full={full} />
+        <Group title={tr('The last hop: each device uses one')} steps={last} chain={false} full={full} />
       </div>
       <p data-fit className="px-5 text-xs text-muted-foreground">
-        Delays are what the router measures: Network Quality’s pings (typical over the last 5 minutes) and Smart Queue’s own
-        queues. It doesn’t measure the delay inside the router, on the Wi-Fi or on the cables.
+        {tr(
+          'Delays are what the router measures: Network Quality’s pings (typical over the last 5 minutes) and Smart Queue’s own queues. It doesn’t measure the delay inside the router, on the Wi-Fi or on the cables.',
+        )}
       </p>
     </Widget>
   );

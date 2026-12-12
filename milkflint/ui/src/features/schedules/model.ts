@@ -4,6 +4,7 @@
 // command of your own) and when; the edits the Tasks view makes, each to its
 // own line of the file, leaving every other line as it was; and the next one
 // to run. Plain data, so the tests check it.
+import { locale, tr } from '@/lib/i18n';
 import {
   clock,
   crontabText,
@@ -24,12 +25,60 @@ export { DAYS as days, describeDays };
 
 /** What the Tasks view adds and edits, and the line each is in the crontab. */
 export const actions = {
-  reboot: { label: 'Restart the router', done: 'restarts the router', command: '/sbin/reboot' },
-  wifi_off: { label: 'Turn Wi-Fi off', done: 'turns Wi-Fi off', command: '/sbin/wifi down' },
-  wifi_on: { label: 'Turn Wi-Fi on', done: 'turns Wi-Fi on', command: '/sbin/wifi up' },
-  lcd_on: { label: 'Turn LCD on', done: 'turns the LCD on', command: '/usr/libexec/milkflint/lcd-ctl on' },
-  lcd_off: { label: 'Turn LCD off', done: 'turns the LCD off', command: '/usr/libexec/milkflint/lcd-ctl off' },
-  lcd_idle: { label: 'Set LCD to idle', done: 'sets the LCD to idle', command: '/usr/libexec/milkflint/lcd-ctl idle' },
+  reboot: {
+    get label(): string {
+      return tr('Restart the router');
+    },
+    get done(): string {
+      return tr('restarts the router');
+    },
+    command: '/sbin/reboot',
+  },
+  wifi_off: {
+    get label(): string {
+      return tr('Turn Wi-Fi off');
+    },
+    get done(): string {
+      return tr('turns Wi-Fi off');
+    },
+    command: '/sbin/wifi down',
+  },
+  wifi_on: {
+    get label(): string {
+      return tr('Turn Wi-Fi on');
+    },
+    get done(): string {
+      return tr('turns Wi-Fi on');
+    },
+    command: '/sbin/wifi up',
+  },
+  lcd_on: {
+    get label(): string {
+      return tr('Turn LCD on');
+    },
+    get done(): string {
+      return tr('turns the LCD on');
+    },
+    command: '/usr/libexec/milkflint/lcd-ctl on',
+  },
+  lcd_off: {
+    get label(): string {
+      return tr('Turn LCD off');
+    },
+    get done(): string {
+      return tr('turns the LCD off');
+    },
+    command: '/usr/libexec/milkflint/lcd-ctl off',
+  },
+  lcd_idle: {
+    get label(): string {
+      return tr('Set LCD to idle');
+    },
+    get done(): string {
+      return tr('sets the LCD to idle');
+    },
+    command: '/usr/libexec/milkflint/lcd-ctl idle',
+  },
 } as const;
 export type Action = keyof typeof actions;
 
@@ -79,7 +128,7 @@ export function tasksFrom(text: string): Task[] {
 /** What it does: "Restart the router", "Update banIP’s lists", else its command. */
 export function label(t: Task): string {
   if (isAction(t.kind)) return actions[t.kind].label;
-  return t.kind === 'banip' ? 'Update banIP’s lists' : t.job.command;
+  return t.kind === 'banip' ? tr('Update banIP’s lists') : t.job.command;
 }
 
 /** When it runs, in words: "at 04:00 every day". */
@@ -89,7 +138,11 @@ export function whenOf(t: Task): string {
 
 /** "Restarts the router at 04:00 every day"; "Runs /root/backup.sh every 6 hours at :00" */
 export function sentence(t: Task): string {
-  const what = isAction(t.kind) ? actions[t.kind].done : t.kind === 'banip' ? 'updates banIP’s lists' : `runs ${t.job.command}`;
+  const what = isAction(t.kind)
+    ? actions[t.kind].done
+    : t.kind === 'banip'
+      ? tr('updates banIP’s lists')
+      : tr('runs {0}', t.job.command);
   const s = `${what} ${whenOf(t)}`;
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -195,13 +248,13 @@ export function whenText(r: NextRun): string {
   const name = DAYS.find((x) => x.n === r.day)?.name ?? '';
   const on =
     r.inDays === 0
-      ? 'today'
+      ? tr('today')
       : r.inDays === 1
         ? 'tomorrow'
         : r.inDays < 7
-          ? `on ${name}`
+          ? tr('on {0}', name)
           : r.inDays === 7
-            ? `next ${name}`
-            : `on ${d.toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' })}`;
-  return `${on} at ${time}`;
+            ? tr('next {0}', name)
+            : tr('on {0}', d.toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'long' }));
+  return tr('{0} at {1}', on, time);
 }

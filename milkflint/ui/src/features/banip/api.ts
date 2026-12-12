@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import { sharedCall } from '@/lib/shared-call';
 import { call } from '@/lib/ubus';
@@ -220,45 +221,107 @@ const resultSchema = z
 export type Result = z.output<typeof resultSchema>;
 
 const LOCKOUT_WHAT: Record<string, string> = {
-  browser: 'this device (it has these pages open)',
-  inside: 'your own network',
-  wan: 'the router’s public IP address',
-  gateway: 'your internet provider’s gateway',
-  dns: 'a DNS server the router uses',
-  ntp: 'a time server the router uses',
-  feed: 'MilkFlint’s package server',
+  get browser(): string {
+    return tr('this device (it has these pages open)');
+  },
+  get inside(): string {
+    return tr('your own network');
+  },
+  get wan(): string {
+    return tr('the router’s public IP address');
+  },
+  get gateway(): string {
+    return tr('your internet provider’s gateway');
+  },
+  get dns(): string {
+    return tr('a DNS server the router uses');
+  },
+  get ntp(): string {
+    return tr('a time server the router uses');
+  },
+  get feed(): string {
+    return tr('MilkFlint’s package server');
+  },
 };
 
 export function lockoutText(l: Lockout): string {
-  return `${l.entry} would block ${LOCKOUT_WHAT[l.what] ?? l.what}${l.name !== null && l.name !== undefined && l.name !== l.entry ? ` (${l.name})` : ''}.`;
+  return tr(
+    '{0} would block {1}{2}.',
+    l.entry,
+    LOCKOUT_WHAT[l.what] ?? l.what,
+    l.name !== null && l.name !== undefined && l.name !== l.entry ? ` (${l.name})` : '',
+  );
 }
 
 const REASONS: Record<string, string> = {
-  not_installed: 'banIP isn’t in this firmware.',
-  access_point: 'In access point mode the main router faces the internet, so banIP stays off here.',
-  off: 'Turn banIP on first.',
-  allowlist_empty: 'Add what devices may reach to the allowlist first: allowlist-only mode blocks everything else.',
-  edited:
-    'The custom feed file was changed outside this page. Take it over or go back to banIP’s catalogue first (Advanced, Downloads).',
-  no_conntrack: 'Ending open connections needs conntrack, which isn’t installed.',
-  no_msmtp: 'Mail needs msmtp, which isn’t installed.',
-  no_receiver: 'Set the address to send to first.',
-  busy: 'An install is running already.',
-  write: 'The router couldn’t write the file.',
-  lookup: 'The registry didn’t answer.',
-  internal: 'The router hit an error doing that; it’s in the system log.',
+  get not_installed(): string {
+    return tr('banIP isn’t in this firmware.');
+  },
+  get access_point(): string {
+    return tr('In access point mode the main router faces the internet, so banIP stays off here.');
+  },
+  get off(): string {
+    return tr('Turn banIP on first.');
+  },
+  get allowlist_empty(): string {
+    return tr('Add what devices may reach to the allowlist first: allowlist-only mode blocks everything else.');
+  },
+  get edited(): string {
+    return tr(
+      'The custom feed file was changed outside this page. Take it over or go back to banIP’s catalogue first (Advanced, Downloads).',
+    );
+  },
+  get no_conntrack(): string {
+    return tr('Ending open connections needs conntrack, which isn’t installed.');
+  },
+  get no_msmtp(): string {
+    return tr('Mail needs msmtp, which isn’t installed.');
+  },
+  get no_receiver(): string {
+    return tr('Set the address to send to first.');
+  },
+  get busy(): string {
+    return tr('An install is running already.');
+  },
+  get write(): string {
+    return tr('The router couldn’t write the file.');
+  },
+  get lookup(): string {
+    return tr('The registry didn’t answer.');
+  },
+  get internal(): string {
+    return tr('The router hit an error doing that; it’s in the system log.');
+  },
 };
 
 const FIELD_REASONS: Record<string, string> = {
-  range: 'out of range',
-  format: 'not in the right form',
-  value: 'not one of the choices',
-  item: 'an entry isn’t in the right form',
-  feed: 'a list that isn’t in the catalogue',
-  country: 'a country banIP doesn’t know',
-  duplicate: 'an entry is there twice',
-  regex: 'not a valid pattern',
-  not_settable: 'not set here',
+  get range(): string {
+    return tr('out of range');
+  },
+  get format(): string {
+    return tr('not in the right form');
+  },
+  get value(): string {
+    return tr('not one of the choices');
+  },
+  get item(): string {
+    return tr('an entry isn’t in the right form');
+  },
+  get feed(): string {
+    return tr('a list that isn’t in the catalogue');
+  },
+  get country(): string {
+    return tr('a country banIP doesn’t know');
+  },
+  get duplicate(): string {
+    return tr('an entry is there twice');
+  },
+  get regex(): string {
+    return tr('not a valid pattern');
+  },
+  get not_settable(): string {
+    return tr('not set here');
+  },
   path: 'not a full path',
   type: 'the wrong kind of value',
 };
@@ -273,23 +336,27 @@ export class BanipError extends Error {
 }
 
 export function errorText(r: Result): string {
-  if (r.error === 'lockout' && r.lockouts !== undefined) return `Refused: ${r.lockouts.map(lockoutText).join(' ')}`;
+  if (r.error === 'lockout' && r.lockouts !== undefined) return tr('Refused: {0}', r.lockouts.map(lockoutText).join(' '));
   if (r.error === 'memory' && r.memory !== undefined && r.memory !== null) {
     const need = Math.round(((r.memory.kept_kb ?? 0) + (r.memory.load_kb ?? 0)) / 1024);
     const free = Math.round((r.memory.available_kb + r.memory.freed_kb - r.memory.reserve_kb) / 1024);
-    return `Refused: these lists need about ${String(need)} MB while they load, and the router can spare about ${String(Math.max(0, free))} MB. Choose fewer, or a smaller split size (Advanced, Firewall).`;
+    return tr(
+      'Refused: these lists need about {0} MB while they load, and the router can spare about {1} MB. Choose fewer, or a smaller split size (Advanced, Firewall).',
+      String(need),
+      String(Math.max(0, free)),
+    );
   }
   if (r.error === 'invalid' && r.problems !== undefined) {
     const p = r.problems
       .slice(0, 3)
       .map((x) =>
         x.line !== undefined && x.line !== null
-          ? `line ${String(x.line)} (${x.text ?? ''})`
+          ? tr('line {0} ({1})', String(x.line), x.text ?? '')
           : `${x.field ?? ''}: ${FIELD_REASONS[x.reason ?? ''] ?? x.reason ?? ''}`,
       );
-    return `Not saved: ${p.join('; ')}${r.problems.length > 3 ? '…' : ''}.`;
+    return tr('Not saved: {0}{1}.', p.join('; '), r.problems.length > 3 ? '…' : '');
   }
-  return REASONS[r.error ?? ''] ?? `The router couldn’t: ${r.error ?? 'unknown error'}.`;
+  return REASONS[r.error ?? ''] ?? tr('The router couldn’t: {0}.', r.error ?? tr('unknown error'));
 }
 
 async function act(method: string, params: Record<string, unknown>): Promise<Result> {
@@ -387,7 +454,7 @@ export async function search(query: string): Promise<Search> {
   const r = await call('milkflint.banip', 'search', { query }, searchSchema);
   if (r.error !== undefined)
     throw new Error(
-      r.error === 'query' ? 'Type an address (IPv4 or IPv6), a network, a MAC address or a domain name.' : errorText(r),
+      r.error === 'query' ? tr('Type an address (IPv4 or IPv6), a network, a MAC address or a domain name.') : errorText(r),
     );
   return r;
 }
@@ -425,7 +492,7 @@ export type Survey = z.output<typeof surveySchema>;
 
 export async function survey(set: string, offset: number, limit: number, filter: string, hits: boolean): Promise<Survey> {
   const r = await call('milkflint.banip', 'survey', { set, offset, limit, filter, hits, fresh: false }, surveySchema);
-  if (r.error !== undefined) throw new Error(r.error === 'no_set' ? 'That list isn’t loaded now.' : errorText(r));
+  if (r.error !== undefined) throw new Error(r.error === 'no_set' ? tr('That list isn’t loaded now.') : errorText(r));
   return r;
 }
 

@@ -7,6 +7,7 @@
 // CONTRACT: the types, names and signatures below are shared by the
 // Networks & radios page (page.tsx, load.ts, model.ts) and the MLO card
 // (mlo-card.tsx).
+import { tr } from '@/lib/i18n';
 import { bool, type Change, type Section, str } from '@/lib/api/uci';
 import { ifaceRadios, isMloIface } from '@/lib/wifi-iface';
 import type { LiveBand } from './live';
@@ -123,16 +124,16 @@ export function validateMlo(m: MloForm, forms: readonly RadioForm[]): MloErrors 
   if (!m.enabled) return {};
   const errors: MloErrors = {};
   const bytes = new TextEncoder().encode(m.ssid).length;
-  if (bytes < 1 || bytes > 32) errors.ssid = 'Enter a network name of 1 to 32 bytes.';
+  if (bytes < 1 || bytes > 32) errors.ssid = tr('Enter a network name of 1 to 32 bytes.');
   const [mode = '', ...cipher] = (m.encryption ?? 'sae').split('+');
   if ((!mloHasKey(m) || mloSecurity(m) === 'wpa3') && !sixGhzSecurity(mode, cipher.join('+')))
-    errors.security = 'Set this Multi-Link network to WPA3 or Enhanced Open (OWE) in LuCI before enabling it.';
+    errors.security = tr('Set this Multi-Link network to WPA3 or Enhanced Open (OWE) in LuCI before enabling it.');
   const keyBad = mloHasKey(m) ? keyError('sae', m.key) : undefined;
   if (keyBad !== undefined) errors.key = keyBad;
   const links = linked(m.radios, forms);
-  if (links.length < MLO_MIN_LINKS) errors.radios = `Pick at least ${String(MLO_MIN_LINKS)} bands.`;
+  if (links.length < MLO_MIN_LINKS) errors.radios = tr('Pick at least {0} bands.', String(MLO_MIN_LINKS));
   else if (forms.some((f) => links.includes(f.radio) && f.modePrefix !== 'EHT'))
-    errors.radios = 'Use Wi-Fi 7 on each linked band or remove that link.';
+    errors.radios = tr('Use Wi-Fi 7 on each linked band or remove that link.');
   return errors;
 }
 
@@ -161,7 +162,7 @@ export function mloSaveErrors(
         m.radios.includes(f.radio) && f.modePrefix !== 'EHT' && saved.some((s) => s.radio === f.radio && s.modePrefix === 'EHT'),
     )
   )
-    return { radios: 'Use Wi-Fi 7 on each linked band or remove that link.' };
+    return { radios: tr('Use Wi-Fi 7 on each linked band or remove that link.') };
   return {};
 }
 

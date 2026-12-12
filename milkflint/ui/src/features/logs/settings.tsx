@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import { type ReactElement, useCallback, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
@@ -22,26 +23,48 @@ const wifiParts: { key: 'channel' | 'mu' | 'rrm' | 'net'; option: string; title:
   {
     key: 'channel',
     option: 'wifi_channel',
-    title: 'Channel use',
-    hint: 'Record how much time the channel spends on local traffic, nearby networks and interference. Each sample queries the Wi-Fi chip.',
+    get title(): string {
+      return tr('Channel use');
+    },
+    get hint(): string {
+      return tr(
+        'Record how much time the channel spends on local traffic, nearby networks and interference. Each sample queries the Wi-Fi chip.',
+      );
+    },
   },
   {
     key: 'mu',
     option: 'wifi_mu',
-    title: 'MU/OFDMA counters',
-    hint: 'Record multi-user and beamforming statistics once a minute. The driver polls the Wi-Fi chip twice a second while these counters are enabled.',
+    get title(): string {
+      return tr('MU/OFDMA counters');
+    },
+    get hint(): string {
+      return tr(
+        'Record multi-user and beamforming statistics once a minute. The driver polls the Wi-Fi chip twice a second while these counters are enabled.',
+      );
+    },
   },
   {
     key: 'rrm',
     option: 'wifi_rrm',
-    title: 'Device signal reports',
-    hint: 'Request an 802.11k signal report every 10 minutes from supported devices. For devices with connection problems, request up to one report per minute.',
+    get title(): string {
+      return tr('Device signal reports');
+    },
+    get hint(): string {
+      return tr(
+        'Request an 802.11k signal report every 10 minutes from supported devices. For devices with connection problems, request up to one report per minute.',
+      );
+    },
   },
   {
     key: 'net',
     option: 'wifi_net',
-    title: 'Network Quality',
-    hint: 'Include gateway, internet and DNS response times alongside the Wi-Fi measurements.',
+    get title(): string {
+      return tr('Network Quality');
+    },
+    get hint(): string {
+      return tr('Include gateway, internet and DNS response times alongside the Wi-Fi measurements.');
+    },
   },
 ];
 
@@ -78,19 +101,21 @@ export function LogSettingsCard({
     <>
       <ApplyStatus state={state} />
       <Card>
-        <CardHeading title="Log settings" description="Choose which events to record and how long to keep them." />
+        <CardHeading title={tr('Log settings')} description={tr('Choose which events to record and how long to keep them.')} />
         <CardContent>
           <div className="grid gap-x-10 xl:grid-cols-2">
             <section aria-labelledby="logs-which" className="flex min-w-0 flex-col">
               <h3 id="logs-which" className="border-b pb-2 text-sm font-semibold">
-                Which logs
+                {tr('Which logs')}
               </h3>
               <div className="divide-y">
                 <Field
                   id="logs-wifi"
-                  label="Wi-Fi log"
+                  label={tr('Wi-Fi log')}
                   {...explain(
-                    'Record Wi-Fi events, signal strength, speeds, packet retries, failures and queued airtime. NO TX means the router received traffic from a device but sent none back.',
+                    tr(
+                      'Record Wi-Fi events, signal strength, speeds, packet retries, failures and queued airtime. NO TX means the router received traffic from a device but sent none back.',
+                    ),
                     [uci('wifi')],
                   )}
                 >
@@ -104,9 +129,11 @@ export function LogSettingsCard({
                 </Field>
                 <Field
                   id="logs-radar"
-                  label="Radar log"
+                  label={tr('Radar log')}
                   {...explain(
-                    'Save 5 GHz radar checks, detections and channel changes. The router keeps up to 64 KB in /root/milkflint-wifi. These events also appear in Networks & radios.',
+                    tr(
+                      'Save 5 GHz radar checks, detections and channel changes. The router keeps up to 64 KB in /root/milkflint-wifi. These events also appear in Networks & radios.',
+                    ),
                     [uci('radar')],
                   )}
                 >
@@ -120,9 +147,11 @@ export function LogSettingsCard({
                 </Field>
                 <Field
                   id="logs-dns"
-                  label="DNS log"
+                  label={tr('DNS log')}
                   {...explain(
-                    'Record failed, unanswered or slow DNS requests (over 500 ms), including the domain and device. The router briefly holds all queries in memory to measure response times. Changing this setting restarts DNS and briefly interrupts lookups.',
+                    tr(
+                      'Record failed, unanswered or slow DNS requests (over 500 ms), including the domain and device. The router briefly holds all queries in memory to measure response times. Changing this setting restarts DNS and briefly interrupts lookups.',
+                    ),
                     [uci('dns'), 'dhcp.@dnsmasq[0].logqueries'],
                   )}
                 >
@@ -138,14 +167,16 @@ export function LogSettingsCard({
             </section>
             <section aria-labelledby="logs-where" className="flex min-w-0 flex-col max-xl:mt-4">
               <h3 id="logs-where" className="border-b pb-2 text-sm font-semibold">
-                Storage and sampling
+                {tr('Storage and sampling')}
               </h3>
               <div className="divide-y">
                 <Field
                   id="logs-persist"
-                  label="Keep logs across restarts"
+                  label={tr('Keep logs across restarts')}
                   {...explain(
-                    'Save system, kernel, Wi-Fi, debug and DNS entries in /root/milkflint-logs. With this off, restarting the router clears these logs.',
+                    tr(
+                      'Save system, kernel, Wi-Fi, debug and DNS entries in /root/milkflint-logs. With this off, restarting the router clears these logs.',
+                    ),
                     [uci('persist')],
                   )}
                 >
@@ -159,8 +190,8 @@ export function LogSettingsCard({
                 </Field>
                 <Field
                   id="logs-size"
-                  label="Size per log"
-                  {...explain('When a log reaches this size, the router removes its oldest half.', [uci('size')])}
+                  label={tr('Size per log')}
+                  {...explain(tr('When a log reaches this size, the router removes its oldest half.'), [uci('size')])}
                 >
                   <Select
                     value={form.size}
@@ -183,9 +214,11 @@ export function LogSettingsCard({
                 </Field>
                 <Field
                   id="logs-interval"
-                  label="Sample every"
+                  label={tr('Sample every')}
                   {...explain(
-                    'Choose how often to sample active Wi-Fi devices and debug counters. Idle devices are sampled once a minute.',
+                    tr(
+                      'Choose how often to sample active Wi-Fi devices and debug counters. Idle devices are sampled once a minute.',
+                    ),
                     [uci('wifi_interval')],
                   )}
                 >
@@ -202,11 +235,11 @@ export function LogSettingsCard({
                     <SelectContent>
                       {intervals.map((s) => (
                         <SelectItem key={s} value={s}>
-                          {s} seconds
+                          {trNodes('{0} seconds', s)}
                         </SelectItem>
                       ))}
                       {!intervals.includes(form.interval) && (
-                        <SelectItem value={form.interval}>{form.interval} seconds</SelectItem>
+                        <SelectItem value={form.interval}>{trNodes('{0} seconds', form.interval)}</SelectItem>
                       )}
                     </SelectContent>
                   </Select>
@@ -215,10 +248,12 @@ export function LogSettingsCard({
             </section>
           </div>
           <MoreSettings
-            summary={!form.wifi ? 'Wi-Fi log off' : partsOff.length === 0 ? undefined : `Off: ${partsOff.join(', ')}`}
+            summary={!form.wifi ? tr('Wi-Fi log off') : partsOff.length === 0 ? undefined : tr('Off: {0}', partsOff.join(', '))}
           >
             <p className="py-3 text-sm text-muted-foreground">
-              {form.wifi ? 'Choose which details to include in the Wi-Fi log.' : 'Enable the Wi-Fi log to include these details.'}
+              {form.wifi
+                ? tr('Choose which details to include in the Wi-Fi log.')
+                : tr('Enable the Wi-Fi log to include these details.')}
             </p>
             <div className="grid gap-x-10 divide-y xl:grid-cols-2 xl:divide-y-0">
               {wifiParts.map((p) => (

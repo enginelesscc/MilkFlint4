@@ -1,3 +1,4 @@
+import { tr, trNodes } from '@/lib/i18n';
 import type { ReactElement } from 'react';
 import { usePoll } from '@/hooks/use-poll';
 import { formatBytes } from '@/lib/format';
@@ -59,8 +60,8 @@ export function UsageCard({ ap }: { ap: boolean }): ReactElement {
   if (ap) {
     return (
       <Widget>
-        <OffNote action={<WidgetLink href={href('mode')}>Operating mode</WidgetLink>}>
-          In access point mode your main router counts the traffic.
+        <OffNote action={<WidgetLink href={href('mode')}>{tr('Operating mode')}</WidgetLink>}>
+          {tr('In access point mode your main router counts the traffic.')}
         </OffNote>
       </Widget>
     );
@@ -69,22 +70,24 @@ export function UsageCard({ ap }: { ap: boolean }): ReactElement {
     return (
       <Widget>
         {error === undefined ? (
-          <p className="px-5 text-sm text-muted-foreground">Loading…</p>
+          <p className="px-5 text-sm text-muted-foreground">{tr('Loading…')}</p>
         ) : (
-          <OffNote action={link}>The router didn’t say how much was used.</OffNote>
+          <OffNote action={link}>{tr('The router didn’t say how much was used.')}</OffNote>
         )}
       </Widget>
     );
   }
   if (data === 'off' || data === 'missing') {
     return (
-      <Widget aside={<StateBadge tone="off">Off</StateBadge>}>
+      <Widget aside={<StateBadge tone="off">{tr('Off')}</StateBadge>}>
         <OffNote
-          action={<WidgetLink href={href('data-statistics')}>{data === 'off' ? 'Turn on Data usage' : 'Data usage'}</WidgetLink>}
+          action={
+            <WidgetLink href={href('data-statistics')}>{data === 'off' ? tr('Turn on Data usage') : tr('Data usage')}</WidgetLink>
+          }
         >
           {data === 'off'
-            ? 'It counts how much each device downloads and uploads.'
-            : 'This firmware doesn’t count how much each device downloads and uploads.'}
+            ? tr('It counts how much each device downloads and uploads.')
+            : tr('This firmware doesn’t count how much each device downloads and uploads.')}
         </OffNote>
       </Widget>
     );
@@ -92,19 +95,19 @@ export function UsageCard({ ap }: { ap: boolean }): ReactElement {
 
   const most = Math.max(1, ...data.top.map((r) => r.rx + r.tx));
   return (
-    <Widget status={data.start === undefined ? 'This period' : `Since ${periodStart(data.start)}`} aside={link}>
+    <Widget status={data.start === undefined ? tr('This period') : tr('Since {0}', periodStart(data.start))} aside={link}>
       <div className="flex flex-1 flex-col gap-4 px-5">
         <dl className="flex flex-wrap gap-x-5 gap-y-2 @xs:gap-x-8">
-          <Total swatch="bg-chart-2" label="Downloaded" bytes={data.rx} />
+          <Total swatch="bg-chart-2" label={tr('Downloaded')} bytes={data.rx} />
           {/* the devices go first, then this, when the widget is short of room */}
-          <Total swatch="bg-chart-1" label="Uploaded" bytes={data.tx} fit={1} />
+          <Total swatch="bg-chart-1" label={tr('Uploaded')} bytes={data.tx} fit={1} />
         </dl>
         {data.top.length === 0 ? (
           <p data-fit className="text-sm text-muted-foreground">
-            No traffic counted yet in this period.
+            {tr('No traffic counted yet in this period.')}
           </p>
         ) : (
-          <ul className={cn('flex flex-col gap-2.5', EMPTY_GOES)} aria-label="Busiest devices this period">
+          <ul className={cn('flex flex-col gap-2.5', EMPTY_GOES)} aria-label={tr('Busiest devices this period')}>
             {data.top.map((r) => (
               <li key={r.key} data-fit className="flex flex-col gap-1">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -116,7 +119,7 @@ export function UsageCard({ ap }: { ap: boolean }): ReactElement {
                     )}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground tabular">
-                    {formatBytes(r.rx)} down · {formatBytes(r.tx)} up
+                    {trNodes('{0} down · {1} up', formatBytes(r.rx), formatBytes(r.tx))}
                   </span>
                 </div>
                 <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">

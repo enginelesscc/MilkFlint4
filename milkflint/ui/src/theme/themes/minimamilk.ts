@@ -3,6 +3,7 @@
 // no decorative icons, a single quiet bar along the top, and a Home of four
 // facts and one traffic line. Text holds to AAA (7:1). Chart lines are told
 // apart by lightness and dash, never by colour.
+import { tr } from '../../lib/i18n.ts';
 import type { Theme } from '../contract.ts';
 import { mono } from '../primitives.ts';
 import { plainMilk } from './plain-milk.ts';
@@ -20,7 +21,9 @@ const flat = { 'shadow-xs': 'none', 'shadow-sm': 'none', 'shadow-md': 'none', 's
 export const minimamilk = {
   id: 'minimamilk',
   name: 'Minimamilk',
-  description: 'Black and white, few words, and only what matters on Home.',
+  get description(): string {
+    return tr('Black and white, few words, and only what matters on Home.');
+  },
   schemes: {
     light: {
       color: {

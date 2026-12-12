@@ -4,6 +4,7 @@
 // (wifi-scripts): each mark in use as an exception over UP 0, nothing
 // at UP 7. OpenWrt's own map has every value from 48 up on the voice queue.
 
+import { tr } from '@/lib/i18n';
 export type QosMapChoice = 'edge' | 'openwrt' | 'custom';
 
 export const OPENWRT_QOS_MAP = '0,0,2,16,1,1,255,255,18,22,24,38,40,40,44,46,48,56';
@@ -20,10 +21,12 @@ export function qosMapValue(choice: Exclude<QosMapChoice, 'custom'>): string | u
 export function qosMapHint(choice: QosMapChoice): string {
   switch (choice) {
     case 'edge':
-      return 'Uses the RFC 8325 priority mapping for voice, video and background traffic. The router treats network control marks as regular traffic.';
+      return tr(
+        'Uses the RFC 8325 priority mapping for voice, video and background traffic. The router treats network control marks as regular traffic.',
+      );
     case 'openwrt':
-      return 'OpenWrt’s default map gives voice priority to packets marked as network control or higher.';
+      return tr('OpenWrt’s default map gives voice priority to packets marked as network control or higher.');
     case 'custom':
-      return 'A custom qos_map_set is already configured. Select another map to replace it.';
+      return tr('A custom qos_map_set is already configured. Select another map to replace it.');
   }
 }

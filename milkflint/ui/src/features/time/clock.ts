@@ -1,4 +1,5 @@
 /** Hold the displayed router time through a rounded poll that arrives behind it. */
+import { locale } from '@/lib/i18n';
 export function monotonicTime(previous: number | undefined, candidate: number): number {
   return previous === undefined ? candidate : Math.max(previous, candidate);
 }
@@ -7,7 +8,7 @@ export function monotonicTime(previous: number | undefined, candidate: number): 
 export function supportedTimeZone(candidate: string | undefined): string {
   if (candidate === undefined || candidate === '') return 'UTC';
   try {
-    new Intl.DateTimeFormat('en-GB', { timeZone: candidate });
+    new Intl.DateTimeFormat(locale, { timeZone: candidate });
     return candidate;
   } catch {
     return 'UTC';

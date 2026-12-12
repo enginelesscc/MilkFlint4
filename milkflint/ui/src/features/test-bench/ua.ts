@@ -2,6 +2,7 @@
 // enough for a card ("Safari on iPhone") and a first name ("iPhone"), not a
 // fingerprint.
 
+import { tr } from '@/lib/i18n';
 export type DeviceKind = 'phone' | 'tablet' | 'computer';
 
 export interface Agent {
@@ -57,19 +58,19 @@ export function parseAgent(ua: string | null | undefined, touch = false): Agent 
   } else if (/\bAndroid\b/.test(s)) {
     os = 'Android';
     device = /\bMobile\b/.test(s) ? 'phone' : 'tablet';
-    label = device === 'phone' ? 'Android phone' : 'Android tablet';
+    label = device === 'phone' ? tr('Android phone') : tr('Android tablet');
   } else if (/\bMacintosh\b/.test(s)) {
     os = 'macOS';
     label = 'Mac';
   } else if (/\bWindows\b/.test(s)) {
     os = 'Windows';
-    label = 'Windows PC';
+    label = tr('Windows PC');
   } else if (/\bCrOS\b/.test(s)) {
     os = 'ChromeOS';
     label = 'Chromebook';
   } else if (/\bLinux\b/.test(s)) {
     os = 'Linux';
-    label = 'Linux PC';
+    label = tr('Linux PC');
   }
   return { browser, version, os, device, label };
 }
@@ -77,6 +78,6 @@ export function parseAgent(ua: string | null | undefined, touch = false): Agent 
 /** "Safari 26 on macOS", or what's known of it. */
 export function agentText(a: Agent): string {
   const b = a.browser === undefined ? undefined : a.version === undefined ? a.browser : `${a.browser} ${a.version}`;
-  if (b !== undefined && a.os !== undefined) return `${b} on ${a.os}`;
-  return b ?? a.os ?? 'Unknown browser';
+  if (b !== undefined && a.os !== undefined) return tr('{0} on {1}', b, a.os);
+  return b ?? a.os ?? tr('Unknown browser');
 }

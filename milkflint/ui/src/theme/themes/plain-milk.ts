@@ -1,6 +1,7 @@
 // Plain milk: a clean router console in the manner of the category's best
 // (UniFi Network, GL.iNet's 4.x admin): white panels on a cool grey page, one
 // blue for actions, green, amber and red only for state.
+import { tr } from '../../lib/i18n.ts';
 import type { Theme } from '../contract.ts';
 import { solidCharts, standardPresentation } from '../defaults.ts';
 import { amber, blue, fonts, green, logo, red, series, sky, slate } from '../primitives.ts';
@@ -11,7 +12,9 @@ const shade = (alpha: number): string => `oklch(5% 0.01 258 / ${alpha})`;
 export const plainMilk = {
   id: 'plain-milk',
   name: 'Plain milk',
-  description: 'White panels on a cool grey page, with one blue for actions.',
+  get description(): string {
+    return tr('White panels on a cool grey page, with one blue for actions.');
+  },
   schemes: {
     light: {
       color: {

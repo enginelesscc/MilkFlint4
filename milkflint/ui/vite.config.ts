@@ -172,19 +172,10 @@ export default defineConfig({
     target: 'es2022',
     cssTarget: ['chrome113', 'edge113', 'firefox113', 'safari16.4'],
     sourcemap: false,
-    chunkSizeWarningLimit: 700,
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          minSize: 12_000,
-          groups: [
-            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
-            { name: 'vendor-zod', test: /node_modules[\\/]zod[\\/]/, priority: 25 },
-            { name: 'vendor-radix', test: /node_modules[\\/]@radix-ui[\\/]/, priority: 20 },
-            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 15 },
-          ],
-        },
-      },
-    },
+    // Serve all routes and both languages in one hashed JS asset. Keep the
+    // stable entry and manifest so a cached loader survives firmware upgrades.
+    cssCodeSplit: false,
+    chunkSizeWarningLimit: 3500,
+    rolldownOptions: { output: { codeSplitting: false } },
   },
 });

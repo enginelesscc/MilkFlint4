@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 import { z } from 'zod';
 import type { Change } from '@/lib/api/uci';
 import { call } from '@/lib/ubus';
@@ -80,7 +81,7 @@ const switchResult = z.union([
  */
 export async function switchMode(request: ApRequest | { mode: 'router' }): Promise<{ at: number; seconds: number }> {
   const res = await call('milkflint.mode', 'switch', { ...request }, switchResult);
-  if ('error' in res) throw new Error(`The router refused: ${res.error}`);
+  if ('error' in res) throw new Error(tr('The router refused: {0}', res.error));
   return { at: res.at, seconds: res.seconds };
 }
 

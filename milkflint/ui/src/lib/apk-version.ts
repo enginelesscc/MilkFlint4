@@ -4,6 +4,7 @@
 // model for when MilkFlint4 publishes its own @milkflint index.
 
 /** Firmware image releases that currently carry package bumps. */
+import { tr } from '@/lib/i18n';
 export const FIRMWARE_RELEASES = 'https://github.com/enginelesscc/MilkFlint4/releases';
 
 /**
@@ -35,9 +36,9 @@ export function parseApkVersion(v: string | null | undefined): ApkVersionParts |
 /** "v0.107.80" from 0.107.80-r1; "(build N)" when -rN is not 1. */
 export function versionLabel(v: string | null | undefined): string {
   const parts = parseApkVersion(v);
-  if (parts === undefined) return 'unknown';
+  if (parts === undefined) return tr('unknown');
   if (parts.release === undefined) return parts.raw;
-  return parts.release === 1 ? `v${parts.upstream}` : `v${parts.upstream} (build ${String(parts.release)})`;
+  return parts.release === 1 ? `v${parts.upstream}` : tr('v{0} (build {1})', parts.upstream, String(parts.release));
 }
 
 /** apk’s order of two versions (0.107.80-r1 after 0.107.79-r3), numbers as numbers. */
