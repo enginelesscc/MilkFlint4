@@ -18,7 +18,14 @@ import {
   mloSecurity,
   validateMlo,
 } from '../src/features/wifi/mlo.ts';
-import { impactLines, networkChanges, networkImpacts, type RadioForm, validateNetwork } from '../src/features/wifi/model.ts';
+import {
+  impactLines,
+  modesFor,
+  networkChanges,
+  networkImpacts,
+  type RadioForm,
+  validateNetwork,
+} from '../src/features/wifi/model.ts';
 import { MURU_DEFAULTS } from '../src/features/wifi/muru.ts';
 import { securityFor } from '../src/features/wifi/security.ts';
 import { twtOf } from '../src/features/wifi/twt.ts';
@@ -491,4 +498,26 @@ test('6 GHz offers SAE and OWE while legacy security remains available on the lo
   const changes = networkChanges(owe, old);
   assert.equal(setOn(changes, 'default_radio2')['key'], undefined);
   assert.ok(changes.some((c) => c.op === 'unset' && c.options.includes('key')));
+});
+
+test('Multi-Link requires Wi-Fi 7 even when only a linked radio changed', () => {
+  const links = saved();
+  const forms = three().map((f) => (f.band === '6g' ? { ...f, modePrefix: 'HE' } : f));
+  assert.match(validateMlo(links, forms).radios ?? '', /Wi-Fi 7/);
+  assert.match(mloSaveErrors(links, links, forms, three()).radios ?? '', /Wi-Fi 7/);
+  assert.deepEqual(mloSaveErrors({ ...links, enabled: false }, links, forms, three()), {});
+  assert.deepEqual(mloSaveErrors(links, links, forms, forms), {});
+  assert.deepEqual(validateMlo({ ...links, radios: ['radio0', 'radio1'] }, forms), {});
+});
+
+test('320 MHz is offered only for 6 GHz EHT radios with driver support', () => {
+  const caps = ['EHT320', 'HE320', 'HE160', 'EHT160'];
+  assert.deepEqual(
+    modesFor('6g', caps)
+      .filter((m) => m.widths.includes('320'))
+      .map((m) => m.prefix),
+    ['EHT'],
+  );
+  for (const modes of [modesFor('6g', undefined), modesFor('2g', caps), modesFor('5g', caps)])
+    assert.ok(!modes.some((mode) => mode.widths.includes('320')));
 });

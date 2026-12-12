@@ -129,7 +129,10 @@ export function validateMlo(m: MloForm, forms: readonly RadioForm[]): MloErrors 
     errors.security = 'Set this Multi-Link network to WPA3 or Enhanced Open (OWE) in LuCI before enabling it.';
   const keyBad = mloHasKey(m) ? keyError('sae', m.key) : undefined;
   if (keyBad !== undefined) errors.key = keyBad;
-  if (linked(m.radios, forms).length < MLO_MIN_LINKS) errors.radios = `Pick at least ${String(MLO_MIN_LINKS)} bands.`;
+  const links = linked(m.radios, forms);
+  if (links.length < MLO_MIN_LINKS) errors.radios = `Pick at least ${String(MLO_MIN_LINKS)} bands.`;
+  else if (forms.some((f) => links.includes(f.radio) && f.modePrefix !== 'EHT'))
+    errors.radios = 'Use Wi-Fi 7 on each linked band or remove that link.';
   return errors;
 }
 
@@ -143,8 +146,23 @@ export function mloChanged(m: MloForm, before: MloForm): boolean {
  * that OpenWrt runs as it is (a single link, a radio this page doesn't
  * show) isn't written unless changed, so it never blocks saving the bands (M5).
  */
-export function mloSaveErrors(m: MloForm, before: MloForm, forms: readonly RadioForm[]): MloErrors {
-  return mloChanged(m, before) ? validateMlo(m, forms) : {};
+export function mloSaveErrors(
+  m: MloForm,
+  before: MloForm,
+  forms: readonly RadioForm[],
+  saved: readonly RadioForm[] = [],
+): MloErrors {
+  if (mloChanged(m, before)) return validateMlo(m, forms);
+  // A change on a radio card can break an active link without changing the MLO card.
+  if (
+    m.enabled &&
+    forms.some(
+      (f) =>
+        m.radios.includes(f.radio) && f.modePrefix !== 'EHT' && saved.some((s) => s.radio === f.radio && s.modePrefix === 'EHT'),
+    )
+  )
+    return { radios: 'Use Wi-Fi 7 on each linked band or remove that link.' };
+  return {};
 }
 
 /** The radios a save of `m` needs turned on: those it links while it's on. */
