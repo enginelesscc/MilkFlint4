@@ -4,12 +4,15 @@ This is an independent fork of [REFFIXX/MilkFlint4 2.0.0](https://github.com/REF
 
 ## Changes
 
-- Smart Queue Management is back under **Speed & latency → Smart Queue**. Shaping starts off. Set your line speeds before you enable it.
+- Smart Queue Management is available under **Speed & latency → Smart Queue**. Set your upload and download rates before enabling it.
 - Live logs follow new entries only while you are at the bottom. The kernel log records the time and firmware version at startup and once per hour. Saved crash reports retain the last available marker.
-- Devices shows the reported Wi-Fi bands for Multi-Link connections.
-- The 6 GHz security choices are WPA3-SAE and Enhanced Open (OWE). Separate 2.4 GHz and 5 GHz networks retain their legacy security choices.
-- The mesh11sd switch controls startup and the running service. A fresh installation leaves the daemon off.
-- hostapd leaves the shared control directory in place when it removes its sockets.
+- The **Devices** page lists the bands negotiated by each Multi-Link client when the access point reports them.
+- The 6 GHz security choices are WPA3-SAE and Enhanced Open (OWE). WPA and WPA2 remain available on separate 2.4 GHz and 5 GHz networks.
+- The mesh11sd switch controls the running service and startup at boot. It is off on a clean installation.
+- Wi-Fi settings use the selected country and the capabilities reported by each radio. New installations no longer assume a country.
+- Beamforming settings now cover Wi-Fi 7. The driver page hides controls the hardware cannot apply.
+- Log settings include debug counters, connection loss snapshots and kernel memory checks where available.
+- hostapd removes its sockets safely without trying to delete the shared control directory.
 
 ## Installation
 
