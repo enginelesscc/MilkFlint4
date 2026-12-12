@@ -5,6 +5,7 @@
 import { access, popen, stat } from 'fs';
 import { cursor } from 'uci';
 import { connect } from 'ubus';
+import { mesh_status, mesh_peers } from '/usr/libexec/milkflint/mesh-status.uc';
 
 const DISK_LOG = '/root/milkflint-logs/wifi.log';
 const RAM_LOG = '/tmp/milkflint-logs/wifi.log';
@@ -88,35 +89,9 @@ function mesh_summary(bus) {
 	const running = service_running(bus, 'mesh11sd');
 	const c = cursor();
 	c.load('mesh11sd');
-	const auto_config = c.get('mesh11sd', 'setup', 'auto_config') == '1';
+	const auto_config = c.get('mesh11sd', 'setup', 'auto_config') in [ '1', '2' ];
 	const portal_detect = c.get('mesh11sd', 'setup', 'portal_detect') ?? '1';
-	let st = null;
-	try {
-		st = bus?.call('mesh11sd', 'status', {});
-	}
-	catch (e) {
-		st = null;
-	}
-	const peers = [];
-	for (let list in [ st?.peers, st?.nodes, st?.mesh_nodes ]) {
-		if (type(list) != 'array')
-			continue;
-		for (let n in list) {
-			if (type(n) != 'object')
-				continue;
-			push(peers, {
-				id: n.id ?? n.node_id ?? n.mac ?? n.hostname ?? '?',
-				hostname: n.hostname ?? n.name ?? null,
-				mac: n.mac ?? n.node_mac ?? null,
-				signal: n.signal ?? n.rssi ?? null,
-				metric: n.metric ?? n.airtime_metric ?? n.mpath_metric ?? null
-			});
-			if (length(peers) >= 24)
-				break;
-		}
-		if (length(peers) > 0)
-			break;
-	}
+	const peers = running ? slice(mesh_peers(mesh_status(bus)), 0, 24) : [];
 	return {
 		installed: access('/usr/sbin/mesh11sd', 'x') == true,
 		running,

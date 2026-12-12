@@ -478,14 +478,18 @@ export function MeshPage(): ReactElement {
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline">{status?.local?.hostname ?? 'This node'}</Badge>
-              <Badge variant={current.role === 'peer' ? 'secondary' : 'success'}>
-                {current.role === 'peer' ? 'Peer' : 'Main'}
-              </Badge>
-              {status?.local?.portalType !== undefined && status.local.portalType !== null && status.local.portalType !== '' && (
-                <Badge variant="outline" className="font-mono">
-                  {status.local.portalType}
-                </Badge>
-              )}
+              {status?.running === true &&
+                status.local?.portalType !== undefined &&
+                status.local.portalType !== null &&
+                status.local.portalType !== '' && (
+                  <Badge variant="outline">
+                    {status.local.portalType === 'MRP'
+                      ? 'Main'
+                      : status.local.portalType === 'MPE'
+                        ? 'Peer'
+                        : status.local.portalType}
+                  </Badge>
+                )}
               {status?.error === undefined && status?.installed === false && <Badge variant="warning">mesh11sd missing</Badge>}
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
