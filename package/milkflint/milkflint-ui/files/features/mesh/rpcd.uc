@@ -126,10 +126,12 @@ return {
 			call: function() {
 				const installed = access('/usr/sbin/mesh11sd', 'x') == true
 					|| access('/etc/init.d/mesh11sd', 'x') == true;
-				const st = installed ? status_json() : null;
+				const running = installed && mesh11sd_running();
+				const st = running ? status_json() : null;
 				return {
 					installed,
-					running: mesh11sd_running(),
+					running,
+					enabled: installed && system('/etc/init.d/mesh11sd enabled') == 0,
 					local: local_role(st),
 					peers: peers_from(st),
 					raw: st
@@ -138,8 +140,7 @@ return {
 		},
 		reload: {
 			call: function() {
-				system('/etc/init.d/mesh11sd reload >/dev/null 2>&1 || mesh11sd config_reload >/dev/null 2>&1 || true');
-				return { reloaded: true };
+				return { reloaded: system('/usr/libexec/milkflint/mesh-sync >/dev/null 2>&1') == 0 };
 			}
 		}
 	}

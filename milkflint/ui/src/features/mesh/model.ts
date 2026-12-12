@@ -55,7 +55,7 @@ export function portalDetectFor(role: MeshRole): string {
 }
 
 export function setupSection(mesh: Section[]): Section | undefined {
-  return mesh.find((s) => s['.name'] === 'setup' || s['.type'] === 'mesh11sd');
+  return mesh.find((s) => s['.name'] === 'setup');
 }
 
 function parseRole(v: string | undefined): MeshRole | undefined {
@@ -69,8 +69,8 @@ export function readForm(mesh: Section[], milkflint: Section[] = []): MeshForm {
   const band = (str(s, 'auto_mesh_band') ?? '2g') as MeshBand;
   const portal = str(s, 'portal_detect');
   return {
-    enabled: (str(s, 'enabled') ?? '0') !== '0',
-    autoConfig: (str(s, 'auto_config') ?? '0') !== '0',
+    enabled: str(s, 'enabled') === '1',
+    autoConfig: str(s, 'auto_config') === '1',
     // Prefer the UI intent we saved; fall back to portal_detect.
     role: parseRole(str(meta, 'role')) ?? roleFromPortalDetect(portal),
     autoMeshId: str(s, 'auto_mesh_id') ?? 'MilkFlint',
@@ -100,6 +100,14 @@ export function validateForm(form: MeshForm, hasMeshInterface = false): string |
 }
 
 export function toChanges(form: MeshForm, mesh: Section[], milkflint: Section[] = []): Change[] {
+  const saved = readForm(mesh, milkflint);
+  // A power-only change must not rewrite a manual mesh, its role or its keys.
+  if (
+    saved.enabled !== form.enabled &&
+    JSON.stringify({ ...saved, enabled: form.enabled }) === JSON.stringify(form) &&
+    setupSection(mesh) !== undefined
+  )
+    return sectionChanges('mesh11sd', mesh, 'setup', { enabled: form.enabled ? '1' : '0' });
   const values: Record<string, string | undefined> = {
     enabled: form.enabled ? '1' : '0',
     auto_config: form.autoConfig ? '1' : '0',
@@ -111,7 +119,8 @@ export function toChanges(form: MeshForm, mesh: Section[], milkflint: Section[] 
     mesh_gate_encryption: form.gateEncryption,
     mesh_gate_key: form.gateEncryption === '0' || form.gateEncryption === '4' ? undefined : form.gateKey.trim(),
     ssid_suffix_enable: form.ssidSuffix ? '1' : '0',
-    mesh_gate_enable: '1',
+    // Keep an existing gate policy (including a disabled gate).
+    mesh_gate_enable: str(setupSection(mesh), 'mesh_gate_enable') ?? '1',
   };
   const setup = sectionChanges('mesh11sd', mesh, 'setup', values).map((c) => (c.op === 'add' ? { ...c, type: 'mesh11sd' } : c));
   // Persist UI role separately: main-auto and peer both use portal_detect=1.
@@ -133,7 +142,7 @@ export function firstBootScript(form: MeshForm): string {
     '# OpenWrt 25.12+. Same auto_mesh_id / gate SSID / key on every node.',
     '# The daemon stays stopped until this node has a mesh interface or auto-config is enabled.',
     "# To let mesh11sd create the interface after WAN is unplugged: set auto_config='1' and enabled='1', then restart it.",
-    "#   uci set mesh11sd.setup.auto_config='1' && uci set mesh11sd.setup.enabled='1' && uci commit mesh11sd && /etc/init.d/mesh11sd restart",
+    "#   uci set mesh11sd.setup.auto_config='1' && uci set mesh11sd.setup.enabled='1' && uci commit mesh11sd && /etc/init.d/mesh11sd enable && /etc/init.d/mesh11sd start",
     "uci set mesh11sd.setup.enabled='0'",
     "uci set mesh11sd.setup.auto_config='0'",
     "uci set mesh11sd.setup.portal_detect='1'",
@@ -153,6 +162,8 @@ export function firstBootScript(form: MeshForm): string {
   lines.push(
     `uci set mesh11sd.setup.ssid_suffix_enable='${form.ssidSuffix ? '1' : '0'}'`,
     'uci commit mesh11sd',
+    '/etc/init.d/mesh11sd disable',
+    'if /etc/init.d/mesh11sd running; then /etc/init.d/mesh11sd stop; fi',
     // Persist UI role: peer and main-auto both use portal_detect=1.
     'uci -q get milkflint.mesh >/dev/null 2>&1 || uci set milkflint.mesh=mesh',
     `uci set milkflint.mesh.role='${form.role}'`,
@@ -163,5 +174,5 @@ export function firstBootScript(form: MeshForm): string {
 }
 
 function escapeUci(v: string): string {
-  return v.replace(/\\/g, '\\\\').replace(/'/g, `'\\''`);
+  return v.replace(/'/g, `'\\''`);
 }

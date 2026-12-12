@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { call, exec } from '@/lib/ubus';
+import { call } from '@/lib/ubus';
 
 const peerSchema = z.object({
   id: z.string().optional(),
@@ -13,6 +13,7 @@ const peerSchema = z.object({
 const statusSchema = z.object({
   installed: z.boolean().optional(),
   running: z.boolean().optional(),
+  enabled: z.boolean().optional(),
   local: z
     .object({
       portalDetect: z.string().nullable().optional(),
@@ -37,6 +38,6 @@ export function getMeshStatus(): Promise<MeshStatus> {
   }));
 }
 
-export function reloadMesh(): Promise<void> {
-  return exec('milkflint.mesh', 'reload').catch(() => undefined);
+export async function reloadMesh(): Promise<void> {
+  await call('milkflint.mesh', 'reload', {}, z.object({ reloaded: z.literal(true) }));
 }

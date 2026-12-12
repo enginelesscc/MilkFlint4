@@ -1,0 +1,32 @@
+#!/bin/sh
+# mesh11sd's UCI enabled bit does not control its procd registration.
+# On boot, let S90mesh11sd start it at the normal point in the sequence.
+service=/etc/init.d/mesh11sd
+[ -x "$service" ] || exit 1
+
+enabled=$(uci -q get mesh11sd.setup.enabled)
+if [ "$enabled" = 1 ]; then
+	if [ "$(uci -q get mesh11sd.setup.auto_config)" != 1 ] &&
+		! uci -q show wireless | grep -q "\.mode='mesh'"; then
+		enabled=0
+		uci set mesh11sd.setup.enabled=0 && uci commit mesh11sd || exit 1
+	fi
+fi
+
+if [ "$enabled" = 1 ]; then
+	"$service" enabled || "$service" enable || exit 1
+	[ "$1" = boot ] && exit 0
+	if "$service" running; then
+		"$service" restart
+	else
+		"$service" start
+	fi
+else
+	# stop_service reverts pending network settings. Never call it on
+	# a fresh install with no registered instance.
+	"$service" disable || exit 1
+	instances=$(ubus call service list '{"name":"mesh11sd"}') || exit 1
+	if echo "$instances" | grep -q '"instances"'; then
+		"$service" stop
+	fi
+fi

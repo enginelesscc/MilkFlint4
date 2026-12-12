@@ -48,9 +48,9 @@ interface Data {
 
 async function load(): Promise<Data> {
   const [mesh, milkflint, wireless, board] = await Promise.all([
-    getConfig('mesh11sd').catch(() => []),
+    getConfig('mesh11sd'),
     getConfig('milkflint').catch(() => []),
-    getConfig('wireless').catch(() => []),
+    getConfig('wireless'),
     getBoard().catch(() => undefined),
   ]);
   const dist = board?.release?.distribution ?? 'OpenWrt';
@@ -102,13 +102,27 @@ export function MeshPage(): ReactElement {
   const { data, error, reload, loading } = useLoad(load);
   const [form, setForm] = useState<MeshForm | undefined>();
   const current = form ?? data?.form;
+  const statusPoll = usePoll(getMeshStatus, 8000, data !== undefined ? 'on' : 'off');
+  const status = statusPoll.data;
+  const [sync, setSync] = useState<'idle' | 'pending' | 'failed'>('idle');
+  const syncService = (): void => {
+    setSync('pending');
+    void reloadMesh()
+      .then(() => {
+        setSync('idle');
+      })
+      .catch(() => {
+        setSync('failed');
+      })
+      .finally(() => {
+        statusPoll.refresh();
+        reload();
+      });
+  };
   const { state, apply, reset } = useApply(() => {
     setForm(undefined);
-    void reloadMesh().finally(() => {
-      reload();
-    });
+    syncService();
   });
-  const status = usePoll(getMeshStatus, 8000, data !== undefined ? 'on' : 'off').data;
   const [copied, setCopied] = useState(false);
 
   const dirty = useMemo(() => {
@@ -129,7 +143,11 @@ export function MeshPage(): ReactElement {
 
   const hasMeshInterface =
     data?.wireless.some((section) => section['.type'] === 'wifi-iface' && section['mode'] === 'mesh') ?? false;
-  const formError = current === undefined ? undefined : validateForm(current, hasMeshInterface);
+  const disabling =
+    data?.form.enabled === true &&
+    current?.enabled === false &&
+    JSON.stringify({ ...data.form, enabled: false }) === JSON.stringify(current);
+  const formError = current === undefined || disabling ? undefined : validateForm(current, hasMeshInterface);
   const script = current === undefined ? '' : firstBootScript(current);
 
   if (error !== undefined && data === undefined) {
@@ -171,7 +189,22 @@ export function MeshPage(): ReactElement {
         </Alert>
       )}
 
-      {current.autoConfig && (
+      {(sync === 'failed' ||
+        (sync === 'idle' &&
+          !dirty &&
+          status?.installed === true &&
+          status.enabled !== undefined &&
+          (status.enabled !== data.form.enabled || status.running !== data.form.enabled))) && (
+        <Alert variant="warning" className="mb-4">
+          <AlertTitle>Mesh service differs from the saved settings</AlertTitle>
+          <AlertDescription>
+            <Button size="sm" variant="outline" onClick={syncService}>
+              Apply saved daemon setting
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+      {current.enabled && current.autoConfig && (
         <Alert variant="warning" className="mb-4">
           <AlertTitle>mesh11sd owns wireless and network</AlertTitle>
           <AlertDescription>
@@ -236,18 +269,9 @@ export function MeshPage(): ReactElement {
               id={`${id}-auto`}
               label="Auto-config (mesh11sd)"
               {...explain(
-                'When on, mesh11sd builds the wireless and network settings for the mesh for you. Recommended: Off (confidence-test) on brand-new hardware until mesh11sd status looks healthy, then On for day-to-day use.',
+                'With auto-config on, mesh11sd manages wireless and network settings. Leave this off to use a manually configured mesh interface.',
                 ['mesh11sd.setup.auto_config'],
               )}
-              status={
-                status?.running === true ? (
-                  <Badge variant="success">Running</Badge>
-                ) : current.autoConfig ? (
-                  <Badge variant="secondary">Configured</Badge>
-                ) : (
-                  <Badge variant="secondary">Off</Badge>
-                )
-              }
             >
               <Switch
                 id={`${id}-auto`}
@@ -260,6 +284,15 @@ export function MeshPage(): ReactElement {
             <Field
               id={`${id}-en`}
               label="mesh11sd daemon"
+              status={
+                status === undefined || status.error !== undefined ? (
+                  <Badge variant="secondary">Status unavailable</Badge>
+                ) : status.running === true ? (
+                  <Badge variant="success">Running</Badge>
+                ) : (
+                  <Badge variant="secondary">Stopped</Badge>
+                )
+              }
               {...explain(
                 'Master power switch for the mesh11sd service that runs the 802.11s mesh. Recommended: On whenever you want this node in the mesh.',
                 ['mesh11sd.setup.enabled'],
@@ -444,7 +477,7 @@ export function MeshPage(): ReactElement {
                   {status.local.portalType}
                 </Badge>
               )}
-              {status?.installed === false && <Badge variant="warning">mesh11sd missing</Badge>}
+              {status?.error === undefined && status?.installed === false && <Badge variant="warning">mesh11sd missing</Badge>}
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {(status?.peers ?? []).length === 0 && (
@@ -553,7 +586,7 @@ export function MeshPage(): ReactElement {
 
       <SaveBar
         visible={dirty}
-        busy={state.phase === 'applying'}
+        busy={state.phase === 'applying' || sync === 'pending'}
         invalid={loading || formError !== undefined || !data.compatible}
         onSave={() => {
           if (formError !== undefined || !data.compatible) return;
@@ -564,7 +597,15 @@ export function MeshPage(): ReactElement {
           reset();
         }}
       />
-      <ApplyStatus state={state} />
+      <ApplyStatus
+        state={
+          sync === 'pending'
+            ? { phase: 'applying' }
+            : sync === 'failed'
+              ? { phase: 'failed', message: 'The settings were saved but mesh11sd could not apply them.' }
+              : state
+        }
+      />
     </>
   );
 }
