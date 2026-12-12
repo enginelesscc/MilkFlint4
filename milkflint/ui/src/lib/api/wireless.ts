@@ -650,6 +650,7 @@ const regRule = z.object({
   indoor_only: z.boolean(),
   dfs: z.boolean(),
   no_ir: z.boolean(),
+  no_ofdm: z.boolean().optional(),
   auto_bw: z.boolean(),
 });
 export type RegRule = z.output<typeof regRule>;

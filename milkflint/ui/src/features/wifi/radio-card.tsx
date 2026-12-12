@@ -14,19 +14,8 @@ import type { RegRule } from '@/lib/api/wireless';
 import { href } from '@/lib/router';
 import { blockOf, describeBlock, isPsc6g } from './channels';
 import { explain } from '@/components/explain';
-import {
-  channelLimit,
-  cipherOption,
-  cipherOptions,
-  modesFor,
-  noFaster,
-  type RadioForm,
-  type RadioOptions,
-  standardsFor,
-  usable,
-  validateNetwork,
-  widthAllowed,
-} from './model';
+import { cipherOption, cipherOptions, noFaster, type RadioForm, type RadioOptions, standardsFor, validateNetwork } from './model';
+import { radioChoices } from './radio-limits';
 import { Note } from '@/components/note';
 
 type Set = <K extends keyof RadioForm>(key: K, value: RadioForm[K]) => void;
@@ -47,40 +36,17 @@ export function RadioFields({
   const radio = `wireless.${form.radio}`;
   const iface = form.iface === undefined ? undefined : `wireless.${form.iface}`;
   const bssidError = validateNetwork(form).customBssid;
-  const dfs = new Set(options?.dfs ?? []);
-  const channels = (options?.channels ?? []).filter((c) => usable(c, rules) && (form.allowDfs || !dfs.has(c.mhz)));
+  const { dfs, channels, available, widthsOn, modeWidths, limitFor, limit, powers, errors } = radioChoices(form, options, rules);
   const hasCurrent = form.channel === 'auto' || channels.some((c) => String(c.channel) === form.channel);
-  const available = modesFor(form.band, options?.htmodes);
   const standards = standardsFor(form.band, available);
   const standard = standards.find((s) => s.value === `${form.modePrefix}:${form.requireMode}`);
-  // Widths the chosen channel may have in the country (on Auto: any channel
-  // it may pick); the radio itself offers every width it can do.
-  const widthsOn = (channel: string, widths: readonly string[]): string[] => {
-    const all = options?.channels ?? [];
-    if (rules === undefined || all.length === 0) return [...widths];
-    const candidates = channel === 'auto' ? channels : all.filter((c) => String(c.channel) === channel);
-    return widths.filter((w) => candidates.some((c) => widthAllowed(form.band, c.channel, Number(w), all, rules)));
-  };
   // the 20 MHz channels the chosen channel and width take up (unknown on Auto)
   const width = form.modePrefix === 'NOHT' || form.width === '' ? 20 : Number(form.width);
   const block = form.channel === 'auto' ? undefined : blockOf(form.band, Number(form.channel), width);
   // 5 and 6 GHz blocks are fixed; 2.4 GHz pairs with the channel 4 above (1–6) or below (7–13)
   const fixedBlocks = form.band !== '2g';
   const widestOn = (channel: string, prefix: string): string =>
-    widthsOn(channel, available.find((m) => m.prefix === prefix)?.widths ?? []).at(-1) ?? '';
-  const modeWidths = widthsOn(form.channel, available.find((m) => m.prefix === form.modePrefix)?.widths ?? []);
-  // The radio lists powers up to what the channel it's on now allows, which
-  // needn't be the one chosen here; go by the chosen channel's rule (on Auto,
-  // the most any channel it may pick allows: the radio holds to the one it picks).
-  const limitFor = (channel: string): number | undefined => {
-    if (rules === undefined) return undefined;
-    const limits = channels
-      .filter((c) => channel === 'auto' || String(c.channel) === channel)
-      .flatMap((c) => channelLimit(rules, c.mhz) ?? []);
-    return limits.length === 0 ? undefined : Math.max(...limits);
-  };
-  const limit = limitFor(form.channel);
-  const powers = Array.from({ length: limit ?? Math.max(0, ...(options?.txpowers ?? [])) }, (_, i) => i + 1);
+    widthsOn(channel, available.find((m) => m.prefix === prefix)?.widths ?? []).at(-1) ?? form.width;
   const savedPower = form.txpower === '' ? undefined : Number(form.txpower);
   // none for Open or a mode set elsewhere: a cipher saved with one stays as it is
   const ciphers = cipherOptions.filter((c) => (c.modes as readonly string[]).includes(form.encryption));
@@ -115,6 +81,7 @@ export function RadioFields({
         <Field
           id={id('mode')}
           label="Wi-Fi mode"
+          error={errors.mode}
           {...explain(
             `${standard?.hint ?? 'Set outside this page.'} The newest standard the radio runs, and the oldest a device needs to join. In OpenWrt’s terms: ${htmode}${form.requireMode === '' ? '' : `, require_mode ${form.requireMode}`}.`,
             [`${radio}.htmode`, `${radio}.require_mode`],
@@ -128,7 +95,7 @@ export function RadioFields({
               set('requireMode', requireMode);
               // keep the width if the new mode has it on this channel, otherwise the widest it has
               const widths = widthsOn(form.channel, available.find((m) => m.prefix === prefix)?.widths ?? []);
-              if (!widths.includes(form.width)) set('width', widths.at(-1) ?? '');
+              if (!widths.includes(form.width)) set('width', prefix === 'NOHT' ? '' : (widths.at(-1) ?? form.width));
             }}
           >
             <SelectTrigger id={id('mode')}>
@@ -141,7 +108,7 @@ export function RadioFields({
                 </SelectItem>
               ))}
               {standard === undefined && (
-                <SelectItem value={`${form.modePrefix}:${form.requireMode}`}>
+                <SelectItem disabled value={`${form.modePrefix}:${form.requireMode}`}>
                   {form.modePrefix}
                   {form.requireMode === '' ? '' : `, require_mode ${form.requireMode}`} (set elsewhere)
                 </SelectItem>
@@ -154,12 +121,7 @@ export function RadioFields({
             id={id('width')}
             label="Channel width"
             {...explain('Wider is faster; narrower reaches further and meets less interference.', [`${radio}.htmode`])}
-            // an error, not an explanation: it shows in every theme
-            error={
-              modeWidths.includes(form.width)
-                ? undefined
-                : `${form.channel === 'auto' ? 'No channel' : `Channel ${form.channel}`} can’t be ${form.width} MHz wide in this country, so the network won’t start. Choose a narrower width or another channel.`
-            }
+            error={errors.width}
           >
             <Select
               value={form.width}
@@ -176,7 +138,11 @@ export function RadioFields({
                     {w} MHz
                   </SelectItem>
                 ))}
-                {!modeWidths.includes(form.width) && <SelectItem value={form.width}>{form.width} MHz (not allowed)</SelectItem>}
+                {form.width !== '' && !modeWidths.includes(form.width) && (
+                  <SelectItem disabled value={form.width}>
+                    {form.width} MHz (not allowed)
+                  </SelectItem>
+                )}
               </SelectContent>
             </Select>
           </Field>
@@ -184,6 +150,7 @@ export function RadioFields({
         <Field
           id={id('channel')}
           label="Channel"
+          error={errors.channel}
           {...explain(
             form.band === '6g'
               ? block === undefined
@@ -221,16 +188,20 @@ export function RadioFields({
                   {dfs.has(c.mhz) ? ' · DFS, radar check' : ''}
                 </SelectItem>
               ))}
-              {!hasCurrent && <SelectItem value={form.channel}>{form.channel}</SelectItem>}
+              {!hasCurrent && (
+                <SelectItem disabled value={form.channel}>
+                  {form.channel}
+                </SelectItem>
+              )}
             </SelectContent>
           </Select>
         </Field>
-        {form.band === '5g' && (options?.dfs.length ?? 0) > 0 && (
+        {form.band === '5g' && dfs.size > 0 && (
           <Field
             id={id('dfs')}
-            label="Use radar channels (DFS)"
+            label="Use DFS channels on Auto"
             {...explain(
-              'More channels, often quieter. On one, the router first listens for radar for a minute or more, and moves away if radar appears. Off, Auto keeps to the others and they leave the channel list.',
+              'More channels, often quieter. On one, the router first listens for radar for a minute or more, and moves away if radar appears. This only affects Auto. Manually selected DFS channels still require the radar check.',
               [`${radio}.acs_exclude_dfs`],
             )}
           >
@@ -239,9 +210,6 @@ export function RadioFields({
               checked={form.allowDfs}
               onCheckedChange={(v) => {
                 set('allowDfs', v);
-                // a DFS channel picked by hand can't stay when they're not allowed
-                const current = (options?.channels ?? []).find((c) => String(c.channel) === form.channel);
-                if (!v && current !== undefined && dfs.has(current.mhz)) set('channel', 'auto');
               }}
             />
           </Field>
@@ -249,6 +217,7 @@ export function RadioFields({
         <Field
           id={id('txpower')}
           label="Transmit power"
+          error={errors.txpower}
           {...explain(
             limit === undefined
               ? 'Maximum allowed is the most the country lets this channel send.'
@@ -275,9 +244,9 @@ export function RadioFields({
                 </SelectItem>
               ))}
               {savedPower !== undefined && !powers.includes(savedPower) && (
-                <SelectItem value={form.txpower}>
+                <SelectItem disabled value={form.txpower}>
                   {form.txpower} dBm
-                  {limit !== undefined && savedPower > limit ? ` (over the limit: ${String(limit)} dBm is used)` : ''}
+                  {limit !== undefined && savedPower > limit ? ` (above ${String(limit)} dBm)` : ''}
                 </SelectItem>
               )}
             </SelectContent>
@@ -383,7 +352,9 @@ export function RadioFields({
                   </SelectItem>
                 ))}
                 {form.cipher !== '' && !ciphers.some((c) => c.value === form.cipher) && (
-                  <SelectItem value={form.cipher}>{cipher?.label ?? form.cipher} (set elsewhere)</SelectItem>
+                  <SelectItem disabled value={form.cipher}>
+                    {cipher?.label ?? form.cipher} (set elsewhere)
+                  </SelectItem>
                 )}
               </SelectContent>
             </Select>
