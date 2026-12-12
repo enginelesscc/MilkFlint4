@@ -17,9 +17,11 @@ import {
   networkImpacts,
   type RadioForm,
   radarNote,
+  radarCheckSeconds,
   validateDriver,
   validateNetwork,
 } from '../src/features/wifi/model.ts';
+import { radioChoices } from '../src/features/wifi/radio-limits.ts';
 import { twtOf } from '../src/features/wifi/twt.ts';
 import type { Change } from '../src/lib/api/uci.ts';
 
@@ -251,4 +253,42 @@ test('custom BSSID validates unicast MACs and writes wireless.<iface>.macaddr', 
   assert.ok(set.some((c) => c.op === 'set' && c.section === before.iface && c.values['macaddr'] === '02:22:33:44:55:66'));
   const cleared = networkChanges({ ...before, customBssid: '' }, { ...before, customBssid: '02:22:33:44:55:66' });
   assert.ok(cleared.some((c) => c.op === 'unset' && c.section === before.iface && c.options.includes('macaddr')));
+});
+
+const limits = {
+  channels: [36, 40, 44, 48, 52, 56, 60, 64].map((channel) => ({ channel, mhz: 5000 + 5 * channel })),
+  htmodes: ['HE20', 'HE40', 'HE80', 'HE160'],
+  dfs: [5260, 5280, 5300, 5320],
+  txpowers: [5, 10, 15, 20, 25],
+};
+const lower = { start: 5150, end: 5250, max_bw: 80, eirp: 17, dfs: false, no_ir: false, indoor_only: true, auto_bw: true };
+const upper = { ...lower, start: 5250, end: 5350, eirp: 23, dfs: true };
+test('DFS auto exclusion leaves manual channels and their mandatory radar check intact', () => {
+  const form = band('radio1', '5g', { channel: '52', allowDfs: false });
+  const manual = radioChoices(form, limits, [lower, upper]);
+  assert.deepEqual(manual.errors, {});
+  assert.equal(manual.channels.length, 8);
+  assert.deepEqual(manual.powers, [5, 10, 15, 20]);
+  assert.equal(manual.limitFor('auto'), 17);
+  assert.equal(manual.limitFor('52'), 23);
+  assert.equal(radarCheckSeconds(form, { dfs: limits.dfs, cacMs: {} }), 60);
+  assert.equal(radioChoices({ ...form, channel: 'auto' }, limits, [upper]).errors.channel !== undefined, true);
+  assert.ok(networkChanges({ ...form, allowDfs: true }, form).some((c) => c.op === 'set' && c.values['acs_exclude_dfs'] === '0'));
+});
+
+test('reject a forbidden channel, unsupported width and power after a country change', () => {
+  const f = band('radio1', '5g', { width: '160', txpower: '20' });
+  assert.deepEqual(radioChoices({ ...f, txpower: '' }, limits, [lower, upper]).errors, {});
+  const restricted = radioChoices(f, limits, [lower]);
+  assert.notEqual(restricted.errors.width, undefined);
+  assert.notEqual(restricted.errors.txpower, undefined);
+  assert.deepEqual(restricted.powers, [5, 10, 15]);
+  assert.notEqual(radioChoices({ ...f, channel: '52' }, limits, [lower]).errors.channel, undefined);
+  assert.notEqual(radioChoices(f, limits, [{ ...lower, no_ir: true }]).errors.channel, undefined);
+  assert.notEqual(radioChoices(f, limits, [{ ...lower, no_ofdm: true }]).errors.channel, undefined);
+  assert.notEqual(radioChoices({ ...f, modePrefix: 'EHT' }, limits, [lower, upper]).errors.mode, undefined);
+  assert.deepEqual(radioChoices(f, undefined, undefined).errors, {});
+  const off = radioChoices({ ...f, band: '6g', channel: 'auto' }, undefined, [lower]);
+  assert.notEqual(off.errors.channel, undefined);
+  assert.deepEqual(off.channels, []);
 });

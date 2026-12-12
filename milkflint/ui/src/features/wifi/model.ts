@@ -383,7 +383,7 @@ function ruleWidth(rules: readonly RegRule[], rule: RegRule): number {
 export function usable(c: Frequency, rules: readonly RegRule[] | undefined): boolean {
   if (rules === undefined) return c.restricted !== true;
   const rule = channelRule(rules, c.mhz);
-  return rule !== undefined && !rule.no_ir;
+  return rule !== undefined && !rule.no_ir && rule.no_ofdm !== true;
 }
 
 /**
@@ -401,7 +401,7 @@ export function widthAllowed(
   return blockOf(band, channel, width).every((ch) => {
     const c = all.find((f) => f.channel === ch);
     const rule = c === undefined ? undefined : channelRule(rules, c.mhz);
-    return c !== undefined && rule !== undefined && !rule.no_ir && ruleWidth(rules, rule) >= width;
+    return c !== undefined && rule !== undefined && !rule.no_ir && rule.no_ofdm !== true && ruleWidth(rules, rule) >= width;
   });
 }
 
@@ -519,12 +519,9 @@ export function networkChanges(f: RadioForm, before: RadioForm, radioNeeded = fa
         : { op: 'set', config: 'wireless', section: f.radio, values: { require_mode: f.requireMode } },
     );
   }
-  if (f.allowDfs !== before.allowDfs) {
-    changes.push(
-      f.allowDfs
-        ? { op: 'unset', config: 'wireless', section: f.radio, options: ['acs_exclude_dfs'] }
-        : { op: 'set', config: 'wireless', section: f.radio, values: { acs_exclude_dfs: '1' } },
-    );
+  if (f.band === '5g' && f.allowDfs !== before.allowDfs) {
+    // An explicit choice must survive the first-boot / upgrade defaults.
+    changes.push({ op: 'set', config: 'wireless', section: f.radio, values: { acs_exclude_dfs: f.allowDfs ? '0' : '1' } });
   }
   if (f.txpower === '') {
     if (before.txpower !== '') changes.push({ op: 'unset', config: 'wireless', section: f.radio, options: ['txpower'] });

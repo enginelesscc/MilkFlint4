@@ -62,3 +62,29 @@ export function describeChannels(list: readonly number[]): string {
   const joined = text.length > 1 ? `${text.slice(0, -1).join(', ')} and ${String(text.at(-1))}` : (text[0] ?? '');
   return `${sorted.length === 1 ? 'channel' : 'channels'} ${joined}`;
 }
+
+export const bands: Record<string, { label: string; from: number; to: number; channels: [number, number][] }> = {
+  '2g': {
+    label: '2.4 GHz',
+    from: 2400,
+    to: 2500,
+    channels: [...Array.from({ length: 13 }, (_, i): [number, number] => [i + 1, 2412 + 5 * i]), [14, 2484]],
+  },
+  '5g': {
+    label: '5 GHz',
+    from: 5150,
+    to: 5925,
+    // 20 MHz channels: 36–64, 100–144, 149–177 (centre = 5000 + 5 × channel)
+    channels: [
+      ...Array.from({ length: 8 }, (_, i) => 36 + 4 * i),
+      ...Array.from({ length: 12 }, (_, i) => 100 + 4 * i),
+      ...Array.from({ length: 8 }, (_, i) => 149 + 4 * i),
+    ].map((ch): [number, number] => [ch, 5000 + 5 * ch]),
+  },
+  '6g': {
+    label: '6 GHz',
+    from: 5925,
+    to: 7125,
+    channels: Array.from({ length: 59 }, (_, i): [number, number] => [1 + 4 * i, 5955 + 20 * i]),
+  },
+};

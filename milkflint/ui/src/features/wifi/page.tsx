@@ -36,6 +36,7 @@ import {
   type RadioForm,
   validateNetwork,
 } from './model';
+import { radioChoices } from './radio-limits';
 import { RadarCard } from './radar';
 import { SaveArea, type SaveConfirm } from '@/components/save-area';
 
@@ -104,6 +105,12 @@ export function WifiPage(): ReactElement {
   );
   const dirty = countryDirty || mloDirty || forms.some((f, i) => networkChanged(f, saved[i]));
   const invalid =
+    forms.some((f, i) => {
+      const linked = mlo?.enabled === true && mlo.radios.includes(f.radio);
+      if (!f.enabled && !linked) return false;
+      if (!countryDirty && !networkChanged(f, saved[i]) && !(linked && mloDirty)) return false;
+      return Object.keys(radioChoices(f, data?.options[f.radio], rules).errors).length > 0;
+    }) ||
     forms.some((f, i) => networkChanged(f, saved[i]) && Object.keys(validateNetwork(f)).length > 0) ||
     Object.keys(mloErrors).length > 0;
 

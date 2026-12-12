@@ -9,6 +9,7 @@ import { usePoll } from '@/hooks/use-poll';
 import { type Country, getRegulatory, type RegRule } from '@/lib/api/wireless';
 import { explain } from '@/components/explain';
 import { Note } from '@/components/note';
+import { bands } from './channels';
 import { bandLabel, type RadioCountry } from './model';
 
 /** Names people search by that aren't in the list's own names. */
@@ -23,34 +24,9 @@ const aliases: Record<string, string> = {
   TW: 'taiwan',
 };
 
-const bands: Record<string, { label: string; from: number; to: number; channels: [number, number][] }> = {
-  '2g': {
-    label: '2.4 GHz',
-    from: 2400,
-    to: 2500,
-    channels: [...Array.from({ length: 13 }, (_, i): [number, number] => [i + 1, 2412 + 5 * i]), [14, 2484]],
-  },
-  '5g': {
-    label: '5 GHz',
-    from: 5150,
-    to: 5925,
-    // 20 MHz channels: 36–64, 100–144, 149–177 (centre = 5000 + 5 × channel)
-    channels: [
-      ...Array.from({ length: 8 }, (_, i) => 36 + 4 * i),
-      ...Array.from({ length: 12 }, (_, i) => 100 + 4 * i),
-      ...Array.from({ length: 8 }, (_, i) => 149 + 4 * i),
-    ].map((ch): [number, number] => [ch, 5000 + 5 * ch]),
-  },
-  '6g': {
-    label: '6 GHz',
-    from: 5925,
-    to: 7125,
-    channels: Array.from({ length: 59 }, (_, i): [number, number] => [1 + 4 * i, 5955 + 20 * i]),
-  },
-};
-
 /** "36–48, 52–64": the 20 MHz channels that fit in a rule's range. */
 function channelRanges(band: string, rule: RegRule): string {
+  if (rule.no_ofdm === true) return '';
   const step = band === '2g' ? 1 : 4;
   // 144 → 149 isn't a step of 4, so 100–144 and 149–165 stay separate
   const fit = (bands[band]?.channels ?? []).filter(([, mhz]) => mhz - 10 >= rule.start && mhz + 10 <= rule.end).map(([ch]) => ch);
