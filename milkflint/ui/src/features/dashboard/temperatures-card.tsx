@@ -3,13 +3,14 @@
 // lowest and highest in that time. The history is recorded on the router
 // (every 10 s, kept in RAM), so it's there when the page opens; the current
 // reading comes with the dashboard's own poll. A row of its own on Home.
+import { sensorLabel } from '@/lib/temperature';
 import { tr, trNodes } from '@/lib/i18n';
 import { type ReactElement, useState } from 'react';
 import { Sparkline } from '@/components/charts/sparkline';
 import { Segmented } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 import { CHIP_LIMIT_C, HOT_C, WARM_C, temperatureLevel } from './model';
-import { sampleSensors, sensorLabel, slotted, STEP_S, useSensorHistory } from './sensors';
+import { sampleSensors, slotted, STEP_S, useSensorHistory } from './sensors';
 import type { Dashboard } from './use-dashboard';
 import { Widget } from './widget';
 import { useWidgetInfo } from './widget-info';
@@ -99,7 +100,7 @@ export function TemperaturesCard({ d }: { d: Dashboard }): ReactElement {
         )}
       >
         {sensors.map((t) => {
-          const name = sensorLabel(t, d);
+          const name = sensorLabel(t, d.wan, d.sensorRadios);
           const values = history.data === undefined ? [] : slotted(history.data.samples, t.name, history.data.now, slots, step);
           const seen = [t.celsius, ...values.filter((v): v is number => v !== undefined)];
           const lo = Math.min(...seen);

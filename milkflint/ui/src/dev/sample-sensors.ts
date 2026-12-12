@@ -22,7 +22,13 @@ function shapes(phys: readonly string[], wanPort: string | undefined): Shape[] {
   return [
     // a quiet router's usual readings
     { key: 'cpu', base: 42, swing: 1, period: 1500, where: {} },
-    ...phys.map((phy, i) => ({ key: phy, base: 48 - i, swing: 1, period: 1100 + 300 * i, where: { wiphy: phy } })),
+    ...phys.map((phy, i) => ({
+      key: phy,
+      base: 48 - i,
+      swing: 1,
+      period: 1100 + 300 * i,
+      where: { wiphy: phy.split('.')[0] ?? phy },
+    })),
     { key: 'wan-phy', base: 46, swing: 1, period: 1800, where: { port: wanPort ?? 'wan' } },
     { key: 'lan5-phy', base: 45, swing: 0.5, period: 2100, where: { port: 'lan5' } },
   ];
@@ -40,7 +46,7 @@ export function sampleHistory(sensors: readonly Sensor[]): SensorHistory {
   const now = Math.floor(Date.now() / 10_000) * 10;
   const byName = new Map(
     shapes(
-      sensors.flatMap((s) => (typeof s.wiphy === 'string' ? [s.wiphy] : [])),
+      sensors.flatMap((s) => (typeof s.wiphy === 'string' ? [s.name.slice(SAMPLE_SENSOR.length)] : [])),
       sensors.find((s) => s.name.endsWith('wan-phy'))?.port ?? undefined,
     ).map((s) => [`${SAMPLE_SENSOR}${s.key}`, s]),
   );

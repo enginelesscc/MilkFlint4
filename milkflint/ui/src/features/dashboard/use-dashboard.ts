@@ -28,6 +28,7 @@ import {
   getWirelessStatus,
   stationSnr,
 } from '@/lib/api/wireless';
+import { sensorRadio, type SensorRadio } from '@/lib/temperature';
 import { deviceName } from '../clients/model';
 import { directionsOf, type DirectionSummary, summarize } from '../sqm/cake';
 import { wiredDevices } from './model';
@@ -93,12 +94,10 @@ export interface Sample {
 
 export interface Radio {
   name: string;
-  /** phy0, …: what its temperature sensor is under */
-  phy: string | undefined;
+  band: string | undefined;
   up: boolean;
   /** No network switched on: off by choice (Networks & radios), not down. */
   off: boolean;
-  band: string | undefined;
   channel: number | undefined;
   htmode: string | undefined;
   txpower: number | undefined;
@@ -160,6 +159,8 @@ export interface Dashboard {
   wan6: NetworkInterface | undefined;
   lan: NetworkInterface | undefined;
   radios: Radio[];
+  /** Hardware sensors remain present even for disabled radios. */
+  sensorRadios: SensorRadio[];
   clients: Client[];
   /** Devices online on the LAN's cables (answering, and not on the Wi-Fi); undefined when the router can't say. */
   wired: number | undefined;
@@ -243,33 +244,35 @@ export function useDashboard(): ReturnType<typeof usePoll<Dashboard>> {
     const rateOf = (dev: string | undefined, dir: 'rx' | 'tx'): number | undefined =>
       dev === undefined ? undefined : rate(prev?.bytes.get(dev)?.[dir], bytes.get(dev)?.[dir], seconds);
 
-    const bandName = (band: string | undefined): string | undefined =>
-      band === '2g' ? '2.4 GHz' : band === '5g' ? '5 GHz' : band === '6g' ? '6 GHz' : band === '60g' ? '60 GHz' : band;
-    const radios: Radio[] = Object.entries(wireless)
-      .filter(([, r]) => r.disabled !== true)
-      .map(([name, r]) => {
-        // its own networks; a Multi-Link one's devices and traffic span bands, so they count under Clients, not here
-        const { own: mine, mlo } = apsOnRadio(live, name);
-        const iw = mine[0]?.info;
-        return {
-          name,
-          phy: r.iwinfo?.phy,
-          // on when a network broadcasts: a radio with none on (a fresh install) is up all the same,
-          // and a network hostapd couldn't start has no link
-          up: r.up && [...mine, ...mlo].some((l) => devices[l.ifname]?.carrier === true),
-          off: (r.interfaces ?? []).length === 0,
-          band: bandOf(iw?.frequency) ?? bandName(r.config?.band),
-          channel: iw?.channel,
-          htmode: iw?.htmode ?? r.config?.htmode,
-          txpower: iw?.txpower,
-          noise: iw?.noise,
-          ssids: [...mine, ...mlo].flatMap((l) => (l.ssid !== undefined ? [l.ssid] : [])),
-          clients: mine.reduce((n, l) => n + l.stations.length, 0),
-          // an access point's tx is what its devices download
-          rateDown: mine.length === 0 ? undefined : sum(mine.map((l) => rateOf(l.ifname, 'tx'))),
-          rateUp: mine.length === 0 ? undefined : sum(mine.map((l) => rateOf(l.ifname, 'rx'))),
-        };
+    const sensorRadios: SensorRadio[] = [];
+    const radios: Radio[] = [];
+    for (const [name, r] of Object.entries(wireless)) {
+      const radio = sensorRadio(r);
+      sensorRadios.push(radio);
+      if (r.disabled === true) continue;
+      // its own networks; a Multi-Link one's devices and traffic span bands, so they count under Clients, not here
+      const { own: mine, mlo } = apsOnRadio(live, name);
+      const iw = mine[0]?.info;
+      const liveBand = bandOf(iw?.frequency);
+      radio.band ??= liveBand;
+      radios.push({
+        name,
+        // on when a network broadcasts: a radio with none on (a fresh install) is up all the same,
+        // and a network hostapd couldn't start has no link
+        up: r.up && [...mine, ...mlo].some((l) => devices[l.ifname]?.carrier === true),
+        off: (r.interfaces ?? []).length === 0,
+        band: liveBand ?? radio.band,
+        channel: iw?.channel,
+        htmode: iw?.htmode ?? r.config?.htmode,
+        txpower: iw?.txpower,
+        noise: iw?.noise,
+        ssids: [...mine, ...mlo].flatMap((l) => (l.ssid !== undefined ? [l.ssid] : [])),
+        clients: mine.reduce((n, l) => n + l.stations.length, 0),
+        // an access point's tx is what its devices download
+        rateDown: mine.length === 0 ? undefined : sum(mine.map((l) => rateOf(l.ifname, 'tx'))),
+        rateUp: mine.length === 0 ? undefined : sum(mine.map((l) => rateOf(l.ifname, 'rx'))),
       });
+    }
 
     // Names as All devices finds them.
     const leaseByMac = new Map(leases.map((l) => [l.macaddr.toLowerCase(), l]));
@@ -401,7 +404,9 @@ export function useDashboard(): ReturnType<typeof usePoll<Dashboard>> {
     // `pnpm dev` on the VM, which has no sensors: sample ones, so the Temperatures card shows (never in the built UI)
     if (import.meta.env.DEV && stats.temperatures.length === 0) {
       const { sampleTemperatures } = await import('@/dev/sample-sensors');
-      const phys = radios.flatMap((r) => (r.phy === undefined ? [] : [r.phy]));
+      const phys = sensorRadios.flatMap(({ phy, index }) =>
+        phy === undefined ? [] : [index === undefined ? phy : phy + '.' + index],
+      );
       stats.temperatures = sampleTemperatures(phys, wan?.device);
     }
 
@@ -415,6 +420,7 @@ export function useDashboard(): ReturnType<typeof usePoll<Dashboard>> {
       wan6,
       lan,
       radios,
+      sensorRadios,
       clients: uniqueClients,
       wired,
       ports,

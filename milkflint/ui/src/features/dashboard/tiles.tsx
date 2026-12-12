@@ -3,6 +3,7 @@
 // fills the rest of the tile (without one, the detail sits at the foot), and
 // the whole tile a link to its page. The busiest devices' is a short list
 // instead, as many as fit.
+import { sensorLabel } from '@/lib/temperature';
 import { tr } from '@/lib/i18n';
 import { ChevronRightIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
@@ -19,7 +20,7 @@ import { delayMs } from '../sqm/cake';
 import { CoreRings } from './core-rings';
 import { useFit } from './fit';
 import { busiestFirst, ms, pingScale, responsiveness, SHAPING_BUSY, shapingShare, temperatureLevel, type Tone } from './model';
-import { sensorLabel, slotted, STEP_S, useSensorHistory } from './sensors';
+import { slotted, STEP_S, useSensorHistory } from './sensors';
 import { type CakeDirection, type Dashboard, HISTORY } from './use-dashboard';
 import { Dot, Way } from './widget';
 import { useWidgetInfo } from './widget-info';
@@ -369,7 +370,7 @@ export function TemperatureTile({ d }: { d: Dashboard }): ReactElement {
     return <Tile route="system-overview" tone="off" value={tr('None')} lines={[tr('No sensors on this router')]} times={[]} />;
   }
   const level = temperatureLevel(hottest.celsius);
-  const name = sensorLabel(hottest, d);
+  const name = sensorLabel(hottest, d.wan, d.sensorRadios);
   const readings = sensors.map((t) => t.celsius);
   const step = history.data?.interval ?? STEP_S;
   const slots = Math.round(SENSOR_SPAN_S / step);
@@ -386,7 +387,7 @@ export function TemperatureTile({ d }: { d: Dashboard }): ReactElement {
       value={`${hottest.celsius.toFixed(0)} °C`}
       lines={[
         // the figure is the hottest sensor's: its name first, said warm or hot in words too
-        `${name}${level === 'hot' ? ', hot' : level === 'warm' ? ', warm' : ''}`,
+        level === 'hot' ? tr('{0}, hot', name) : level === 'warm' ? tr('{0}, warm', name) : name,
         sensors.length === 1
           ? tr('The only sensor')
           : tr(
