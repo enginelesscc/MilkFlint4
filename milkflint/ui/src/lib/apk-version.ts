@@ -4,7 +4,7 @@
 // model for when MilkFlint4 publishes its own @milkflint index.
 
 /** Firmware image releases that currently carry package bumps. */
-export const FIRMWARE_RELEASES = 'https://github.com/REFFIXX/MilkFlint4/releases';
+export const FIRMWARE_RELEASES = 'https://github.com/enginelesscc/MilkFlint4/releases';
 
 /**
  * MilkFlint4 does not yet publish its own versioned apk feed. Flip when

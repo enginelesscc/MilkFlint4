@@ -2,31 +2,31 @@
   <img src="milkflint/logo.svg" width="140" alt="MilkFlint4 — four-facet flint, half full of milk">
 </p>
 
-<h1 align="center">MilkFlint4</h1>
+<h1 align="center">MilkFlint4 2.1.0</h1>
 
 <p align="center">
-  <strong>Stock upstream OpenWrt <code>main</code> for Flint 4 + Monokai milk UI &amp; 6 curated addons</strong><br>
+  <strong>An independent fork of <a href="https://github.com/REFFIXX/MilkFlint4">REFFIXX/MilkFlint4</a> for the GL.iNet Flint 4</strong><br>
   <code>GL-BE14000</code> · MT7988A · <strong>kernel 6.18</strong> · Wi‑Fi 7 · 10G WAN · Monokai Touchscreen UI
 </p>
 
 <p align="center">
   <a href="https://milkflint.dk"><img src="https://img.shields.io/badge/website-milkflint.dk-ff6188?style=flat-square&labelColor=2d2a2e" alt="milkflint.dk"></a>
   <a href="https://milkflint.dk/demo/"><img src="https://img.shields.io/badge/live%20demo-try%20UI%20now-a9dc76?style=flat-square&labelColor=2d2a2e" alt="Live Demo"></a>
-  <a href="https://github.com/REFFIXX/MilkFlint4/releases"><img src="https://img.shields.io/badge/kernel-6.18-78dce8?style=flat-square&labelColor=2d2a2e" alt="kernel 6.18"></a>
-  <a href="https://github.com/REFFIXX/MilkFlint4/releases"><img src="https://img.shields.io/badge/roaming-802.11r%2Fk%2Fv-ff6188?style=flat-square&labelColor=2d2a2e" alt="Wi-Fi roaming"></a>
-  <a href="https://github.com/REFFIXX/MilkFlint4/releases"><img src="https://img.shields.io/badge/mesh-802.11s%20%2B%20usteer-ab9df2?style=flat-square&labelColor=2d2a2e" alt="802.11s mesh"></a>
-  <a href="https://github.com/REFFIXX/MilkFlint4/releases"><img src="https://img.shields.io/badge/theme-Monokai%20milk-fcfcfa?style=flat-square&labelColor=2d2a2e&color=ff6188" alt="Monokai milk"></a>
-  <a href="https://github.com/REFFIXX/MilkFlint4/releases"><img src="https://img.shields.io/badge/LCD-touchscreen%20UI-ffd866?style=flat-square&labelColor=2d2a2e" alt="LCD touchscreen UI"></a>
+  <a href="https://github.com/enginelesscc/MilkFlint4/releases"><img src="https://img.shields.io/badge/kernel-6.18-78dce8?style=flat-square&labelColor=2d2a2e" alt="kernel 6.18"></a>
+  <a href="https://github.com/enginelesscc/MilkFlint4/releases"><img src="https://img.shields.io/badge/roaming-802.11r%2Fk%2Fv-ff6188?style=flat-square&labelColor=2d2a2e" alt="Wi-Fi roaming"></a>
+  <a href="https://github.com/enginelesscc/MilkFlint4/releases"><img src="https://img.shields.io/badge/mesh-802.11s%20%2B%20usteer-ab9df2?style=flat-square&labelColor=2d2a2e" alt="802.11s mesh"></a>
+  <a href="https://github.com/enginelesscc/MilkFlint4/releases"><img src="https://img.shields.io/badge/theme-Monokai%20milk-fcfcfa?style=flat-square&labelColor=2d2a2e&color=ff6188" alt="Monokai milk"></a>
+  <a href="https://github.com/enginelesscc/MilkFlint4/releases"><img src="https://img.shields.io/badge/LCD-touchscreen%20UI-ffd866?style=flat-square&labelColor=2d2a2e" alt="LCD touchscreen UI"></a>
   <a href="https://openwrt.org"><img src="https://img.shields.io/badge/base-OpenWrt%20main-fc9867?style=flat-square&labelColor=2d2a2e" alt="OpenWrt main"></a>
 </p>
 
 ---
 
-**MilkFlint4 2.0.0** is a clean rebase onto stock upstream **OpenWrt `main`** (kernel **6.18**) for the **GL.iNet Flint 4 (`GL-BE14000`)** — no custom kernel/hotplug/sysctl tweaks and SQM off by default. It ships upstream OpenWrt's hardware/driver baseline with **Monokai milk** as the first-boot UI and 6 focused addon stacks on top.
+**[enginelesscc/MilkFlint4](https://github.com/enginelesscc/MilkFlint4)** is my fork of [REFFIXX/MilkFlint4](https://github.com/REFFIXX/MilkFlint4), based on its **2.0.0** version. This fork uses the same OpenWrt `main` base with Linux 6.18 and the Monokai milk web interface for the **GL.iNet Flint 4 (GL-BE14000)**. Version **2.1.0** and the changes below belong to this fork.
 
 > [!IMPORTANT]
 > **Clean install required — do NOT keep settings.**
-> When flashing **2.0.0** (from GL.iNet stock, official OpenWrt, or MilkFlint4 `1.x`), uncheck **Keep settings** in the web UI or pass `sysupgrade -n` over SSH.
+> When flashing **2.1.0** (from GL.iNet stock, official OpenWrt, or MilkFlint4 `1.x`), uncheck **Keep settings** in the web UI or pass `sysupgrade -n` over SSH.
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ff6188?style=flat-square" alt=""> Features</h2>
 
@@ -71,14 +71,14 @@
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> Live Interactive Demo</h2>
 
-Explore the **MilkFlint4 Monokai milk** router UI in your browser at **[milkflint.dk/demo/](https://milkflint.dk/demo/)** with **zero login required**.
+The [upstream demo](https://milkflint.dk/demo/) shows the Monokai milk interface. It may differ from this fork.
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-a9dc76?style=flat-square" alt=""> What’s in the image</h2>
 
 <table>
   <tr>
     <td width="170" align="center" valign="middle"><b>Base</b></td>
-    <td>Stock upstream <b>OpenWrt <code>main</code></b> (kernel <b>6.18</b>, <code>glinet_gl-be14000</code>) — stock drivers, no custom kernel/hotplug/sysctl tweaks. Smart Queue Management (CAKE) is available under Speed &amp; latency and off by default.</td>
+    <td><b>OpenWrt <code>main</code></b> (kernel <b>6.18</b>, <code>glinet_gl-be14000</code>). Smart Queue Management (CAKE) is available under Speed &amp; latency and off by default.</td>
   </tr>
   <tr>
     <td width="170" align="center" valign="middle"><b>UI &amp; Theme</b></td>
@@ -108,15 +108,19 @@ Explore the **MilkFlint4 Monokai milk** router UI in your browser at **[milkflin
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ffd866?style=flat-square" alt=""> Releases</h2>
 
-### 2.0.0
+### [2.1.0](docs/RELEASE-2.1.0.md)
 
-Clean rebase onto stock upstream **OpenWrt `main`** (kernel **6.18**) for **GL-BE14000 (Flint 4)**. Ships the Monokai milk web UI at first boot and the 6 addon stacks (**Firewall Previews &amp; Diagnostics**, **Wi‑Fi Radar / Health / Mesh**, **Persistent AdGuard Home**, **Burrow VPN `v0.3.0` + IVPN**, **banIP**, and **Monokai Touchscreen UI &amp; LCD Setup**) with no default SQM or custom kernel tweaks. **Clean install required (do not keep settings).** See [`docs/RELEASE-2.0.0.md`](docs/RELEASE-2.0.0.md).
+This fork restores **Speed &amp; latency → Smart Queue**, which starts off. It also improves log navigation and crash dates, shows the bands used by Multi-Link clients, checks Wi-Fi security by band, and keeps mesh11sd in sync with its switch.
+
+### Upstream 2.0.0
+
+[REFFIXX/MilkFlint4](https://github.com/REFFIXX/MilkFlint4) rebased the Flint 4 firmware on OpenWrt `main` with kernel 6.18. This is the starting point for the fork.
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-fc9867?style=flat-square" alt=""> Install</h2>
 
 ### 1. Grab the image
 
-From [Releases](https://github.com/REFFIXX/MilkFlint4/releases), download **only**:
+Look for the GL-BE14000 sysupgrade image on [this fork’s releases page](https://github.com/enginelesscc/MilkFlint4/releases). Its filename follows this pattern.
 
 ```text
 milkflint4-*-glinet_gl-be14000-squashfs-sysupgrade.bin
@@ -126,7 +130,7 @@ Do **not** flash a factory / preloader image through GL.iNet recovery — leave 
 
 ### 2. Flash (web UI — easiest)
 
-**Keep settings: OFF (required)** — do **not** keep settings when flashing **2.0.0** from GL.iNet stock, official OpenWrt, or MilkFlint4 `1.x`.
+**Keep settings: OFF (required)** — do **not** keep settings when flashing **2.1.0** from GL.iNet stock, official OpenWrt, or MilkFlint4 `1.x`.
 
 | You’re on | Open | What to do |
 |---|---|---|
@@ -161,7 +165,7 @@ SSH drops mid-flash — that’s normal. Wait **3–5 minutes**.
 1. Cable into any `lan2`–`lan9`.
 2. Open `http://192.168.1.1` — it loads straight into the **Monokai milk** UI with an empty root password; set one under **Admin Password**.
 3. Front panel boots into the interactive **Monokai milk** touchscreen UI (customize brightness, sleep, auto-lock, clock, and weather in **System → LCD Setup**).
-4. Wi‑Fi country defaults to **US**; use **WPA3** on 6 GHz.
+4. Select your Wi-Fi country before enabling the radios. Use **WPA3** or **Enhanced Open (OWE)** on 6 GHz.
 
 ### 5. Back to stock GL.iNet
 
@@ -170,10 +174,10 @@ Reset + power-on → recovery at `http://192.168.1.1` (PC at `192.168.1.2/24`) �
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-78dce8?style=flat-square" alt=""> Support</h2>
 
 * [milkflint.dk](https://milkflint.dk/) · [Live Interactive Demo](https://milkflint.dk/demo/)  
-* [Releases](https://github.com/REFFIXX/MilkFlint4/releases)  
+* [Fork releases](https://github.com/enginelesscc/MilkFlint4/releases)
 * [OpenWrt Forum](https://forum.openwrt.org)  
-* Build / WSL notes: [`docs/DEV-WSL.md`](docs/DEV-WSL.md)  
-* Upstream: [OpenWrt](https://openwrt.org)
+* [Firmware build workflow](.github/workflows/build-firmware.yml)
+* [REFFIXX/MilkFlint4](https://github.com/REFFIXX/MilkFlint4) and [OpenWrt](https://openwrt.org) are the upstream projects.
 
 <h2><img src="https://img.shields.io/badge/%E2%97%8F-ab9df2?style=flat-square" alt=""> License</h2>
 

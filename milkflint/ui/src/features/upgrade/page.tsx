@@ -17,6 +17,7 @@ import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
 import { usePoll } from '@/hooks/use-poll';
 import { type Board, firmwareName, getBoard, getInfo } from '@/lib/api/system';
+import { FIRMWARE_RELEASES } from '@/lib/apk-version';
 import { formatBytes, formatDuration } from '@/lib/format';
 import { href } from '@/lib/router';
 import { cn, errorMessage } from '@/lib/utils';
@@ -39,8 +40,6 @@ const UPGRADE_SECONDS = 120;
 const MAX_IMAGE_BYTES = 128 * 1024 * 1024;
 /** When Install was pressed (ms since 1970), kept over the reload so the page can tell how it went. */
 const STARTED_KEY = 'milkflint.upgrade-started';
-/** MilkFlint4's published images */
-const RELEASES = 'https://github.com/REFFIXX/MilkFlint4/releases';
 
 const PHASES: Record<RestartPhase, string> = {
   starting: 'Starting the upgrade…',
@@ -406,7 +405,7 @@ export function UpgradePage(): ReactElement {
                 </label>
                 <p className="text-sm text-muted-foreground">
                   MilkFlint’s images are on its{' '}
-                  <a href={RELEASES} target="_blank" rel="noreferrer" className="font-medium link">
+                  <a href={FIRMWARE_RELEASES} target="_blank" rel="noreferrer" className="font-medium link">
                     releases page
                   </a>
                   : take the one ending in sysupgrade.bin.
