@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'remote-access',
   title: 'Remote access',
-  description: 'Reach home from anywhere: phones and laptops connect to this router with WireGuard.',
+  description: 'Connect to your home network over WireGuard when you’re away.',
   icon: SmartphoneIcon,
   group: 'vpn',
   order: 10,

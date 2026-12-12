@@ -19,7 +19,7 @@ export function SaveArea({
   busy,
   invalid,
   warnings,
-  warningTitle = 'Saving disconnects devices',
+  warningTitle = 'Saving will disconnect devices',
   confirm,
   onSave,
   onRevert,

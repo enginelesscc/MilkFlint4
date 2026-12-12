@@ -349,7 +349,7 @@ function NeighborsTab({
     <Card className="pb-0">
       <CardHeading
         title="Neighbour table"
-        description="ARP (IPv4) and NDP (IPv6) entries the router’s kernel currently knows."
+        description="IPv4 and IPv6 neighbours in the router’s ARP and NDP tables."
         action={
           <Button variant="outline" size="sm" disabled={loading} onClick={onRefresh}>
             <RefreshCwIcon className={cn(loading && 'animate-spin')} /> Refresh
@@ -554,7 +554,7 @@ export function NetworkDiagnosticsPage(): ReactElement {
     <>
       <PageHeader
         title="Network diagnostics"
-        description="Test reachability, latency, DNS resolution, kernel routes, and nearby neighbours."
+        description="Test connectivity and DNS, trace routes and view neighbouring devices."
       />
       <div className="flex flex-col gap-4">
         <HealthStrip
@@ -570,7 +570,10 @@ export function NetworkDiagnosticsPage(): ReactElement {
         <TabPanel prefix="diag" id="tools" value={tab}>
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
             <Card>
-              <CardHeading title="Run a test" description="Bounded execution with automatic timeouts and capped output." />
+              <CardHeading
+                title="Run a test"
+                description="Tests stop automatically after a timeout. Long results are shortened."
+              />
               <CardContent>
                 <form className="flex flex-col gap-4" onSubmit={onSubmit}>
                   <div className="grid grid-cols-2 gap-2">

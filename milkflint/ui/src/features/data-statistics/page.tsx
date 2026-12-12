@@ -241,7 +241,7 @@ function HistoryCard({
     <Card className="gap-0 pb-0">
       <CardHeading
         title="Last 24 hours"
-        description="Per-device usage from 5‑minute samples kept in RAM (/tmp). Turning this off deletes them."
+        description="The router stores five-minute samples in memory. Turning this off clears the history."
         action={
           <Segmented<WindowKey>
             label="Window"
@@ -425,7 +425,7 @@ export function DataStatisticsPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Data usage" description="How much each device downloads and uploads, and on what." />
+      <PageHeader title="Data usage" description="Compare download and upload totals by device and type of traffic." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         {!installed ? (
@@ -473,7 +473,7 @@ export function DataStatisticsPage(): ReactElement {
             <Card className="gap-0 pb-0">
               <CardHeading
                 title={view === 'devices' ? 'By device' : 'By application'}
-                description="Busiest first. Counted from the router’s connection tracking, every 30 s."
+                description="Sorted by traffic volume. Connection counts update every 30 seconds."
                 action={
                   <Segmented<View>
                     label="Group by"
@@ -512,7 +512,7 @@ export function DataStatisticsPage(): ReactElement {
         )}
         {installed && form !== undefined && saved !== undefined && (saved.toggle || saved.section !== undefined) && (
           <Card>
-            <CardHeading title="Counting" description="What the router counts, and when it starts again." />
+            <CardHeading title="Counting" description="Choose which traffic to count and when to reset the totals." />
             <CardContent className="divide-y">
               {saved.toggle && (
                 <Field

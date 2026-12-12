@@ -288,7 +288,7 @@ export function UpnpPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="UPnP" description="Let games and apps open ports themselves (UPnP and NAT-PMP)." />
+      <PageHeader title="UPnP" description="Let applications request port mappings through UPnP and NAT-PMP." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         {error !== undefined && data === undefined ? (

@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'themes',
   title: 'Themes',
-  description: 'Pick how the interface looks, or change a theme’s colours and keep your own.',
+  description: 'Choose a theme or save your own colour scheme.',
   icon: PaletteIcon,
   group: 'system',
   order: 70,

@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'mesh',
   title: 'Mesh',
-  description: '802.11s backhaul with mesh11sd — Main or peer, shared identity, deploy other APs.',
+  description: 'Set up an 802.11s mesh network with mesh11sd.',
   icon: WaypointsIcon,
   group: 'wifi',
   order: 30,

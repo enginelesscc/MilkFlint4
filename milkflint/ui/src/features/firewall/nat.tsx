@@ -118,7 +118,7 @@ export function NatSheet({
   return (
     <EditorSheet
       title={nat === undefined ? 'New NAT rule' : (nat.name ?? 'Edit NAT rule')}
-      description="Which address traffic leaves with. Rarely needed: zones that share the router’s address already do it for everything."
+      description="Choose the source address for outgoing traffic. Most networks already use the address of their firewall zone."
       onClose={onClose}
       status={
         nat !== undefined &&

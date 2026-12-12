@@ -109,9 +109,9 @@ test('off, the card says what Multi-Link is and who it is for, and offers only t
   const screen = await render(ui);
 
   await expect.element(screen.getByRole('heading', { name: 'Multi-Link network', level: 2 })).toBeVisible();
-  await expect.element(screen.getByText(/a Wi-Fi 7 device \(most phones and laptops from 2024 on\)/)).toBeVisible();
-  await expect.element(screen.getByText(/Older devices gain nothing from it/)).toBeVisible();
-  await expect.element(screen.getByText('Off: turn it on with the switch.')).toBeVisible();
+  await expect.element(screen.getByText(/compatible Wi-Fi 7 devices/)).toBeVisible();
+  await expect.element(screen.getByText(/Other devices can use the separate networks/)).toBeVisible();
+  await expect.element(screen.getByText('Multi-Link is off.')).toBeVisible();
   await expect.element(screen.getByLabelText('Network name')).not.toBeInTheDocument();
   await expect.element(screen.getByRole('switch', { name: 'Link 5 GHz' })).not.toBeInTheDocument();
 
@@ -127,7 +127,7 @@ test('turned on but not saved, it says so and has the name and password it was t
   const screen = await render(ui);
 
   await expect.element(screen.getByText('On when saved')).toBeVisible();
-  await expect.element(screen.getByText('Off: it turns on when you save.')).toBeVisible();
+  await expect.element(screen.getByText('Multi-Link will start when you save.')).toBeVisible();
   await expect.element(screen.getByLabelText('Network name')).toHaveValue('home-7');
   // nothing is on air yet, so there is nothing to join
   await expect.element(screen.getByRole('img', { name: 'QR code to join home-7' })).not.toBeInTheDocument();
@@ -161,12 +161,12 @@ test('each band shows its state, and that Multi-Link keeps a radio on whose own 
   const screen = await render(ui);
 
   const rows = screen.getByRole('list', { name: 'Bands it links' }).getByRole('listitem');
-  await expect.element(rows.nth(0).getByText('Channel 6 · its own network is on')).toBeVisible();
+  await expect.element(rows.nth(0).getByText('Channel 6 · Separate network enabled')).toBeVisible();
   await expect.element(rows.nth(0).getByText('Online', { exact: true })).toBeVisible();
   await expect.element(rows.nth(1).getByText('Online', { exact: true })).toBeVisible();
-  await expect.element(rows.nth(2).getByText('Channel 37 · its own network is off; Multi-Link keeps the radio on')).toBeVisible();
+  await expect.element(rows.nth(2).getByText('Channel 37 · Radio active for Multi-Link only')).toBeVisible();
   await expect.element(rows.nth(2).getByText('Starting…', { exact: true })).toBeVisible();
-  await expect.element(screen.getByText('home-7 · one network across 5 GHz and 6 GHz')).toBeVisible();
+  await expect.element(screen.getByText('home-7 · 5 GHz and 6 GHz')).toBeVisible();
   // the network as a whole is on air only once every linked band is: 6 GHz is still starting
   expect(screen.getByText('Online', { exact: true }).elements()).toHaveLength(2);
   expect(screen.getByText('Starting…', { exact: true }).elements()).toHaveLength(2);
@@ -192,7 +192,7 @@ test('a linked 5 or 6 GHz band on an automatic channel gets a warning, other ban
   const screen = await render(card({ bands }).ui);
 
   await expect.element(screen.getByText('5 GHz picks its channel automatically')).toBeVisible();
-  await expect.element(screen.getByText(/on 6 GHz, 37 is a good one/)).toBeVisible();
+  await expect.element(screen.getByText(/Choose a fixed channel/)).toBeVisible();
   await expect
     .element(
       screen
@@ -222,17 +222,17 @@ test('the password can be shown, the network is WPA3 only, and a saved network h
   await password.fill('another one');
   expect(onChange).toHaveBeenLastCalledWith('key', 'another one');
 
-  await expect.element(screen.getByText('WPA3 only: a device that only knows WPA2 can’t join this network.')).toBeVisible();
-  await expect.element(screen.getByText(/Multi-Link is still young in OpenWrt/)).toBeVisible();
+  await expect.element(screen.getByText('This network requires WPA3. WPA2-only devices cannot connect.')).toBeVisible();
+  await expect.element(screen.getByText(/If a device disconnects frequently/)).toBeVisible();
   // the code joins what's on air, not what's being typed
   await expect.element(screen.getByRole('img', { name: 'QR code to join home-7' })).toBeVisible();
-  await expect.element(screen.getByText('For the saved network, until you save.')).toBeVisible();
+  await expect.element(screen.getByText('This code uses the saved settings.')).toBeVisible();
 });
 
 test('a name a band already uses is pointed out', async () => {
   const { ui } = card({ mlo: { ...on, ssid: 'home' } });
   const screen = await render(ui);
-  await expect.element(screen.getByText(/2.4 GHz’s own network has this name too/)).toBeVisible();
+  await expect.element(screen.getByText(/2\.4 GHz already uses this name/)).toBeVisible();
 });
 
 /** The path QrCode draws for `text`: to tell which code a card shows. */
@@ -262,7 +262,7 @@ test('a hand-made network without a password here (OWE) keeps its security and h
   const owe: MloForm = { ...on, iface: 'cfg1', key: '', encryption: 'owe' };
   const screen = await render(card({ mlo: owe, saved: owe }).ui);
 
-  await expect.element(screen.getByText(/Set up outside this page \(owe\) and kept as it is/)).toBeVisible();
+  await expect.element(screen.getByText(/This security mode \(owe\) was configured elsewhere/)).toBeVisible();
   await expect.element(screen.getByLabelText('Password', { exact: true })).not.toBeInTheDocument();
   await expect.element(screen.getByRole('img', { name: 'QR code to join home-7' })).not.toBeInTheDocument();
 });
@@ -283,12 +283,12 @@ test('on with every band’s own network off, it warns that older devices can’
   const bands = three().map((b) => ({ ...b, enabled: false }));
   const screen = await render(card({ bands }).ui);
 
-  await expect.element(screen.getByText('Every band’s own network is off')).toBeVisible();
-  await expect.element(screen.getByText(/one without WPA3 can’t join your Wi-Fi at all/)).toBeVisible();
-  await expect.element(screen.getByText(/Older devices gain nothing from it/)).not.toBeInTheDocument();
+  await expect.element(screen.getByText('All single-band networks are off')).toBeVisible();
+  await expect.element(screen.getByText(/Devices without WPA3 cannot connect/)).toBeVisible();
+  await expect.element(screen.getByText(/Other devices can use the separate networks/)).not.toBeInTheDocument();
 
   // one band's own network on: as before
   await screen.rerender(card({ bands: [band('radio0', '2g'), ...bands.slice(1)] }).ui);
-  await expect.element(screen.getByText('Every band’s own network is off')).not.toBeInTheDocument();
-  await expect.element(screen.getByText(/Older devices gain nothing from it/)).toBeVisible();
+  await expect.element(screen.getByText('All single-band networks are off')).not.toBeInTheDocument();
+  await expect.element(screen.getByText(/Other devices can use the separate networks/)).toBeVisible();
 });

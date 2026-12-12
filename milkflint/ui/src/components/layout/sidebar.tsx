@@ -261,7 +261,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => {
-              if (window.confirm('Restart MilkFlint now? Your network will be briefly unavailable.')) void reboot();
+              if (window.confirm('Restart the router? Your network will be briefly unavailable.')) void reboot();
             }}
             aria-label="Reboot router"
             title="Reboot router"

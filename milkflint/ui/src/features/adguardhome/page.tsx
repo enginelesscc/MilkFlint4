@@ -222,7 +222,7 @@ function FallbackCard({
     <Card>
       <CardHeading
         title="If it stops answering"
-        description="When AdGuard Home crashes or hangs after it has started. While it starts (after a reboot, or a change made here), the router answers your devices’ lookups itself, unfiltered, either way."
+        description="Choose how the router handles DNS if AdGuard Home stops responding. During startup, the router answers DNS requests without filtering."
         action={
           <Switch
             aria-label="Answer them unfiltered"
@@ -275,7 +275,7 @@ function SignInCard({
   const showForm = !switchOn;
   return (
     <Card>
-      <CardHeading title="Sign-in" description="How you sign in to AdGuard Home’s web interface." />
+      <CardHeading title="Sign-in" description="Manage access to the AdGuard Home interface." />
       <CardContent className="flex flex-col gap-4 border-t pt-4">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-0.5">
@@ -580,7 +580,7 @@ export function AdGuardHomePage(): ReactElement {
   const header = (
     <PageHeader
       title="AdGuard Home"
-      description="Blocks ads and trackers for every device on your networks, with the lists and rules you choose in its own web interface."
+      description="Manage ad and tracker blocking for all devices. Choose filter lists and rules in AdGuard Home."
     />
   );
   if (s === undefined) {
@@ -745,7 +745,7 @@ export function AdGuardHomePage(): ReactElement {
         )}
 
         <Card>
-          <CardHeading title="With the rest of the router" description="How lookups reach it, and how it tells devices apart." />
+          <CardHeading title="With the rest of the router" description="Configure DNS forwarding and device identification." />
           <CardContent className="flex flex-col gap-4">
             <ul className="flex max-w-4xl list-disc flex-col gap-2 pl-4 text-sm text-muted-foreground">
               <li>

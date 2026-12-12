@@ -75,7 +75,7 @@ export function AppShell({ route, title, children }: { route: Route; title: stri
           <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=open]:animate-[mf-fade-in_var(--mf-duration-base)_var(--mf-ease-standard)] lg:hidden" />
           <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-80 max-w-[88vw] border-r border-sidebar-border shadow-lg outline-none data-[state=open]:animate-[mf-drawer-in_var(--mf-duration-slow)_var(--mf-ease-enter)] lg:hidden">
             <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="sr-only">Pages of the router interface</DialogPrimitive.Description>
+            <DialogPrimitive.Description className="sr-only">Router settings</DialogPrimitive.Description>
             <Sidebar
               active={route}
               board={board}

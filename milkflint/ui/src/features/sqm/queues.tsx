@@ -133,11 +133,11 @@ export function QueuesCard({
     <Card>
       <CardHeading
         title="Queues and processors"
-        description="Where CAKE runs, every 2 s"
+        description="Active CAKE queues, updated every two seconds"
         action={
           net.cpus.some((c) => c.network !== undefined) && (
             <Badge variant="secondary" className="tabular">
-              {working} of {net.cpus.length} CPUs on network work
+              {working} of {net.cpus.length} Network processing cores
             </Badge>
           )
         }
@@ -162,8 +162,8 @@ export function QueuesCard({
             </div>
             {spread && mqDownload && (
               <p className="text-xs text-muted-foreground">
-                Downloads use queues 2–4, on CPUs 1–3. Queue 1 stays for CPU 0, which sends everything and handles the interrupts,
-                so it carries little: that’s by design, not a stuck queue.
+                Downloads use queues 2–4 on CPUs 1–3. CPU 0 handles interrupts and outgoing traffic, so queue 1 typically carries
+                less download traffic.
               </p>
             )}
             {rssNote !== undefined && mqDownload && (

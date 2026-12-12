@@ -253,7 +253,7 @@ export function ContentFilteringPage(): ReactElement {
     <>
       <PageHeader
         title="Content filtering"
-        description="Block adult sites, malware, gambling, apps and custom domains across your network or per person—while keeping 10G and Wi-Fi hardware acceleration active."
+        description="Block sites and apps across the network or set separate rules for each person."
         actions={<GoLink href={href('device-control')}>Device control</GoLink>}
       />
 
@@ -352,7 +352,7 @@ export function ContentFilteringPage(): ReactElement {
                     <CardHeading
                       icon={ShieldCheckIcon}
                       title="Network-wide policy"
-                      description="Protects every home and guest device that does not have a stricter per-person profile."
+                      description="These rules apply to home and guest devices unless a stricter personal profile applies."
                     />
 
                     <SwitchRow
@@ -437,7 +437,7 @@ export function ContentFilteringPage(): ReactElement {
                     <CardHeading
                       icon={ListFilterIcon}
                       title="Blocked categories & apps"
-                      description="Toggle broad categories like Social media or Games, or open the searchable list to block individual apps."
+                      description="Block a category, such as games or social media, or search for individual apps."
                     />
                     <CategoryAppPicker
                       categories={form.categories}
@@ -463,7 +463,7 @@ export function ContentFilteringPage(): ReactElement {
                       <CardHeading
                         icon={GlobeLockIcon}
                         title="Custom domains"
-                        description="Always block or allow specific domains network-wide (always overrides category lists)."
+                        description="Allow or block specific domains for everyone. These rules take priority over category lists."
                       />
                       <DomainListEditor
                         label="Always block"
@@ -491,7 +491,7 @@ export function ContentFilteringPage(): ReactElement {
                       <CardHeading
                         icon={SearchIcon}
                         title="Test a domain"
-                        description="Check right now whether a domain is allowed or blocked for the network or a person."
+                        description="Check whether the current rules allow a domain for everyone or for a specific person."
                       />
                       <div className="grid gap-3">
                         <Field label="Domain name" id={`${id}-test-domain`}>
@@ -570,7 +570,7 @@ export function ContentFilteringPage(): ReactElement {
                       <CardHeading
                         icon={UsersIcon}
                         title="Per-person profiles"
-                        description="Uses the same people and devices configured in Device control so you never maintain two device lists."
+                        description="People and their devices come from Device control."
                       />
                       <GoLink href={href('device-control')}>Manage people &amp; bedtimes</GoLink>
                     </div>
@@ -667,7 +667,7 @@ export function ContentFilteringPage(): ReactElement {
                       <CardHeading
                         icon={ActivityIcon}
                         title="Blocked activity"
-                        description="Recent blocked sites and apps, with one-click overrides when something safe needs access."
+                        description="Review recently blocked sites and apps. Add an exception if a rule blocked something you need."
                       />
                       <Button
                         type="button"
@@ -786,7 +786,7 @@ export function ContentFilteringPage(): ReactElement {
                     <CardHeading
                       icon={ShieldCheckIcon}
                       title="Anti-bypass enforcement"
-                      description="Stops apps, browsers and phones from bypassing MilkFlint filtering using encrypted DNS or Private Relay—without disabling 10G or Wi-Fi hardware acceleration."
+                      description="Limit filtering bypasses that use encrypted DNS or Private Relay. Hardware acceleration stays enabled."
                     />
 
                     <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
@@ -864,7 +864,7 @@ export function ContentFilteringPage(): ReactElement {
                       <CardHeading
                         icon={ListFilterIcon}
                         title="Curated category blocklists"
-                        description="Lightweight open-source AdGuard-compatible lists managed directly by MilkFlint alongside your custom AdGuard Home lists."
+                        description="Manage filter lists alongside your custom AdGuard Home lists."
                       />
                       <Button
                         type="button"

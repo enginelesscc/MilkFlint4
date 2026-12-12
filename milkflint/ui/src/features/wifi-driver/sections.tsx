@@ -107,7 +107,7 @@ export function AirtimeSection({
     <Card>
       <CardHeading
         title="Airtime fairness"
-        description="Where it’s on, a device with a poor link gets a smaller share of the air while others want it. Below the settings: who is using the air, second by second."
+        description="When several devices need bandwidth, airtime fairness limits how long slower devices can occupy the channel. The chart shows usage by device."
       />
       <CardContent className="flex flex-col gap-4">
         <BandColumns topic="airtime" forms={forms}>
@@ -164,7 +164,7 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
     <Card>
       <CardHeading
         title="Target Wake Time"
-        description="A Wi-Fi 6 device can agree a schedule with the router and sleep between wake times, saving battery. Few devices ask yet, and most only when their battery matters."
+        description="Compatible Wi-Fi 6 and 7 devices can save battery by scheduling when to wake up and exchange data."
       />
       <CardContent className="flex flex-col gap-4">
         <BandColumns topic="twt" forms={forms}>
@@ -332,10 +332,7 @@ const SPR_WHAT =
 export function SharingSection({ forms, options, set }: SectionProps): ReactElement {
   return (
     <Card>
-      <CardHeading
-        title="Sharing the channel"
-        description="When a band’s radio and its Wi-Fi 6 devices may send on a busy channel: past a weak neighbour, and after a turn the router scheduled."
-      />
+      <CardHeading title="Sharing the channel" description="Adjust when Wi-Fi 6 and 7 devices can transmit on a busy channel." />
       <CardContent>
         <BandColumns topic="sharing" forms={forms}>
           {(f) => {
@@ -436,7 +433,7 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
     <Card>
       <CardHeading
         title="Multi-user (MU-MIMO & OFDMA)"
-        description="Lets each band talk to several devices at once. Changes apply live to the Wi-Fi driver, without restarting Wi-Fi."
+        description="Send data to several devices at once. Changes take effect without restarting Wi-Fi."
       />
       <CardContent>
         <BandColumns topic="muru" forms={forms}>
@@ -603,7 +600,7 @@ export function GroupSection({ forms, set }: Omit<SectionProps, 'options'>): Rea
     <Card>
       <CardHeading
         title="Group traffic and priorities"
-        description="How multicast reaches devices, and what each DSCP mark gets on Wi-Fi."
+        description="Set how Wi-Fi handles multicast traffic and maps DSCP values to priorities."
       />
       <CardContent>
         <BandColumns topic="group" forms={forms}>

@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'admin-password',
   title: 'Router access',
-  description: 'The admin password, HTTPS, Dropbear SSH settings, and authorized keys.',
+  description: 'Manage the root password, HTTPS, SSH access and authorised keys.',
   icon: KeyRoundIcon,
   group: 'security',
   order: 60,

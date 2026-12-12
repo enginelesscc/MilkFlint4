@@ -178,10 +178,7 @@ export function StaticRoutesPage(): ReactElement {
 
   return (
     <>
-      <PageHeader
-        title="Static routes"
-        description="Configure persistent IPv4 and IPv6 routes for downstream routers, VLANs, and custom gateways."
-      />
+      <PageHeader title="Static routes" description="Add persistent IPv4 and IPv6 routes for downstream networks and gateways." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         {error !== undefined && data === undefined ? (
@@ -208,7 +205,7 @@ export function StaticRoutesPage(): ReactElement {
 
             <RoutesTableCard
               title="IPv4 static routes"
-              description="Persistent IPv4 rules written to /etc/config/network."
+              description="The router saves these routes in /etc/config/network."
               family="ipv4"
               routes={routes}
               busy={busy}
@@ -228,7 +225,7 @@ export function StaticRoutesPage(): ReactElement {
 
             <RoutesTableCard
               title="IPv6 static routes"
-              description="Persistent IPv6 prefix rules written to /etc/config/network."
+              description="The router saves these routes in /etc/config/network."
               family="ipv6"
               routes={routes}
               busy={busy}

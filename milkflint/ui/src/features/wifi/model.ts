@@ -22,7 +22,7 @@ import { keyError, passwordless, personalKey, SIX_GHZ_ERROR, sixGhzSecurity } fr
 import { type SprSetting, sprDriverMode, sprOption, sprRadioOptions } from './spatial-reuse';
 import { type TwtSetting, twtDriverOptions, twtRadioOptions, twtRestarts } from './twt';
 
-export const noFaster = 'It’s no faster: the router’s Wi-Fi chip encrypts with every one of these ciphers in hardware.';
+export const noFaster = 'The Wi-Fi chip handles each of these ciphers in hardware.';
 
 // LuCI's "Cipher": the part of OpenWrt's `encryption` after its first '+'
 // (sae-mixed+gcmp). Auto leaves it off, which is CCMP for every mode above.
@@ -36,19 +36,19 @@ export const cipherOptions = [
     value: 'gcmp',
     label: 'GCMP',
     modes: ['sae-mixed', 'sae', 'psk2'],
-    warning: 'Devices without GCMP can’t join, and many don’t have it, older ones especially.',
+    warning: 'Devices without GCMP support cannot connect.',
   },
   {
     value: 'ccmp256',
     label: 'CCMP-256',
     modes: ['sae-mixed', 'sae', 'psk2'],
-    warning: 'Few devices have CCMP-256: the rest can’t join.',
+    warning: 'Devices without CCMP-256 support cannot connect.',
   },
   {
     value: 'gcmp256',
     label: 'GCMP-256',
     modes: ['sae-mixed', 'sae', 'psk2'],
-    warning: 'Few devices have GCMP-256: the rest can’t join.',
+    warning: 'Devices without GCMP-256 support cannot connect.',
   },
   {
     value: 'tkip+ccmp',
@@ -170,7 +170,7 @@ export function standardsFor(band: string, available: readonly { prefix: string 
           requireMode,
           label: `${joins.length === 1 ? `${name(top)} only` : joins.map(name).join(' / ')} (Wi-Fi ${wifi.join(', ')}${older})`,
           hint: everyone
-            ? 'Every device can join, each at the newest standard it has.'
+            ? 'Devices use the newest supported mode they have in common with the router.'
             : joins.length === 1
               ? `Only ${top.wifi} (802.11${top.name.toLowerCase()}) devices can join.`
               : `Devices older than ${oldest.wifi} (802.11${oldest.name.toLowerCase()}) can’t join.`,
@@ -429,7 +429,7 @@ export function radarWait(seconds: number): string {
 /** What the save's result says when a radar check follows (0: nothing). */
 export function radarNote(seconds: number): string | undefined {
   if (seconds <= 0) return undefined;
-  return `The 5 GHz network goes off for ${radarWait(seconds)} while the router listens for radar on its channels; devices on it reconnect after that.`;
+  return `The 5 GHz network will pause for ${radarWait(seconds)} while the router checks for radar. Devices can reconnect after the check.`;
 }
 
 /** The Multi-Link network's place among the bands in the warnings beside Save (see mloImpacts). */
@@ -452,7 +452,7 @@ type DriverErrors = Partial<Record<AirtimeBandKey, string>>;
 export function validateNetwork(f: RadioForm): NetworkErrors {
   const errors: NetworkErrors = {};
   const bytes = new TextEncoder().encode(f.ssid).length;
-  if (f.enabled && f.iface !== undefined && (bytes < 1 || bytes > 32)) errors.ssid = 'Use 1 to 32 characters.';
+  if (f.enabled && f.iface !== undefined && (bytes < 1 || bytes > 32)) errors.ssid = 'Enter a network name of 1 to 32 bytes.';
   if (f.enabled && f.iface !== undefined && f.band === '6g' && !sixGhzSecurity(f.encryption, f.cipher))
     errors.security = SIX_GHZ_ERROR;
   const keyBad = f.iface === undefined || !f.enabled ? undefined : keyError(f.encryption, f.key);
@@ -742,34 +742,32 @@ export function impactLines(impacts: readonly Impact[], allOff = false): string[
     if (first === undefined) continue;
     const bands = list(group.map((g) => bandLabel(g.band)));
     const one = group.length === 1;
-    const thisOne = one ? 'this one too if it’s connected there' : 'this one too if it’s connected to one of them';
+    const disconnect = `Devices on ${bands} will disconnect, including this device if it uses ${one ? 'that network' : 'one of these networks'}.`;
     // only the bands on radar channels wait for a radar check
     const waiting = group.filter((g) => g.radarS > 0);
     const radar =
       waiting.length === 0
         ? ''
-        : ` ${list(waiting.map((g) => bandLabel(g.band)))} then ${waiting.length === 1 ? 'stays' : 'stay'} off for ${radarWait(Math.max(...waiting.map((g) => g.radarS)))} while the router listens for radar.`;
+        : ` The radar check on ${list(waiting.map((g) => bandLabel(g.band)))} takes ${radarWait(Math.max(...waiting.map((g) => g.radarS)))}.`;
     switch (first.kind) {
       case 'off':
         lines.push(
           allOff
-            ? 'Wi-Fi turns off on every band: devices on it lose their connection, this one too if it’s on Wi-Fi. A cable still reaches the router.'
-            : `${bands} ${one ? 'turns' : 'turn'} off: ${one ? 'its' : 'their'} devices lose Wi-Fi, ${thisOne}.`,
+            ? 'All Wi-Fi networks will turn off. Connect by Ethernet to keep access to the router.'
+            : `${bands} will turn off. ${disconnect}`,
         );
         break;
       case 'rejoin': {
         const what = first.changed.filter((c) => c !== 'security');
         lines.push(
           what.length > 0
-            ? `Devices on ${bands} disconnect and must join again with the new ${what.join(' and ')}, ${thisOne}.${radar}`
-            : `Devices on ${bands} disconnect and reconnect with the new security, ${thisOne}; some may have to join again.${radar}`,
+            ? `${disconnect} Reconnect with the new ${what.join(' and ')}.${radar}`
+            : `${disconnect} Some devices may need to rejoin after the security change.${radar}`,
         );
         break;
       }
       case 'restart':
-        lines.push(
-          `Saving restarts ${bands}: devices on ${one ? 'it' : 'them'} drop and reconnect by themselves, ${thisOne}.${radar}`,
-        );
+        lines.push(`${disconnect} They should reconnect automatically after the radio restarts.${radar}`);
         break;
     }
   }

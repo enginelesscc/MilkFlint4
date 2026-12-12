@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'network-quality',
   title: 'Network quality',
-  description: 'Latency to your gateway, the internet and DNS, measured continuously.',
+  description: 'Track latency to your gateway, internet destinations and DNS servers.',
   icon: RadarIcon,
   group: 'speed',
   order: 20,

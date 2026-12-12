@@ -93,7 +93,7 @@ export function ThemesPage(): ReactElement {
     <>
       <PageHeader
         title="Themes"
-        description="How the interface looks on every device that opens it. Light or dark is each device’s own choice."
+        description="The theme applies to all devices. Each device can use light or dark mode."
         actions={<SchemePicker />}
       />
       <div className="flex flex-col gap-8">
@@ -125,7 +125,7 @@ export function ThemesPage(): ReactElement {
           </h2>
           {view.custom.length === 0 ? (
             <p className="max-w-prose text-sm text-muted-foreground">
-              None yet. Customise a theme above to change its colours and keep it as your own.
+              No custom themes yet. Edit a theme above to save your own colours.
             </p>
           ) : (
             <ThemeGrid
@@ -140,7 +140,7 @@ export function ThemesPage(): ReactElement {
                 customise: `#/themes/new/${t.id}`,
                 edit: `#/themes/edit/${t.id}`,
                 onDelete: () => {
-                  void run(() => deleteCustomTheme(t.id), `${t.name} is gone from the router.`);
+                  void run(() => deleteCustomTheme(t.id), `Removed ${t.name} from the router.`);
                 },
               })}
             />

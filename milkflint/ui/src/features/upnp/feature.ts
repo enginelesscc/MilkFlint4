@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'upnp',
   title: 'UPnP',
-  description: 'Let games and apps open ports themselves (UPnP and NAT-PMP).',
+  description: 'Let applications request port mappings through UPnP and NAT-PMP.',
   icon: PlugZapIcon,
   group: 'security',
   order: 30,

@@ -50,10 +50,7 @@ function OpenCard({ onOpen }: { onOpen: (name: string) => Promise<void> }): Reac
   };
   return (
     <Card>
-      <CardHeading
-        title="No bench is open"
-        description="Open one, and several of your devices test the network together while the router records what it does"
-      />
+      <CardHeading title="No bench is open" description="Start a session to test several devices together." />
       <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
         <ol className="flex flex-col gap-4">
           <Step n={1} title="Open a bench here">
@@ -182,7 +179,7 @@ export function TestBenchPage(): ReactElement {
   const header = (
     <PageHeader
       title="Test bench"
-      description="Test the network from several devices at once: latency under load, speeds, device to device, DNS, and what the router does meanwhile."
+      description="Test speed, latency and DNS from several devices while monitoring the router."
       actions={
         bench !== undefined && bench !== null ? (
           <CloseButton

@@ -184,7 +184,7 @@ export function BurrowVpnPage(): ReactElement {
       <Card>
         <CardHeading
           title="Provider accounts"
-          description="Add provider accounts and manage their sign-in state. Credentials are stored by Burrow, not returned to MilkFlint."
+          description="Add a VPN account or manage an existing sign-in. Burrow stores the credentials on the router."
         />
         <CardContent className="flex flex-col gap-4 pt-4">
           <div className="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
@@ -490,7 +490,7 @@ export function BurrowVpnPage(): ReactElement {
       <Card>
         <CardHeading
           title="Tunnel instances"
-          description="Create a tunnel for an account, then connect it. Each instance has its own routing and security policy."
+          description="Create a tunnel, choose its routing and security settings, then connect."
         />
         <CardContent className="flex flex-col gap-4 pt-4">
           <div className="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">

@@ -23,25 +23,25 @@ const wifiParts: { key: 'channel' | 'mu' | 'rrm' | 'net'; option: string; title:
     key: 'channel',
     option: 'wifi_channel',
     title: 'Channel use',
-    hint: 'How busy each channel was, and with what: our traffic, our devices, other networks, interference. Asks the Wi-Fi chip each sample.',
+    hint: 'Record how much time the channel spends on local traffic, nearby networks and interference. Each sample queries the Wi-Fi chip.',
   },
   {
     key: 'mu',
     option: 'wifi_mu',
     title: 'MU/OFDMA counters',
-    hint: 'Once a minute, how much went out to several devices at once (OFDMA, MU-MIMO) and beamformed. Turns on the driver’s statistics for it, which ask the Wi-Fi chip twice a second.',
+    hint: 'Record multi-user and beamforming statistics once a minute. The driver polls the Wi-Fi chip twice a second while these counters are enabled.',
   },
   {
     key: 'rrm',
     option: 'wifi_rrm',
-    title: 'Ask devices how they hear the router',
-    hint: 'A device having a hard time is asked how it hears the router (802.11k), at most once a minute, others every 10 minutes: one small frame each.',
+    title: 'Device signal reports',
+    hint: 'Request an 802.11k signal report every 10 minutes from supported devices. For devices with connection problems, request up to one report per minute.',
   },
   {
     key: 'net',
     option: 'wifi_net',
     title: 'Network Quality',
-    hint: 'The Network Quality probe’s response times (gateway, internet, DNS) each sample, beside the Wi-Fi lines of the same moment.',
+    hint: 'Include gateway, internet and DNS response times alongside the Wi-Fi measurements.',
   },
 ];
 
@@ -90,7 +90,7 @@ export function LogSettingsCard({
                   id="logs-wifi"
                   label="Wi-Fi log"
                   {...explain(
-                    'Wi-Fi events from the system log, and a line for each connected device: signal, packets, retries, failures, speeds and queued airtime. NO TX marks a device that sent to the router but got nothing back.',
+                    'Record Wi-Fi events, signal strength, speeds, packet retries, failures and queued airtime. NO TX means the router received traffic from a device but sent none back.',
                     [uci('wifi')],
                   )}
                 >
@@ -106,7 +106,7 @@ export function LogSettingsCard({
                   id="logs-radar"
                   label="Radar log"
                   {...explain(
-                    'The 5 GHz radar checks, radar heard and the moves after it, always on the router’s storage (/root/milkflint-wifi, 64 KB). Networks & radios shows them too.',
+                    'Save 5 GHz radar checks, detections and channel changes. The router keeps up to 64 KB in /root/milkflint-wifi. These events also appear in Networks & radios.',
                     [uci('radar')],
                   )}
                 >
@@ -122,7 +122,7 @@ export function LogSettingsCard({
                   id="logs-dns"
                   label="DNS log"
                   {...explain(
-                    'For chasing slow pages or apps: each lookup that takes over 500 ms, fails or gets no answer, with the site and the device, a summary every minute, and the DNS services’ errors. To time them, the router notes every lookup in memory for a moment and keeps only the slow ones. Turning it on or off restarts the DNS service: a second without lookups.',
+                    'Record failed, unanswered or slow DNS requests (over 500 ms), including the domain and device. The router briefly holds all queries in memory to measure response times. Changing this setting restarts DNS and briefly interrupts lookups.',
                     [uci('dns'), 'dhcp.@dnsmasq[0].logqueries'],
                   )}
                 >
@@ -138,14 +138,14 @@ export function LogSettingsCard({
             </section>
             <section aria-labelledby="logs-where" className="flex min-w-0 flex-col max-xl:mt-4">
               <h3 id="logs-where" className="border-b pb-2 text-sm font-semibold">
-                Where they’re kept, and how often
+                Storage and sampling
               </h3>
               <div className="divide-y">
                 <Field
                   id="logs-persist"
-                  label="Keep after a restart"
+                  label="Keep logs across restarts"
                   {...explain(
-                    'Saves the system log, the kernel’s lines included, the Wi-Fi, debug and DNS logs on the router’s storage (/root/milkflint-logs). Otherwise they’re only in memory, and a restart or crash clears them.',
+                    'Save system, kernel, Wi-Fi, debug and DNS entries in /root/milkflint-logs. With this off, restarting the router clears these logs.',
                     [uci('persist')],
                   )}
                 >
@@ -160,7 +160,7 @@ export function LogSettingsCard({
                 <Field
                   id="logs-size"
                   label="Size per log"
-                  {...explain('When a log reaches this, its older half is deleted.', [uci('size')])}
+                  {...explain('When a log reaches this size, the router removes its oldest half.', [uci('size')])}
                 >
                   <Select
                     value={form.size}
@@ -184,9 +184,10 @@ export function LogSettingsCard({
                 <Field
                   id="logs-interval"
                   label="Sample every"
-                  {...explain('The Wi-Fi log’s devices (idle ones once a minute) and the debug counters.', [
-                    uci('wifi_interval'),
-                  ])}
+                  {...explain(
+                    'Choose how often to sample active Wi-Fi devices and debug counters. Idle devices are sampled once a minute.',
+                    [uci('wifi_interval')],
+                  )}
                 >
                   <Select
                     value={form.interval}
@@ -217,9 +218,7 @@ export function LogSettingsCard({
             summary={!form.wifi ? 'Wi-Fi log off' : partsOff.length === 0 ? undefined : `Off: ${partsOff.join(', ')}`}
           >
             <p className="py-3 text-sm text-muted-foreground">
-              {form.wifi
-                ? 'What the Wi-Fi log adds to each device’s line.'
-                : 'What the Wi-Fi log adds to each device’s line, once the Wi-Fi log is on.'}
+              {form.wifi ? 'Choose which details to include in the Wi-Fi log.' : 'Enable the Wi-Fi log to include these details.'}
             </p>
             <div className="grid gap-x-10 divide-y xl:grid-cols-2 xl:divide-y-0">
               {wifiParts.map((p) => (

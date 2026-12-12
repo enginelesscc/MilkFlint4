@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'schedules',
   title: 'Scheduled tasks',
-  description: 'Restart the router, turn Wi-Fi or the LCD off and on, or run your own commands, at set times (root’s crontab).',
+  description: 'Schedule restarts, Wi-Fi changes, display settings or custom commands.',
   icon: CalendarClockIcon,
   group: 'system',
   order: 50,

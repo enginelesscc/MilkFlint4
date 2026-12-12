@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'wifi-health',
   title: 'Wi-Fi health',
-  description: 'Link quality, weak clients, roaming, steering, mesh, and recent disconnects.',
+  description: 'Check signal quality, roaming, mesh connections and recent disconnects.',
   icon: HeartPulseIcon,
   group: 'wifi',
   order: 35,

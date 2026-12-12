@@ -133,7 +133,10 @@ function ToAccessPoint({
   const network = status.uplink?.up === true ? addressText(status.uplink) : undefined;
   return (
     <Card>
-      <CardHeading title="Switch to access point mode" description="Your other settings stay, for when you switch back." />
+      <CardHeading
+        title="Switch to access point mode"
+        description="The router keeps your other settings so you can switch back later."
+      />
       <CardContent className="flex flex-col gap-6">
         <section aria-labelledby="ap-address" className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
@@ -362,7 +365,7 @@ function Bridging({ status, onReload }: { status: ModeStatus; onReload: () => vo
       <Card>
         <CardHeading
           title="Bridging"
-          description="How MilkFlint passes traffic between its ports and Wi-Fi. A change applies at once."
+          description="Choose how the router connects its Ethernet ports and Wi-Fi networks. Changes take effect immediately."
         />
         <CardContent>
           <BridgeField
@@ -535,7 +538,7 @@ export function ModePage(): ReactElement {
     <>
       <PageHeader
         title="Operating mode"
-        description="MilkFlint as your main router, or as an access point that adds its Wi-Fi to another router’s network."
+        description="Use the Flint 4 as your main router or as an access point on an existing network."
       />
       <div className="flex flex-col gap-4">
         {status !== undefined && <SwitchStatus progress={progress} status={status} reachable={live.reachable} now={now} />}

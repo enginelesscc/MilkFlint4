@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'mode',
   title: 'Operating mode',
-  description: "MilkFlint as your main router, or as an access point on another router's network.",
+  description: 'Use the Flint 4 as your main router or as an access point on an existing network.',
   icon: RouterIcon,
   group: 'network',
   order: 45,

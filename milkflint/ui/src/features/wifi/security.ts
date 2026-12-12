@@ -1,11 +1,15 @@
 // The security modes the Wi-Fi pages offer: the stock firmware's choices
 // (OpenWrt's `encryption` values, before any '+cipher').
 export const securityOptions = [
-  { value: 'sae-mixed', label: 'WPA2-PSK/WPA3-SAE', hint: 'WPA3 where devices support it, WPA2 for the rest. Recommended.' },
-  { value: 'sae', label: 'WPA3-SAE', hint: 'Most secure. Some older devices can’t join.' },
-  { value: 'psk2', label: 'WPA2-PSK', hint: 'For devices that don’t have WPA3.' },
-  { value: 'psk-mixed', label: 'WPA/WPA2-PSK', hint: 'Only for very old devices: WPA (TKIP) is long outdated.' },
-  { value: 'none', label: 'Open', hint: 'No password: anyone nearby can join.' },
+  { value: 'sae-mixed', label: 'WPA2-PSK/WPA3-SAE', hint: 'Use WPA3 when supported and WPA2 for older devices.' },
+  { value: 'sae', label: 'WPA3-SAE', hint: 'Requires WPA3 support on every connecting device.' },
+  { value: 'psk2', label: 'WPA2-PSK', hint: 'Use this for devices that support WPA2 only.' },
+  {
+    value: 'psk-mixed',
+    label: 'WPA/WPA2-PSK',
+    hint: 'Legacy support for devices that require WPA. Prefer WPA2 or WPA3 when possible.',
+  },
+  { value: 'none', label: 'Open', hint: 'No password or encryption. Anyone nearby can connect.' },
 ] as const;
 
 const sixGhzOptions = [
@@ -50,6 +54,7 @@ export function keyError(encryption: string, key: string): string | undefined {
   if (bytes >= 8 && bytes <= 63) return undefined;
   if (bytes !== key.length) return 'Use 8 to 63 bytes in UTF-8.';
   if (!/^[0-9a-fA-F]{64}$/.test(key)) return 'Use 8 to 63 characters.';
-  if (saeModes.includes(encryption)) return 'WPA3 needs 8 to 63 characters: a 64-digit hex key only works with WPA2.';
+  if (saeModes.includes(encryption))
+    return 'WPA3 requires a passphrase of 8 to 63 bytes. A 64-digit hex key only works with WPA2.';
   return undefined;
 }

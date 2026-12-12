@@ -35,20 +35,19 @@ export function PackageUpdatesCard({
     <Card>
       <CardHeading
         title={title ?? 'Package updates'}
-        description={`${packageLabel} package updates ship with MilkFlint4 firmware releases for now. There is no separate package feed to check from this page yet, so Install and rollback stay off until that feed exists.`}
+        description={`Update ${packageLabel} by installing a MilkFlint4 firmware release that includes the newer package.`}
       />
       <CardContent className="flex flex-col gap-3">
         <Field
           id={`pkg-updates-${apkName}`}
           label="Installed"
           {...explain(
-            `The version of ${apkName} on this router, as apk recorded it.`,
+            `Installed version of ${apkName} from the router’s package database.`,
             [],
             <>
               <p>
-                MilkFlint reads it from the package database through ubus. A newer {packageLabel} arrives when you install a newer
-                MilkFlint4 image that includes it — not by pulling from OpenWrt’s generic feeds (those can replace MilkFlint’s
-                build).
+                To update {packageLabel}, use a MilkFlint4 firmware image. Installing a generic package from OpenWrt may replace
+                changes made for this router.
               </p>
             </>,
           )}
@@ -62,11 +61,11 @@ export function PackageUpdatesCard({
           <InfoRow label="How to update">MilkFlint4 release image</InfoRow>
         </div>
         <p className="max-w-prose text-sm text-muted-foreground">
-          Keep settings when you flash a newer build so {packageLabel} stays configured. The{' '}
+          Before upgrading, back up your {packageLabel} settings. Open the{' '}
           <a href={href('upgrade')} className={link}>
             Upgrade
           </a>{' '}
-          page installs MilkFlint4 images from this router.
+          page to install the firmware image.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" asChild>

@@ -295,7 +295,7 @@ export function ThemeEditor({
     <>
       <PageHeader
         title={editing ? `Edit ${source.name}` : `Customise ${base.name}`}
-        description="Change its colours for light and dark; the preview shows them as you go."
+        description="Adjust light and dark colours and see the results in the preview."
         actions={
           <Button variant="outline" asChild>
             <a href="#/themes">

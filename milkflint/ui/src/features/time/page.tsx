@@ -165,7 +165,7 @@ function RouterClock({ saved }: { saved: TimeForm | undefined }): ReactElement {
               </Note>
             ) : (
               <Note tone="success" icon={<CheckCircle2Icon />}>
-                In step with this device
+                In sync with this device
               </Note>
             ))}
           <Button variant={off ? 'default' : 'outline'} size="sm" onClick={() => void sync()} disabled={syncing === 'busy'}>
@@ -182,7 +182,9 @@ function RouterClock({ saved }: { saved: TimeForm | undefined }): ReactElement {
       {saved !== undefined && (
         <dl className="grid gap-4 border-t px-5 py-4 sm:grid-cols-3">
           <Fact label="Name">{saved.hostname}</Fact>
-          <Fact label="Time zone">{saved.zonename === '' ? 'Not chosen: UTC' : saved.zonename.replaceAll('_', ' ')}</Fact>
+          <Fact label="Time zone">
+            {saved.zonename === '' ? 'No time zone selected (UTC)' : saved.zonename.replaceAll('_', ' ')}
+          </Fact>
           <Fact label="Internet time">
             {saved.ntp
               ? `On, ${String(serversOf(saved.servers).length)} server${serversOf(saved.servers).length === 1 ? '' : 's'}`
@@ -236,10 +238,7 @@ export function TimePage(): ReactElement {
 
   return (
     <>
-      <PageHeader
-        title="Name & time"
-        description="The router’s name, time zone and clock. Scheduled tasks and the logs go by this clock."
-      />
+      <PageHeader title="Name & time" description="Set the hostname, time zone and clock used for logs and scheduled tasks." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         <RouterClock saved={data?.form} />
@@ -254,7 +253,7 @@ export function TimePage(): ReactElement {
               <Field
                 id="hostname"
                 label="Router name"
-                {...explain('Shown on this page and to devices on your network. Letters, digits and hyphens.', [
+                {...explain('The router’s name is visible to other devices on the network. Use letters, numbers and hyphens.', [
                   'system.@system[0].hostname',
                 ])}
                 error={errors.hostname}
@@ -273,7 +272,7 @@ export function TimePage(): ReactElement {
                 id="zonename"
                 label="Time zone"
                 {...explain(
-                  'Search by city or region, or by an abbreviation like GMT or CET. The zone’s name and its POSIX rule (such as GMT0BST,M3.5.0/1,M10.5.0) are stored together.',
+                  'Search by city, region or time zone abbreviation. The router uses the selected zone to calculate local time and daylight saving changes.',
                   ['system.@system[0].zonename', 'system.@system[0].timezone'],
                 )}
               >
@@ -294,13 +293,13 @@ export function TimePage(): ReactElement {
                   }}
                 />
                 {form.zonename === '' && (
-                  <p className="text-xs text-muted-foreground">None chosen yet, so the router keeps UTC.</p>
+                  <p className="text-xs text-muted-foreground">The router uses UTC until you select a time zone.</p>
                 )}
               </Field>
               <Field
                 id="ntp"
                 label="Internet time"
-                {...explain('Keeps the clock right using time servers (NTP).', ['system.ntp.enabled'])}
+                {...explain('Synchronise the clock with network time servers (NTP).', ['system.ntp.enabled'])}
               >
                 <Switch
                   id="ntp"
@@ -334,7 +333,7 @@ export function TimePage(): ReactElement {
           </Card>
         )}
         <p className="text-sm text-muted-foreground">
-          Restarts and Wi-Fi times you schedule are on{' '}
+          Manage scheduled restarts and Wi-Fi changes in{' '}
           <a href={href('schedules')} className="font-medium link">
             Scheduled tasks
           </a>

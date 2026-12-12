@@ -90,7 +90,7 @@ function Recording({ c, s, onSaved }: { c: BanipConfig; s: BanipStatus | undefin
       <CardHeading
         icon={ActivityIcon}
         title="What’s recorded"
-        description="Each blocked connection can be listed here. banIP counts them all either way, while counting is on."
+        description="Show individual blocked connections. When counters are enabled, banIP counts blocked connections even if this log is off."
       />
       <CardContent className="flex flex-col gap-3">
         <div className="flex items-start gap-3">
@@ -303,7 +303,7 @@ function DropLog({ c, onChanged }: { c: BanipConfig; onChanged: () => void }): R
       <CardHeading
         icon={ListIcon}
         title="Blocked connections"
-        description="Newest first. Kept in memory: a restart starts afresh."
+        description="Newest first. Restarting the router clears this history."
         status={data?.first !== null && data?.first !== undefined ? `Since ${timeText(data.first)}` : undefined}
         action={
           <Button size="icon" variant="ghost" aria-label="Refresh" onClick={refresh}>
@@ -827,7 +827,7 @@ function ProcessingLog(): ReactElement {
       <CardHeading
         icon={FileTextIcon}
         title="banIP’s log"
-        description="What banIP says about each update, newest first. All of it is on the Logs page too."
+        description="Recent list updates appear first. The full history is available in Logs."
         action={
           <Button
             size="sm"

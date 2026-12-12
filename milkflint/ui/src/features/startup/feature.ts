@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'startup',
   title: 'Startup',
-  description: 'Which services start at boot, and commands in /etc/rc.local.',
+  description: 'Manage startup services and commands in /etc/rc.local.',
   icon: PowerIcon,
   group: 'system',
   order: 15,

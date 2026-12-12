@@ -22,8 +22,8 @@ export const SPR_DEFAULT_THRESHOLD = -72;
 
 export const SPR_MODE_LABELS: Record<SprMode, string> = {
   auto: 'Automatic',
-  devices: 'Automatic, devices too',
-  fixed: 'Fixed threshold, devices too',
+  devices: 'Automatic with device support',
+  fixed: 'Fixed threshold with device support',
   off: 'Off',
 };
 
@@ -35,15 +35,15 @@ export function sprModes(driverHasModes: boolean): SprMode[] {
 export function sprHint(mode: SprMode | 'custom'): string {
   switch (mode) {
     case 'auto':
-      return 'The radio’s firmware decides for itself; devices are told not to.';
+      return 'The radio adjusts spatial reuse automatically. Connected devices do not use it.';
     case 'devices':
-      return 'The radio’s firmware decides for itself; Wi-Fi 6 devices that can may do it too, up to the threshold.';
+      return 'The radio adjusts spatial reuse automatically. Compatible devices can transmit up to the selected threshold.';
     case 'fixed':
-      return 'The radio uses the threshold instead of deciding for itself, and Wi-Fi 6 devices that can may too.';
+      return 'The radio and compatible devices use the selected threshold.';
     case 'off':
-      return 'Neither the radio nor its devices do it.';
+      return 'Disable spatial reuse on the radio and connected devices.';
     case 'custom':
-      return 'Set some other way (he_spr_sr_control), and left as it is.';
+      return 'This radio uses a custom he_spr_sr_control value. Select a different option to replace it.';
   }
 }
 

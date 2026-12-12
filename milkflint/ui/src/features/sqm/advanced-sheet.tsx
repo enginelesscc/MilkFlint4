@@ -265,8 +265,9 @@ function CakePreview({ f, data, dir }: { f: AdvancedForm; data: AdvancedData; di
         ))}
       </div>
       <p className="border-t px-3 py-1.5 text-xs text-muted-foreground">
-        Grey: from sqm-scripts and the other tabs. <span className="text-primary">Highlighted</span>: this direction’s options (
-        {dir === 'down' ? 'iqdisc_opts' : 'eqdisc_opts'}). CAKE takes the last of each kind.
+        Grey text shows options set by sqm-scripts and other tabs. <span className="text-primary">Highlighted</span>: this
+        direction’s options ({dir === 'down' ? 'iqdisc_opts' : 'eqdisc_opts'}). If a setting appears more than once, CAKE uses the
+        last value.
       </p>
     </div>
   );
@@ -312,9 +313,9 @@ function DirectionTab({
             changed={f.multiQueue !== data.form.multiQueue}
             hint={
               <>
-                One CAKE per transmit queue, sharing the speed so several CPUs can shape at once. Fairness between devices is
-                calculated separately for each queue. Automatic uses multi-queue from {multiQueueThresholdKbit(data.pppoe) / 1000}{' '}
-                Mbit/s on this connection.
+                Run a CAKE queue on each CPU to share the shaping workload. Each queue handles fairness independently. On this
+                connection, Automatic enables multiple queues at {multiQueueThresholdKbit(data.pppoe) / 1000} Mbit/s on this
+                connection.
                 {rssNote !== undefined && mq && <span className="mt-1 block text-warning">{rssNote}</span>}
               </>
             }
@@ -337,13 +338,13 @@ function DirectionTab({
           </Row>
         </Group>
       )}
-      <Group title="Tins and fairness">
+      <Group title="Traffic classes and fairness">
         <Row
           id={fid('diffserv')}
           label="Priority tins"
           opt="diffserv"
           changed={ch('diffserv')}
-          hint="Tins sort traffic by its DSCP marks: calls and games ahead, backups behind. Each tin gets a share of the speed when it’s busy."
+          hint="CAKE uses DSCP marks to assign traffic to priority classes, also called tins. Each class gets a share of the available bandwidth."
         >
           <Pick
             id={fid('diffserv')}
@@ -362,7 +363,7 @@ function DirectionTab({
           label="Flow isolation"
           opt="flowmode"
           changed={ch('isolation')}
-          hint={`How CAKE shares the speed out. ${down ? 'dual-dsthost' : 'dual-srchost'} gives each device a fair share ${down ? 'of the download' : 'of the upload'}, as Fair share per device does.`}
+          hint={`Choose how CAKE divides bandwidth. ${down ? 'dual-dsthost' : 'dual-srchost'} gives each device a fair share ${down ? 'of the download' : 'of the upload'}.`}
         >
           <Pick
             id={fid('isolation')}
@@ -381,7 +382,7 @@ function DirectionTab({
           label="NAT lookup"
           opt="nat"
           changed={ch('nat')}
-          hint="Looks each connection up in the router’s NAT table, so fairness sees the devices behind it rather than the router’s own address."
+          hint="Use the NAT table to identify individual devices that share the router’s public IP address."
         >
           <Pick
             id={fid('nat')}
@@ -410,7 +411,7 @@ function DirectionTab({
               hint={
                 data.dscpRestore
                   ? 'Set by Keep devices’ priorities on downloads, on the page.'
-                  : 'After sorting downloads into tins, CAKE clears the marks they came with: your provider’s mean nothing on your network.'
+                  : 'Remove the provider’s DSCP marks after CAKE assigns incoming packets to traffic classes.'
               }
               onChange={(v) => {
                 set('squashDscp', v);
@@ -426,7 +427,7 @@ function DirectionTab({
               hint={
                 data.dscpRestore
                   ? 'Set by Keep devices’ priorities on downloads, on the page.'
-                  : 'With layer_cake, downloads get tins by the marks they arrive with; off, they share one tin (sqm-scripts’ default).'
+                  : 'Use incoming DSCP marks to classify downloads with layer_cake. By default, all downloads share one class.'
               }
               onChange={(v) => {
                 set('squashIngress', !v);
@@ -436,13 +437,13 @@ function DirectionTab({
         )}
         <Row
           id={fid('wash')}
-          label={down ? 'Clear marks, by keyword' : 'Clear DSCP marks'}
+          label={down ? 'Override DSCP clearing' : 'Clear DSCP marks'}
           opt={down ? 'wash' : 'wash · nowash'}
           changed={ch('wash')}
           hint={
             down
-              ? 'Overrides Clear DSCP marks above; usually left as it is.'
-              : 'Clears the marks of what goes out to your provider, after CAKE has sorted it into tins.'
+              ? 'Override the Clear DSCP marks setting for this direction.'
+              : 'Remove DSCP marks from uploads after CAKE assigns each packet to a traffic class.'
           }
         >
           <Pick
@@ -467,8 +468,8 @@ function DirectionTab({
           changed={ch('ackFilter')}
           hint={
             down
-              ? 'Drops acknowledgements a newer one has replaced. Meant for the upload, where a download’s acknowledgements go.'
-              : 'Drops acknowledgements a newer one has replaced, so they take less of the upload. Aggressive drops more, and can confuse some connections.'
+              ? 'Remove redundant TCP acknowledgements. This usually helps most on the upload side.'
+              : 'Reduce upload traffic by removing redundant TCP acknowledgements. Aggressive filtering removes more packets and can cause connection problems.'
           }
         >
           <Pick
@@ -491,7 +492,7 @@ function DirectionTab({
             label="GRO packets"
             opt="no-split-gso"
             changed={f.whole !== data.form.whole}
-            hint={`The router groups a download’s packets (GRO) before Smart Queue. Whole saves CPU at high speeds; split lets a ping overtake sooner. Automatic takes them whole from ${String(NO_SPLIT_GSO_KBIT / 1000)} Mbit/s.`}
+            hint={`Packet aggregation (GRO) reduces CPU use. Splitting packets can improve latency. Automatic keeps packets together at ${String(NO_SPLIT_GSO_KBIT / 1000)} Mbit/s and above.`}
           >
             <Pick
               id={fid('whole')}
@@ -502,7 +503,7 @@ function DirectionTab({
                   label: `Automatic: ${takesWhole(data.downloadKbit, 'auto') ? 'whole' : 'split'} at ${formatBitrate(data.downloadKbit * 1000)}`,
                 },
                 { value: 'on', label: 'Always whole (no-split-gso)' },
-                { value: 'off', label: 'Never: split each one (split-gso)' },
+                { value: 'off', label: 'Always split (split-gso)' },
               ]}
               onChange={(v) => {
                 set('whole', v);
@@ -515,7 +516,7 @@ function DirectionTab({
             label="GSO packets"
             opt="split-gso"
             changed={ch('gso')}
-            hint="Big packets the router sends itself or forwards whole: CAKE splits them by default, so a ping can overtake."
+            hint="By default, CAKE splits large packets to reduce the time smaller packets spend waiting."
           >
             <Pick
               id={fid('gso')}
@@ -539,14 +540,14 @@ function DirectionTab({
               opt="ingress"
               checked={d.ingress === 'ingress'}
               changed={ch('ingress')}
-              hint="Counts packets CAKE drops toward the speed too, since they’ve already crossed the line: right for a download queue."
+              hint="Count dropped packets towards the download rate because they have already used bandwidth on the line."
               onChange={(v) => {
                 setDir(dir, 'ingress', v ? 'ingress' : '');
               }}
             />
             <SwitchField
               id={fid('autorate')}
-              label="Estimate the line’s speed"
+              label="Estimate download speed"
               opt="autorate-ingress"
               checked={d.autorate}
               changed={ch('autorate')}
@@ -568,7 +569,7 @@ function DirectionTab({
           opt="rtt"
           changed={ch('rtt')}
           error={errors[`${dir}.rtt`]}
-          hint="The round trip CAKE tunes for: each queue aims for a twentieth of it. Shorter keeps queues shorter, for a little speed."
+          hint="Set the expected round-trip time. A lower value can reduce queue delay at the cost of some throughput."
         >
           <div className="flex gap-2">
             <Pick
@@ -604,8 +605,8 @@ function DirectionTab({
           error={errors[`${dir}.memlimit`]}
           hint={
             down
-              ? 'How much the queue may hold before CAKE drops from its biggest flow. Empty: CAKE’s own, four round trips at the speed and at least 4 MiB.'
-              : 'How much the queue may hold before CAKE drops from its biggest flow. Empty: CAKE’s own, four round trips at the speed and at least 4 MiB. Low allows one 100 ms round trip (at least 1 MiB), so a device starting a fast upload fills less of it, and the page keeps it in step with the upload speed.'
+              ? 'Limit the memory available to this queue. Leave blank for CAKE’s default, which allows four round trips of traffic with a minimum of 4 MiB.'
+              : 'Limit queue memory. CAKE’s default allows four round trips of traffic with a minimum of 4 MiB. Low reserves 100 ms of upload traffic with a minimum of 1 MiB and adjusts to your upload rate.'
           }
         >
           <div className="flex gap-2">
@@ -638,11 +639,11 @@ function DirectionTab({
       <Group title="More">
         <Row
           id={fid('fwmark')}
-          label="Tin from firewall mark"
+          label="Class by firewall mark"
           opt="fwmark"
           changed={ch('fwmark')}
           error={errors[`${dir}.fwmark`]}
-          hint="A mask: the part of a packet’s firewall mark it covers picks the tin (1 is the first), ahead of DSCP. Empty: off."
+          hint="Use this mask to select a traffic class from the packet’s firewall mark. Class numbers start at 1 and take priority over DSCP. Leave blank to disable."
         >
           <Input
             id={fid('fwmark')}
@@ -661,7 +662,7 @@ function DirectionTab({
           opt={down ? 'iqdisc_opts' : 'eqdisc_opts'}
           changed={ch('extra')}
           error={errors[`${dir}.extra`]}
-          hint="Any other CAKE keywords, as tc takes them: conservative, raw, mpu 64, overhead 18 …"
+          hint="Additional CAKE options accepted by tc, such as conservative, raw, mpu 64 or overhead 18."
         >
           <Input
             id={fid('extra')}
@@ -724,8 +725,7 @@ function LineTab({
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          How much each packet grows on your line, so CAKE shapes what it really carries. These fill in the fields below; nothing
-          is saved until you save.
+          Choose a preset to account for the extra bytes sent with each packet. Review the values below before saving.
         </p>
       </Group>
       <Group title="Link layer">
@@ -750,7 +750,7 @@ function LineTab({
             opt="overhead"
             changed={f.overhead !== was.overhead}
             error={errors['overhead']}
-            hint="Bytes each packet gains on the line."
+            hint="Extra bytes sent with each packet."
           >
             <Input
               id={`${id}-overhead`}
@@ -765,11 +765,11 @@ function LineTab({
           </Row>
           <Row
             id={`${id}-mpu`}
-            label="Smallest packet"
+            label="Minimum packet size"
             opt="tcMPU"
             changed={f.mpu !== was.mpu}
             error={errors['mpu']}
-            hint="Bytes the line sends at least, however small the packet."
+            hint="Minimum number of bytes your connection transmits per packet."
           >
             <Input
               id={`${id}-mpu`}
@@ -790,7 +790,7 @@ function LineTab({
           opt="ptm"
           checked={ptm}
           changed={f.down.ptm !== was.down.ptm || f.up.ptm !== was.up.ptm}
-          hint="VDSL2’s 64/65 encoding, which costs about 1.5% of the line: in both directions’ options."
+          hint="Account for VDSL2 encoding overhead of about 1.5% in both directions."
           onChange={(v) => {
             setF((x) => ({ ...x, down: { ...x.down, ptm: v }, up: { ...x.up, ptm: v } }));
           }}
@@ -802,16 +802,16 @@ function LineTab({
           label="Adaptation"
           opt="linklayer_adaptation_mechanism"
           changed={f.llam !== was.llam}
-          hint="CAKE’s own compensation is exact per packet; tc’s size table is for other queues and rounds to its cells."
+          hint="CAKE calculates overhead for each packet. The tc size table rounds packet sizes to fixed units."
         >
           <Pick
             id={`${id}-llam`}
             value={f.llam}
             options={[
-              { value: '', label: 'CAKE’s own (default)' },
-              { value: 'default', label: 'CAKE’s own (default)' },
-              { value: 'cake', label: 'CAKE’s own (cake)' },
-              { value: 'tc_stab', label: 'tc’s size table (tc_stab)' },
+              { value: '', label: 'CAKE (default)' },
+              { value: 'default', label: 'CAKE (default)' },
+              { value: 'cake', label: 'CAKE (cake)' },
+              { value: 'tc_stab', label: 'Size table (tc_stab)' },
             ].filter((o) => o.value !== 'default' || f.llam === 'default')}
             onChange={(v) => {
               set('llam', v);
@@ -873,7 +873,7 @@ function QueueTab({
           label="Script"
           opt="script"
           changed={f.script !== was.script}
-          hint="Both run CAKE. layer_cake gives the upload three tins by DSCP; the download too with Sort downloads by DSCP."
+          hint="Both modes use CAKE. Layer Cake splits uploads into three DSCP classes. Enable Sort downloads by DSCP to classify incoming traffic too."
         >
           <Pick
             id={`${id}-script`}
@@ -892,7 +892,7 @@ function QueueTab({
           label="Upload multi-queue"
           opt="use_mq_egress"
           changed={f.mqEgress !== was.mqEgress}
-          hint="The Flint 4’s Ethernet sends everything on one queue, so multi-queue CAKE on the upload only adds idle queues. Downloads: Multi-queue on the Download tab."
+          hint="Use separate queues for outgoing traffic if the interface supports them. Configure incoming queues on the Download tab."
         >
           <Pick
             id={`${id}-mq`}
@@ -915,7 +915,7 @@ function QueueTab({
           opt="debug_logging"
           checked={f.debug}
           changed={f.debug !== was.debug}
-          hint="sqm-scripts writes every command it runs to /var/run/sqm/, for troubleshooting."
+          hint="Record every command run by sqm-scripts in /var/run/sqm/ for troubleshooting."
           onChange={(v) => {
             set('debug', v);
           }}

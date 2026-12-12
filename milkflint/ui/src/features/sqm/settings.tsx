@@ -66,7 +66,7 @@ function Speed({
       label={label}
       error={error}
       {...explain(
-        `About 85–95% of what a speed test shows with Smart Queue off. Too high and the modem’s buffer fills first (latency spikes); too low and you leave speed on the table. Recommended: measure once with SQM off, then enter ~90% here. Sets sqm’s ${way} rate (kbit/s).`,
+        `Measure your connection with Smart Queue off. Start at about 90% of the measured speed. Reduce this value if latency still rises under load. This sets the SQM ${way} rate in kbit/s.`,
         [`sqm.@queue.${way}`],
       )}
     >
@@ -98,17 +98,19 @@ function ConnectionType({ form, data, set }: { form: SqmForm; data: SqmData; set
     <Field
       id="link"
       label="Connection type"
-      hint="So shaping counts each packet’s overhead on your line. Not sure? Fibre / Ethernet."
+      hint="Select the connection type so CAKE can account for packet overhead."
       status={
         ((!ask && form.link === 'none') || near !== undefined) && (
           <>
             {!ask && form.link === 'none' && (
-              <span className="mt-1 block text-warning">With no compensation, the queue can build up in your modem instead.</span>
+              <span className="mt-1 block text-warning">
+                Without overhead compensation, packets can queue in the modem and increase latency.
+              </span>
             )}
             {near !== undefined && (
               <span className="mt-1 block text-warning">
-                {linkPresets[near.preset].label} with {near.gaps.map((g) => gapText(g, data.form.device)).join(', ')}: choose{' '}
-                {linkPresets[near.preset].label} again to set it as this page does.
+                {linkPresets[near.preset].label} with {near.gaps.map((g) => gapText(g, data.form.device)).join(', ')}. Select{' '}
+                {linkPresets[near.preset].label} again to apply the recommended values.
               </span>
             )}
           </>
@@ -116,10 +118,8 @@ function ConnectionType({ form, data, set }: { form: SqmForm; data: SqmData; set
       }
       why={
         <>
-          Each kind of line adds bytes of its own to every packet (framing, ATM cells, a PPPoE header). Without them, CAKE counts
-          packets as smaller than the line carries them, small ones such as acknowledgements most of all, so the queue builds up
-          in your modem instead. Each choice sets sqm’s linklayer, overhead and tcMPU (and CAKE’s ptm for VDSL2); the Advanced
-          sheet’s Line tab has them one by one.
+          Framing and encapsulation add bytes to each packet. CAKE uses this information to calculate the actual bandwidth
+          consumed. You can adjust the overhead and minimum packet size in Advanced under Line.
         </>
       }
     >
@@ -140,7 +140,9 @@ function ConnectionType({ form, data, set }: { form: SqmForm; data: SqmData; set
           ))}
           {form.link === 'custom' && (
             <SelectItem value="custom">
-              {data.linkNear === undefined ? 'Custom: see Advanced' : `Custom: near ${linkPresets[data.linkNear.preset].label}`}
+              {data.linkNear === undefined
+                ? 'Custom settings in Advanced'
+                : `Custom: near ${linkPresets[data.linkNear.preset].label}`}
             </SelectItem>
           )}
         </SelectContent>
@@ -158,16 +160,14 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
         id="mode"
         label="Mode"
         hint={
-          form.prioritise
-            ? 'Calls and games go ahead of downloads and backups.'
-            : 'One fair queue for everything. Best for most homes.'
+          form.prioritise ? 'Give calls and games priority over large transfers.' : 'Share bandwidth fairly across connections.'
         }
         why={
           form.prioritise
             ? downloadsTinned
-              ? 'CAKE sorts traffic into tins by its DSCP marks, both ways (diffserv tins). sqm’s script: layer_cake.qos.'
-              : 'CAKE sorts uploads into tins by their DSCP marks (diffserv tins). To use your provider’s marks for downloads, turn on Sort downloads by DSCP in Advanced. sqm’s script: layer_cake.qos.'
-            : 'Every flow gets its fair share, with small ones such as calls and games going first anyway. sqm’s script: piece_of_cake.qos.'
+              ? 'Use DSCP marks to classify uploads and downloads with layer_cake.qos.'
+              : 'Use DSCP marks to classify uploads with layer_cake.qos. Enable Sort downloads by DSCP in Advanced to classify downloads too.'
+            : 'Share bandwidth between active connections with piece_of_cake.qos. This helps small transfers avoid long waits behind larger downloads.'
         }
       >
         <Select
@@ -188,8 +188,8 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
       <Field
         id="latency"
         label="Latency target"
-        hint="Calls, games and other small flows go first at any setting."
-        why="Low asks big downloads and uploads to slow down sooner, so their queues stay shorter, for a little less speed. CAKE’s rtt, in both directions’ options (iqdisc_opts, eqdisc_opts)."
+        hint="Shorter delays can help calls and games when the connection is busy."
+        why="Low reduces the time packets spend in the queue, which can slightly reduce peak speeds. This changes CAKE’s round-trip time setting in both directions."
       >
         <Select
           value={form.latency}
@@ -206,15 +206,15 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
                 {t.label}
               </SelectItem>
             ))}
-            {form.latency === 'custom' && <SelectItem value="custom">Custom: see Advanced</SelectItem>}
+            {form.latency === 'custom' && <SelectItem value="custom">Custom settings in Advanced</SelectItem>}
           </SelectContent>
         </Select>
       </Field>
       <Field
         id="perDevice"
         label="Fair share per device"
-        hint="One device’s downloads can’t crowd out the others."
-        why="CAKE’s per-host isolation behind NAT: nat, dual-dsthost and ingress in the download’s options (iqdisc_opts), nat and dual-srchost in the upload’s (eqdisc_opts)."
+        hint="Prevent a single device from using all available bandwidth."
+        why="CAKE uses the NAT table to identify devices. It shares downloads by destination and uploads by source."
       >
         <Switch
           id="perDevice"
@@ -229,13 +229,13 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
         label="Interface"
         hint={
           data.pppoe === undefined
-            ? 'Where to shape: your internet (WAN) port.'
-            : `Where to shape: with PPPoE, the session’s own device (${data.pppoe}).`
+            ? 'Apply traffic shaping to the internet (WAN) port.'
+            : `Apply traffic shaping to the PPPoE interface (${data.pppoe}).`
         }
         why={
           data.pppoe === undefined
-            ? 'sqm’s interface. The download is shaped on an ifb device sqm-scripts makes for it.'
-            : `There CAKE reads the packets inside the PPPoE session; on the port it sees only PPPoE frames. sqm’s interface.`
+            ? 'SQM creates a virtual interface for the download queue.'
+            : `CAKE can inspect the IP traffic on the PPPoE interface. On the physical port it sees only PPPoE frames.`
         }
       >
         <Select
@@ -279,14 +279,19 @@ export function SettingsCard({
     <Card>
       <CardHeading
         title="Your line"
-        description="Set these to about 90% of your line’s measured speeds, when tested with Smart Queue off."
+        description="Start with 90% of the download and upload speeds you measured with Smart Queue off."
       />
       <CardContent>
         <div className="divide-y">
           <Speed id="downloadMbit" label="Download speed" value={form.downloadMbit} error={errors.downloadMbit} set={set} />
           <Speed id="uploadMbit" label="Upload speed" value={form.uploadMbit} error={errors.uploadMbit} set={set} />
           {errors.multiQueue !== undefined && (
-            <Note tone="destructive" icon={<TriangleAlertIcon />} title="Multi-queue can’t run with this" className="py-3.5">
+            <Note
+              tone="destructive"
+              icon={<TriangleAlertIcon />}
+              title="Multi-queue is incompatible with this setting"
+              className="py-3.5"
+            >
               <div className="flex flex-col items-start gap-2">
                 <span>{errors.multiQueue}</span>
                 <Button
@@ -305,16 +310,16 @@ export function SettingsCard({
             <Note
               tone="info"
               icon={<InfoIcon />}
-              title={ackChanged ? 'The upload ACK filter turns on when you save' : 'Try the upload ACK filter'}
+              title={ackChanged ? 'Saving will enable the upload ACK filter' : 'Reduce upload traffic with ACK filtering'}
               className="py-3.5"
             >
               {ackChanged ? (
-                'It’s in Advanced (Upload) afterwards, with the rest of CAKE’s options.'
+                'You can change this later in Advanced under Upload.'
               ) : (
                 <div className="flex flex-col items-start gap-2">
                   <span>
-                    Your download is over {ACK_FILTER_RATIO} times your upload, so the acknowledgements downloads send back can
-                    fill the upload and hold them back. The filter drops the ones a newer one has replaced (CAKE’s ack-filter).
+                    Your download is over {ACK_FILTER_RATIO} times your upload speed. TCP acknowledgements from downloads can fill
+                    the upload queue. CAKE can free up space by removing redundant acknowledgements.
                   </span>
                   <Button
                     size="sm"
@@ -323,7 +328,7 @@ export function SettingsCard({
                       set('ackFilter', 'on');
                     }}
                   >
-                    Turn the ACK filter on
+                    Enable ACK filtering
                   </Button>
                 </div>
               )}

@@ -402,11 +402,11 @@ test('validateMlo: name, WPA3 password and two bands, only while on', () => {
   assert.deepEqual(validateMlo(saved(), forms), {});
   assert.deepEqual(validateMlo(saved({ enabled: false, ssid: '', key: '', radios: [] }), forms), {});
   assert.deepEqual(validateMlo(saved({ ssid: '', key: 'short', radios: ['radio1'] }), forms), {
-    ssid: 'Use 1 to 32 characters.',
+    ssid: 'Enter a network name of 1 to 32 bytes.',
     key: 'Use 8 to 63 characters.',
     radios: 'Pick at least 2 bands.',
   });
-  assert.equal(validateMlo(saved({ ssid: 'ü'.repeat(17) }), forms).ssid, 'Use 1 to 32 characters.');
+  assert.equal(validateMlo(saved({ ssid: 'ü'.repeat(17) }), forms).ssid, 'Enter a network name of 1 to 32 bytes.');
   assert.match(validateMlo(saved({ key: 'a'.repeat(64) }), forms).key ?? '', /WPA3/);
   // a radio that isn't here doesn't count
   assert.equal(validateMlo(saved({ radios: ['radio1', 'radio9'] }), forms).radios, 'Pick at least 2 bands.');
@@ -424,7 +424,9 @@ test('impacts: turning the MLO network off, and Wi-Fi off with it', () => {
     ],
   );
   assert.ok(
-    impactLines(off).includes('Multi-Link (MLO) turns off: its devices lose Wi-Fi, this one too if it’s connected there.'),
+    impactLines(off).includes(
+      'Multi-Link (MLO) will turn off. Devices on Multi-Link (MLO) will disconnect, including this device if it uses that network.',
+    ),
   );
 });
 
@@ -433,8 +435,8 @@ test('impacts: a new name or password, and the bands it restarts', () => {
   const renamed = mloImpacts(saved({ ssid: 'new', key: 'new password' }), saved(), forms, forms, false, options, []);
   assert.deepEqual(impactLines(renamed), [
     // 160 MHz from channel 36 takes in radar channels
-    'Saving restarts 5 GHz and 6 GHz: devices on them drop and reconnect by themselves, this one too if it’s connected to one of them. 5 GHz then stays off for about a minute while the router listens for radar.',
-    'Devices on Multi-Link (MLO) disconnect and must join again with the new name and password, this one too if it’s connected there.',
+    'Devices on 5 GHz and 6 GHz will disconnect, including this device if it uses one of these networks. They should reconnect automatically after the radio restarts. The radar check on 5 GHz takes about a minute.',
+    'Devices on Multi-Link (MLO) will disconnect, including this device if it uses that network. Reconnect with the new name and password.',
   ]);
   // a band that restarts for its own changes isn't said twice, and takes the MLO link with it
   const moved = forms.map((f) => (f.radio === 'radio2' ? { ...f, channel: '5' } : f));

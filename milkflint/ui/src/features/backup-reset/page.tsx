@@ -103,10 +103,7 @@ export function BackupResetPage(): ReactElement {
 
   return (
     <>
-      <PageHeader
-        title="Backup & reset"
-        description="Save your settings to a file, restart the router, or go back to factory settings."
-      />
+      <PageHeader title="Backup & reset" description="Back up your settings, restart the router or restore factory defaults." />
       <div className="flex flex-col gap-4">
         {busy !== undefined && (
           <Alert variant="info" role="status">
@@ -120,10 +117,10 @@ export function BackupResetPage(): ReactElement {
             </AlertTitle>
             <AlertDescription>
               {busy === 'restarting'
-                ? 'This usually takes about a minute. The page reloads when the router is back.'
+                ? 'This usually takes about a minute. The page will reload when the router reconnects.'
                 : busy === 'restoring'
-                  ? 'The router is applying the backup and restarting. The page reloads when it is back.'
-                  : `${AFTER_RESET} Plug a cable in to set it up again.`}
+                  ? 'The router will restart after restoring your settings. This page will reload when it reconnects.'
+                  : `${AFTER_RESET} Connect by Ethernet to set up the router again.`}
             </AlertDescription>
           </Alert>
         )}
@@ -158,8 +155,8 @@ export function BackupResetPage(): ReactElement {
               </>
             }
           >
-            <p>All your settings in one file, passwords included. Keep a copy before big changes.</p>
-            <p className="mt-1">Restore an OpenWrt configuration archive (.tar.gz) made with Backup on a compatible router.</p>
+            <p>The backup contains all router settings, including passwords. Store it somewhere secure.</p>
+            <p className="mt-1">Select a compatible OpenWrt backup archive (.tar.gz).</p>
           </Action>
           <Action
             title="Restart"
@@ -175,7 +172,8 @@ export function BackupResetPage(): ReactElement {
               </Button>
             }
           >
-            Internet and Wi-Fi drop for about a minute. Settings are kept; you’ll need to sign in again.
+            Internet and Wi-Fi will be unavailable for about a minute. Your settings will be kept. Sign in again after the
+            restart.
           </Action>
           <Action
             title="Factory reset"
@@ -192,7 +190,7 @@ export function BackupResetPage(): ReactElement {
               </Button>
             }
           >
-            Erases every setting and goes back to how the router was after the firmware was installed. {AFTER_RESET}
+            Remove all settings and return the router to its initial configuration. {AFTER_RESET}
           </Action>
         </Card>
       </div>
@@ -209,11 +207,11 @@ export function BackupResetPage(): ReactElement {
               <DialogHeader>
                 <DialogTitle>Erase all settings?</DialogTitle>
                 <DialogDescription>
-                  This can’t be undone except by restoring a backup. Type{' '}
+                  This erases the current configuration. You’ll need a backup to restore it. To confirm, type{' '}
                   <span className="font-mono font-semibold text-foreground">reset</span> to confirm.
                 </DialogDescription>
               </DialogHeader>
-              <Note tone="warning" icon={<TriangleAlertIcon />} title="Afterwards Wi-Fi is off">
+              <Note tone="warning" icon={<TriangleAlertIcon />} title="Wi-Fi will be off after the reset">
                 {AFTER_RESET}
               </Note>
               <BackupFirst />

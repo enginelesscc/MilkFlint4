@@ -183,7 +183,7 @@ test('a new password: that band’s devices must join again, this one too if it�
   const impacts = networkImpacts(forms, saved, false, options);
   assert.deepEqual(impacts, [{ band: '5g', kind: 'rejoin', changed: ['password'], radarS: 0 }]);
   assert.deepEqual(impactLines(impacts), [
-    'Devices on 5 GHz disconnect and must join again with the new password, this one too if it’s connected there.',
+    'Devices on 5 GHz will disconnect, including this device if it uses that network. Reconnect with the new password.',
   ]);
 });
 
@@ -191,7 +191,7 @@ test('a new name and password on both bands are said once for both', () => {
   const saved = two();
   const forms = saved.map((f) => ({ ...f, ssid: 'other', key: 'another password' }));
   assert.deepEqual(impactLines(networkImpacts(forms, saved, false, options)), [
-    'Devices on 2.4 GHz and 5 GHz disconnect and must join again with the new name and password, this one too if it’s connected to one of them.',
+    'Devices on 2.4 GHz and 5 GHz will disconnect, including this device if it uses one of these networks. Reconnect with the new name and password.',
   ]);
   // on Auto with radar channels allowed, 5 GHz may pick one: only it waits for a radar check
   const auto = saved.map((f) => (f.band === '5g' ? { ...f, channel: 'auto' } : f));
@@ -205,7 +205,7 @@ test('a new name and password on both bands are said once for both', () => {
       ),
     ),
     [
-      'Devices on 2.4 GHz and 5 GHz disconnect and must join again with the new name, this one too if it’s connected to one of them. 5 GHz then stays off for about a minute while the router listens for radar.',
+      'Devices on 2.4 GHz and 5 GHz will disconnect, including this device if it uses one of these networks. Reconnect with the new name. The radar check on 5 GHz takes about a minute.',
     ],
   );
 });
@@ -216,7 +216,7 @@ test('a radio change restarts its band, with the radar check a radar channel nee
   const impacts = networkImpacts(forms, saved, false, options);
   assert.deepEqual(impacts, [{ band: '5g', kind: 'restart', changed: [], radarS: 60 }]);
   assert.deepEqual(impactLines(impacts), [
-    'Saving restarts 5 GHz: devices on it drop and reconnect by themselves, this one too if it’s connected there. 5 GHz then stays off for about a minute while the router listens for radar.',
+    'Devices on 5 GHz will disconnect, including this device if it uses that network. They should reconnect automatically after the radio restarts. The radar check on 5 GHz takes about a minute.',
   ]);
   assert.match(radarNote(60) ?? '', /about a minute/);
   assert.equal(radarNote(0), undefined);
@@ -238,11 +238,11 @@ test('turning a band off, or every band', () => {
   const saved = two();
   const off5 = saved.map((f) => (f.band === '5g' ? { ...f, enabled: false } : f));
   assert.deepEqual(impactLines(networkImpacts(off5, saved, false, options)), [
-    '5 GHz turns off: its devices lose Wi-Fi, this one too if it’s connected there.',
+    '5 GHz will turn off. Devices on 5 GHz will disconnect, including this device if it uses that network.',
   ]);
   const allOff = saved.map((f) => ({ ...f, enabled: false }));
   assert.deepEqual(impactLines(networkImpacts(allOff, saved, false, options), true), [
-    'Wi-Fi turns off on every band: devices on it lose their connection, this one too if it’s on Wi-Fi. A cable still reaches the router.',
+    'All Wi-Fi networks will turn off. Connect by Ethernet to keep access to the router.',
   ]);
 });
 

@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'ipv6',
   title: 'IPv6',
-  description: 'IPv6 from your provider, and how devices get their addresses.',
+  description: 'Configure your IPv6 connection and how devices receive their addresses.',
   icon: Globe2Icon,
   group: 'network',
   order: 20,

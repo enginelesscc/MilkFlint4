@@ -9,7 +9,7 @@ export function LoadError({ error, retry }: { error: unknown; retry: () => void 
   return (
     <Alert variant="destructive">
       <TriangleAlertIcon />
-      <AlertTitle>Couldn&apos;t load the settings</AlertTitle>
+      <AlertTitle>Couldn’t load settings</AlertTitle>
       <AlertDescription>
         {errorMessage(error)}
         <Button variant="outline" size="sm" onClick={retry} className="mt-2">

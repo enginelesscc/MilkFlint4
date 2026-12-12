@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'test-bench',
   title: 'Test bench',
-  description: 'Test the network from several devices at once, while the router records what it does.',
+  description: 'Test speed, latency and DNS from several devices while monitoring the router.',
   icon: FlaskConicalIcon,
   group: 'speed',
   order: 30,

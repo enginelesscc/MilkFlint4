@@ -69,10 +69,7 @@ export function ClientsPage(): ReactElement {
 
   return (
     <>
-      <PageHeader
-        title="All devices"
-        description="Every device on your network: rename one, give it a fixed address, or block it."
-      />
+      <PageHeader title="All devices" description="Rename devices, reserve IP addresses and manage network access." />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
         {error !== undefined && data === undefined ? (

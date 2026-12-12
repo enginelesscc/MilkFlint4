@@ -5,7 +5,7 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'static-routes',
   title: 'Static routes',
-  description: 'Custom IPv4 and IPv6 routing table rules for downstream subnets and gateways.',
+  description: 'Add persistent IPv4 and IPv6 routes for downstream networks and gateways.',
   icon: RouteIcon,
   group: 'network',
   order: 48,

@@ -120,7 +120,9 @@ export function RadioFields({
           <Field
             id={id('width')}
             label="Channel width"
-            {...explain('Wider is faster; narrower reaches further and meets less interference.', [`${radio}.htmode`])}
+            {...explain('Wider channels can improve throughput. Narrower channels may reduce interference on busy networks.', [
+              `${radio}.htmode`,
+            ])}
             error={errors.width}
           >
             <Select
@@ -154,10 +156,10 @@ export function RadioFields({
           {...explain(
             form.band === '6g'
               ? block === undefined
-                ? 'On Flint 4, prefer a Preferred Scanning Channel (PSC: 5, 21, 37, 53, … every 16 / 80 MHz) instead of Auto — ACS on dual MLD (5 + 6 GHz) can deadlock, and MilkFlint defaults to PSC 37. Phones mainly scan PSCs; non-PSC channels are harder to find.'
-                : `At ${String(width)} MHz this takes up channels ${describeBlock(form.band, block)}. Prefer a Preferred Scanning Channel (PSC: 5, 21, 37, 53, …) as primary so phones find the AP quickly; non-PSC primaries rely on out-of-band discovery. Channel ${form.channel} is the primary.`
+                ? 'A fixed Preferred Scanning Channel (PSC), such as 5, 21 or 37, helps devices find the 6 GHz network. Automatic channel selection can prevent some Multi-Link networks from starting on the Flint 4.'
+                : `At ${String(width)} MHz, this network uses channels ${describeBlock(form.band, block)}. Channel ${form.channel} is the primary channel. A Preferred Scanning Channel (PSC) helps devices find the network.`
               : block === undefined
-                ? 'Auto picks the quietest one at start-up.'
+                ? 'The router selects a channel when the radio starts.'
                 : block.length === 1
                   ? `One 20 MHz channel${dfs.size > 0 ? '; DFS marks the ones that need a radar check first' : ''}.`
                   : `At ${String(width)} MHz this takes up channels ${describeBlock(form.band, block)}${fixedBlocks ? ', whichever of them you pick' : ''}. Channel ${form.channel} is the primary: the network announces itself there, and devices that can’t use the whole width use the part it’s in.`,
@@ -201,7 +203,7 @@ export function RadioFields({
             id={id('dfs')}
             label="Use DFS channels on Auto"
             {...explain(
-              'More channels, often quieter. On one, the router first listens for radar for a minute or more, and moves away if radar appears. This only affects Auto. Manually selected DFS channels still require the radar check.',
+              'Allow automatic channel selection to include channels that require radar detection. Manual selections always follow the required radar checks.',
               [`${radio}.acs_exclude_dfs`],
             )}
           >
@@ -220,7 +222,7 @@ export function RadioFields({
           error={errors.txpower}
           {...explain(
             limit === undefined
-              ? 'Maximum allowed is the most the country lets this channel send.'
+              ? 'The router uses the highest power allowed by the channel, country and radio.'
               : form.channel === 'auto'
                 ? `Up to ${String(limit)} dBm, depending on the channel Auto picks.`
                 : `Up to ${String(limit)} dBm on channel ${form.channel}.`,
@@ -257,7 +259,7 @@ export function RadioFields({
             <Field
               id={id('hidden')}
               label="Hide the network name"
-              {...explain('Devices must type the name to join.', [`${iface}.hidden`])}
+              {...explain('Enter the network name manually when connecting a device.', [`${iface}.hidden`])}
             >
               <Switch
                 id={id('hidden')}
@@ -269,11 +271,10 @@ export function RadioFields({
             </Field>
             <Field
               id={id('random-bssid')}
-              label="New address at each start"
-              {...explain(
-                'A new random hardware address (BSSID) each time Wi-Fi starts. It can’t then be used to recognise this router; devices still find the network by name.',
-                [`${iface}.macaddr`],
-              )}
+              label="Randomise BSSID at startup"
+              {...explain('Generate a new access point address each time Wi-Fi starts. The network name stays the same.', [
+                `${iface}.macaddr`,
+              ])}
             >
               <Switch
                 id={id('random-bssid')}
@@ -288,7 +289,7 @@ export function RadioFields({
                 id={id('custom-bssid')}
                 label="Custom BSSID (MAC)"
                 {...explain(
-                  'Optional fixed hardware address (BSSID) for this wireless network. Leave blank for the radio’s factory address.',
+                  'Leave this blank to use the radio’s default address, or enter a fixed MAC address for this network.',
                   [`${iface}.macaddr`],
                 )}
                 error={bssidError}
@@ -371,7 +372,7 @@ export function RadioFields({
               id={id('beamforming')}
               label="Beamforming"
               {...explain(
-                'Aims the signal at each device instead of spreading it evenly, for more speed and range. Devices need Wi-Fi 5 or newer to use it. What each band runs with now is on the Wi-Fi driver page.',
+                'Direct the Wi-Fi signal towards compatible devices to improve range and throughput. See Wi-Fi driver for each band’s current settings.',
                 [`${radio}.su_beamformer`, `${radio}.he_su_beamformer`, `${radio}.eht_su_beamformer`],
               )}
             >
