@@ -78,7 +78,7 @@ const regionNames: Record<string, string> = {
 };
 
 function Rules({ country, bandsHere }: { country: string; bandsHere: readonly string[] }): ReactElement | null {
-  const reg = usePoll(() => getRegulatory(country), 3_600_000, country).data;
+  const reg = usePoll(() => (country === '' ? Promise.resolve(undefined) : getRegulatory(country)), 3_600_000, country).data;
   if (country === '' || reg === undefined) return null;
   const rows = bandsHere.flatMap((band) => {
     const b = bands[band];
@@ -222,8 +222,8 @@ export function CountryCard({
             )}
             {saved === '' && mixed.length === 0 && (
               <Note tone="warning" icon={<TriangleAlertIcon />}>
-                The country isn’t set on every band yet, and 5 GHz may not start until it is.
-                {value === '' ? '' : ` ${value} is filled in: save to use it.`}
+                Choose the country where the router is installed. Some bands may be unavailable until you save it.
+                {value === '' ? '' : ` ${value} will apply to all bands.`}
               </Note>
             )}
           </div>

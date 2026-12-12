@@ -186,7 +186,12 @@ export async function loadWifi(part: WifiPart): Promise<WifiData> {
     getRegulatedCountries().catch((): string[] => []),
   ]);
   // only countries with rules: the radio ignores any other (and keeps the rules it had)
-  const countries = regulated.length === 0 ? named : named.filter((c) => regulated.includes(c.code));
+  const countries =
+    regulated.length === 0
+      ? named
+      : regulated.map(
+          (code) => named.find((c) => c.code === code) ?? fallbackCountries.find((c) => c.code === code) ?? { code, name: code },
+        );
   return {
     forms,
     milkflint,

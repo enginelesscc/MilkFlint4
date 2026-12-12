@@ -14,13 +14,13 @@ test('every radio with the same country: that country, nothing to fill in', () =
   assert.deepEqual(radiosCountry([r('2g', 'de'), r('5g', 'DE')]).country, 'DE');
 });
 
-test('no radio with a country (a fresh install): unset, GB filled in', () => {
-  assert.deepEqual(radiosCountry([r('2g', ''), r('5g', '')]), { country: '', fill: 'GB', mixed: [] });
-  assert.deepEqual(radiosCountry([r('2g', '00'), r('5g', '00')]), { country: '', fill: 'GB', mixed: [] });
-  assert.deepEqual(radiosCountry([]), { country: '', fill: 'GB', mixed: [] });
+test('no radio with a country (a fresh install): do not assume a location', () => {
+  assert.deepEqual(radiosCountry([r('2g', ''), r('5g', '')]), { country: '', fill: '', mixed: [] });
+  assert.deepEqual(radiosCountry([r('2g', '00'), r('5g', '00')]), { country: '', fill: '', mixed: [] });
+  assert.deepEqual(radiosCountry([]), { country: '', fill: '', mixed: [] });
 });
 
-test('a radio without one beside radios that agree: their country is filled in, not GB', () => {
+test('a radio without one beside radios that agree: their country is filled in', () => {
   assert.deepEqual(radiosCountry([r('2g', 'NL'), r('5g', '')]), { country: '', fill: 'NL', mixed: [] });
   assert.deepEqual(radiosCountry([r('2g', '00'), r('5g', 'US')]), { country: '', fill: 'US', mixed: [] });
 });
