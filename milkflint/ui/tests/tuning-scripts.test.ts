@@ -62,12 +62,14 @@ chmodSync(join(root, 'bin', 'iw'), 0o755);
 /** A script's copy with /sys pointing at the pretend files; its path */
 function stage(name: string, dir = scripts): string {
   const text = readFileSync(join(dir, name), 'utf8')
+    .replaceAll('/usr/libexec/milkflint/wifi-driver-band', join(root, 'wifi-driver-band'))
     .replaceAll('/sys/module/sch_cake/parameters', cakeParams)
     .replaceAll('/sys/module/nf_conntrack/parameters', ctParams)
     .replaceAll('/sys/module/mt76_connac_lib/parameters', wifiParams)
     .replaceAll('/sys/kernel/debug/ieee80211', join(root, 'ieee80211'));
   const path = join(root, name);
   writeFileSync(path, text);
+  chmodSync(path, 0o755);
   return path;
 }
 
@@ -368,6 +370,12 @@ test('milkflint-tuning: CAKE’s settings from a run without sch_cake aren’t k
 
 const wifiBin = fileURLToPath(new URL('../../../package/milkflint/milkflint-ui/files/features/wifi/bin/', import.meta.url));
 
+// The setters probe the driver first. Model the read side of debugfs
+// before inspecting the commands written to each file.
+stage('wifi-driver-band', wifiBin);
+const SPR_INITIAL = 'fixed';
+const MURU_INITIAL = 'ofdma_dl 1\nofdma_ul 1\nmimo_dl 1\nmimo_ul 1';
+
 function sprFile(phy: string): string {
   const dir = join(root, 'ieee80211', phy, 'mt76');
   mkdirSync(dir, { recursive: true });
@@ -376,7 +384,7 @@ function sprFile(phy: string): string {
 
 function spr(settings: Record<string, string>, args: string[] = []): Record<string, string> {
   const phys = ['phy0', 'phy1', 'phy2'];
-  for (const phy of phys) writeFileSync(sprFile(phy), 'untouched');
+  for (const phy of phys) writeFileSync(sprFile(phy), SPR_INITIAL);
   run('wifi-spr', settings, args, wifiBin);
   return Object.fromEntries(phys.map((phy) => [phy, readFileSync(sprFile(phy), 'utf8').trim()]));
 }
@@ -397,11 +405,11 @@ test('wifi-spr: anything else is auto', () => {
 });
 
 test('wifi-spr: only the radios named', () => {
-  assert.deepEqual(spr({ 'milkflint.wifi.spr_5g': 'off' }, ['phy1']), { phy0: 'untouched', phy1: 'off', phy2: 'untouched' });
+  assert.deepEqual(spr({ 'milkflint.wifi.spr_5g': 'off' }, ['phy1']), { phy0: SPR_INITIAL, phy1: 'off', phy2: SPR_INITIAL });
 });
 
 test('wifi-spr: a radio whose driver refuses it doesn’t stop the others', () => {
-  for (const phy of ['phy1', 'phy2']) writeFileSync(sprFile(phy), 'untouched');
+  for (const phy of ['phy1', 'phy2']) writeFileSync(sprFile(phy), SPR_INITIAL);
   // a write that fails, as the driver's does when the firmware refuses
   rmSync(sprFile('phy0'), { force: true });
   mkdirSync(sprFile('phy0'));
@@ -426,9 +434,10 @@ function twtFile(phy: string): string {
 
 function twt(settings: Record<string, string>, phy = 'phy1'): string[] {
   rmSync(twtFile(phy), { force: true });
-  writeFileSync(twtFile(phy), '');
+  const initial = 'min_interval_ms 10\nmax_interval_ms 5000\nmin_wake_dur 128\nmax_flows 4\nmax_sta_flows 2\ntrigger never\n';
+  writeFileSync(twtFile(phy), initial);
   run('wifi-twt', settings, [phy], wifiBin);
-  return readFileSync(twtFile(phy), 'utf8').trim().split('\n');
+  return readFileSync(twtFile(phy), 'utf8').slice(initial.length).trim().split('\n');
 }
 
 const TWT_DEFAULTS = [
@@ -498,7 +507,7 @@ function muruFile(phy: string): string {
 
 function muru(settings: Record<string, string>, args: string[] = []): Record<string, string> {
   const phys = ['phy0', 'phy1', 'phy2'];
-  for (const phy of phys) writeFileSync(muruFile(phy), 'untouched');
+  for (const phy of phys) writeFileSync(muruFile(phy), MURU_INITIAL);
   run('wifi-muru', settings, args, wifiBin);
   return Object.fromEntries(phys.map((phy) => [phy, readFileSync(muruFile(phy), 'utf8').trim()]));
 }
@@ -539,11 +548,11 @@ test('wifi-muru: invalid values fall back to safe defaults', () => {
 
 test('wifi-muru: only the radios named, and a driver refusal does not stop the others', () => {
   assert.deepEqual(muru({ 'milkflint.wifi.muru_5g_mimo_dl': '0' }, ['phy1']), {
-    phy0: 'untouched',
+    phy0: MURU_INITIAL,
     phy1: 'ofdma_dl=1 ofdma_ul=0 mimo_dl=0 mimo_ul=0',
-    phy2: 'untouched',
+    phy2: MURU_INITIAL,
   });
-  for (const phy of ['phy1', 'phy2']) writeFileSync(muruFile(phy), 'untouched');
+  for (const phy of ['phy1', 'phy2']) writeFileSync(muruFile(phy), MURU_INITIAL);
   rmSync(muruFile('phy0'), { force: true });
   mkdirSync(muruFile('phy0'));
   run('wifi-muru', { 'milkflint.wifi.muru_5g_ofdma_dl': '0', 'milkflint.wifi.muru_6g_mimo_ul': '1' }, [], wifiBin);
@@ -570,12 +579,12 @@ const wifiHotplug = fileURLToPath(
  */
 function muruHotplug(env: Record<string, string>, settings: Record<string, string> = {}): Record<string, string> {
   const phys = ['phy0', 'phy1', 'phy2'];
-  for (const phy of phys) writeFileSync(muruFile(phy), 'untouched');
-  const helper = stage('wifi-muru', wifiBin);
-  const original = readFileSync(join(wifiHotplug, '35-milkflint-muru-flags'), 'utf8');
+  for (const phy of phys) writeFileSync(muruFile(phy), MURU_INITIAL);
+  for (const helper of ['wifi-muru', 'wifi-twt', 'wifi-spr']) stage(helper, wifiBin);
+  const original = readFileSync(join(wifiHotplug, '35-milkflint-wifi-driver'), 'utf8');
   const text = original
     .replaceAll('/sys/kernel/debug/ieee80211', join(root, 'ieee80211'))
-    .replaceAll('/usr/libexec/milkflint/wifi-muru', `sh ${helper}`)
+    .replaceAll('/usr/libexec/milkflint/wifi-', join(root, 'wifi-'))
     .replace(') > /dev/null 2>&1 &\n', ') > /dev/null 2>&1\n');
   assert.notEqual(text, original);
   assert.ok(!text.includes('2>&1 &'), 'the hotplug still leaves its job in the background');
@@ -585,7 +594,7 @@ function muruHotplug(env: Record<string, string>, settings: Record<string, strin
   return Object.fromEntries(phys.map((phy) => [phy, readFileSync(muruFile(phy), 'utf8').trim()]));
 }
 
-const UNTOUCHED = { phy0: 'untouched', phy1: 'untouched', phy2: 'untouched' };
+const UNTOUCHED = { phy0: MURU_INITIAL, phy1: MURU_INITIAL, phy2: MURU_INITIAL };
 
 test('muru hotplug: only a radio that appears, and only with a setting of its own', () => {
   const set = { 'milkflint.wifi.muru_5g_mimo_dl': '0' };
