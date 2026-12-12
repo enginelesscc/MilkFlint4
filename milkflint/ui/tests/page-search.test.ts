@@ -18,12 +18,12 @@ const titles: Partial<Record<(typeof featureIds)[number], [string, GroupId]>> = 
   firewall: ['Firewall', 'security'],
   banip: ['banIP', 'security'],
   logs: ['Logs', 'system'],
-  tuning: ['Performance tuning', 'advanced'],
+  'network-diagnostics': ['Network diagnostics', 'network'],
   'admin-password': ['Router access', 'system'],
 };
 // as the menu gives them: without the pages folded into another (inMenu: false)
 const pages = featureIds
-  .filter((id) => id !== 'https' && id !== 'radar-scan')
+  .filter((id) => id !== 'https' && id !== 'tuning' && id !== 'radar-scan')
   .map((id) => {
     const t = titles[id];
     return t === undefined ? fake(id, id) : fake(id, t[0], t[1]);
@@ -34,6 +34,7 @@ const first = (q: string): string | undefined => search(q)[0];
 
 test('page search: by title, by group, and by another word for what a page does', () => {
   assert.equal(first('smart'), '#/sqm');
+  assert.equal(first('cake'), '#/sqm');
   assert.equal(first('qos'), '#/sqm');
   assert.equal(first('ssid'), '#/wifi');
   assert.equal(first('port forward'), '#/port-forwards');
@@ -58,7 +59,8 @@ test('a tab or card is found by its name or another word for it, and opens it', 
   assert.equal(first('https'), '#/admin-password/https');
   assert.equal(first('ssh keys'), '#/admin-password/ssh-keys');
   assert.equal(first('dropbear'), '#/admin-password/ssh');
-  assert.equal(first('diagnostics'), '#/tuning/diagnostics');
+  assert.equal(first('diagnostics'), '#/network-diagnostics');
+  assert.equal(first('counters'), '#/logs/debug');
   const hit = searchPages('radar log', pages, groupOf)[0];
   assert.equal(hit?.section?.title, 'Radar log');
   assert.equal(hit.feature.title, 'Logs', 'a section says whose it is');

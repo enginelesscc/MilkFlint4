@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils';
 import { waitForRouterAndReload } from '../backup-reset/api';
 import { getLogSettings, type LogSettings, logSettingsChanges } from '../logs/api';
 import { getTuningStatus } from './api';
-import { DiagnosticsCard } from './diagnostics';
+import { DiagnosticsCard } from '../logs/diagnostics';
 import { RestoreDialog, WedDialog } from './dialogs';
 import { OffloadCard, SteeringCard } from './essentials';
 import { AqlCard, CpuCard, EcnCard, GroCard } from './expert';

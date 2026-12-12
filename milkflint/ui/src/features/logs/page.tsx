@@ -1,8 +1,3 @@
-// The Logs page: one log at a time under its tab, newest at the bottom and
-// followed live every 5 s, with a filter, the number of lines and a
-// download; then what gets logged. The switches that change how the router
-// runs (debug counters and snapshot, the memory error checker) are on
-// Performance tuning, under Diagnostics.
 import {
   BugOffIcon,
   DownloadIcon,
@@ -15,7 +10,7 @@ import {
   ShieldOffIcon,
   WifiOffIcon,
 } from 'lucide-react';
-import { type ReactElement, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Note } from '@/components/note';
 import { PageHeader } from '@/components/layout/page-header';
 import { LoadError } from '@/components/page-states';
@@ -26,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { usePoll } from '@/hooks/use-poll';
 import { formatBytes } from '@/lib/format';
-import { href, tabFrom, tabHref, useSubPath } from '@/lib/router';
+import { tabFrom, tabHref, useSubPath } from '@/lib/router';
 import { getLogStatus, type LogKind, type LogStatus, readLog } from './api';
 import { LogSettingsCard } from './settings';
 
@@ -52,8 +47,6 @@ const placeholders: Record<LogKind, string> = {
   crash: 'Filter, e.g. Oops, KFENCE or mt7996',
 };
 
-const DIAGNOSTICS = `${href('tuning')}/diagnostics`;
-
 function severity(line: string): 'error' | 'warning' | undefined {
   if (/\.(err|crit|alert|emerg)\b|\berror\b|\bfailed\b|BUG:|Oops|Kernel panic/i.test(line)) return 'error';
   if (/\.warn\b|\bwarning\b|WARNING:|RADAR-DETECTED/i.test(line)) return 'warning';
@@ -76,10 +69,10 @@ function source(kind: LogKind, status: LogStatus | undefined): string {
     return `kept across restarts${bytes === null ? '' : `, ${formatBytes(bytes)} saved`}`;
   }
   if (kind === 'banip')
-    return `banIP’s runs${status.persist ? ', kept across restarts' : ', since the last restart'}; what it blocked is on the banIP page`;
+    return `banIP activity${status.persist ? ', kept across restarts' : ', since the last restart'} · See banIP for blocked traffic`;
   if (kind === 'crash') {
-    if (status.kfence_active === false) return 'crashes kept until the router loses power; the memory error checker is off';
-    return `crashes kept until the router loses power, memory errors ${status.persist ? 'with the saved logs' : 'since the last restart'}`;
+    if (status.kfence_active !== true) return 'Crash history clears when the router loses power.';
+    return `Crash history clears on power loss. Memory errors ${status.persist ? 'are saved across restarts.' : 'are available for the current boot.'}`;
   }
   const bytes =
     kind === 'wifi'
@@ -93,43 +86,33 @@ function source(kind: LogKind, status: LogStatus | undefined): string {
   return 'since the last restart';
 }
 
-function Link({ to, children }: { to: string; children: ReactNode }): ReactElement {
-  return (
-    <a href={to} className="font-medium link">
-      {children}
-    </a>
-  );
-}
-
 /** Why the log shown is quiet, and where to turn it on. */
 function OffNote({ kind, status, empty }: { kind: LogKind; status: LogStatus | undefined; empty: boolean }): ReactElement | null {
   if (kind === 'wifi' && status?.wifi === false) {
     return (
       <Note tone="info" icon={<WifiOffIcon />} title="The Wi-Fi log is off">
-        Turn it on under What gets logged, below. Older lines from when it was on are still shown.
+        Enable it in Log settings below. Existing entries remain visible.
       </Note>
     );
   }
   if (kind === 'radar' && status?.radar === false) {
     return (
       <Note tone="info" icon={<SatelliteDishIcon />} title="The radar log is off">
-        Turn it on under What gets logged, below. Older lines from when it was on are still shown.
+        Enable it in Log settings below. Existing entries remain visible.
       </Note>
     );
   }
   if (kind === 'debug' && status !== undefined && !debugOn(status)) {
     return (
       <Note tone="info" icon={<BugOffIcon />} title="The debug log is off">
-        Turn on its counters or its snapshot on <Link to={DIAGNOSTICS}>Performance tuning, under Diagnostics</Link>, while chasing
-        a dropout. Older lines from when it was on are still shown.
+        Enable counters or snapshots in Diagnostics below. Existing entries remain visible.
       </Note>
     );
   }
   if (kind === 'dns' && status !== undefined && status.dns !== true) {
     return (
       <Note tone="info" icon={<ServerOffIcon />} title="The DNS log is off">
-        Turn it on under What gets logged, below, while chasing slow pages or apps. Older lines from when it was on are still
-        shown.
+        Enable it in Log settings below to record slow or failed DNS lookups. Existing entries remain visible.
       </Note>
     );
   }
@@ -138,14 +121,12 @@ function OffNote({ kind, status, empty }: { kind: LogKind; status: LogStatus | u
       <div className="flex flex-col gap-3">
         {empty && (
           <Note tone="success" icon={<ShieldCheckIcon />} title="No crash reports">
-            If the kernel crashes, its last lines are kept through the restart that follows and show here, until the router loses
-            power. So do the memory errors its checker (KFENCE) catches while it keeps running, when that’s on.
+            The router can recover kernel messages after a crash and restart. A power loss clears this crash history.
           </Note>
         )}
         {status?.kfence_active === false && (
           <Note tone="info" icon={<ShieldOffIcon />} title="The memory error checker is off">
-            Turn it on on <Link to={DIAGNOSTICS}>Performance tuning, under Diagnostics</Link>, while chasing a crash: the kernel
-            then reports memory it misuses here, with the code that did it. Crashes are kept either way.
+            Enable KFENCE in Diagnostics below to include kernel memory errors. Crash reports are available either way.
           </Note>
         )}
       </div>
@@ -156,7 +137,8 @@ function OffNote({ kind, status, empty }: { kind: LogKind; status: LogStatus | u
 
 export function LogsPage(): ReactElement {
   // the log shown is in the address (#/logs/radar), so a link or the menu's search opens its tab
-  const kind = tabFrom(useSubPath(), kinds, 'system');
+  const sub = useSubPath();
+  const kind = tabFrom(sub === 'diagnostics' ? 'debug' : sub, kinds, 'system');
   const setKind = (k: LogKind): void => {
     window.location.hash = tabHref('logs', k, 'system');
   };
@@ -219,7 +201,10 @@ export function LogsPage(): ReactElement {
 
   return (
     <>
-      <PageHeader title="Logs" description="What the router has logged, newest at the bottom, followed live." />
+      <PageHeader
+        title="Logs"
+        description="New entries appear at the bottom. Scroll up to read older entries without losing your place."
+      />
       <div className="flex flex-col gap-4">
         <Card className="gap-0 pt-4 pb-5">
           <div className="px-5">
@@ -324,7 +309,7 @@ export function LogsPage(): ReactElement {
             </CardContent>
           </TabPanel>
         </Card>
-        <LogSettingsCard onApplied={onApplied} />
+        <LogSettingsCard kfenceAvailable={typeof status?.kfence_active === 'boolean'} onApplied={onApplied} />
       </div>
     </>
   );

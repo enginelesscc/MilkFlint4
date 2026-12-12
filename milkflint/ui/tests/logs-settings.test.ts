@@ -26,8 +26,12 @@ function logs(f: LogSettings): Record<string, string | string[]> | undefined {
   return c?.op === 'set' ? c.values : undefined;
 }
 
-test('the checker is off as the defaults have it', () => {
-  assert.equal(logs(before)?.['kfence'], '0');
+test('leave the checker alone when unchanged or unavailable', () => {
+  assert.equal(logs(before)?.['kfence'], undefined);
+  const c = logSettingsChanges({ ...before, kfence: true }, before, false)[0];
+  assert.ok(c?.op === 'set' && !('kfence' in c.values));
+  const off = logSettingsChanges(before, { ...before, kfence: true })[0];
+  assert.ok(off?.op === 'set' && off.values['kfence'] === '0');
 });
 
 test('turning the checker on writes it, and only milkflint changes', () => {

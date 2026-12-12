@@ -1,8 +1,3 @@
-// What the Logs page's settings decide: where the logs are kept and what
-// each records. The switches that change how the router runs (the debug
-// log's counters and snapshot, the memory error checker) are on
-// Performance tuning, under Diagnostics; they write the same milkflint.logs
-// section, so a save here writes them back as they were loaded.
 import { type ReactElement, useCallback, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
@@ -14,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
-import { href } from '@/lib/router';
+import { DiagnosticsCard } from './diagnostics';
 import { explain } from '@/components/explain';
 import { MoreSettings } from '@/components/more-settings';
 import { getLogSettings, type LogSettings, logSettingsChanges } from './api';
@@ -52,7 +47,13 @@ const wifiParts: { key: 'channel' | 'mu' | 'rrm' | 'net'; option: string; title:
 
 const uci = (option: string): string => `milkflint.logs.${option}`;
 
-export function LogSettingsCard({ onApplied }: { onApplied: () => void }): ReactElement | null {
+export function LogSettingsCard({
+  onApplied,
+  kfenceAvailable,
+}: {
+  onApplied: () => void;
+  kfenceAvailable: boolean;
+}): ReactElement | null {
   const { data, error, loading, reload } = useLoad(getLogSettings);
   const [edit, setEdit] = useState<LogSettings>();
   const applied = useCallback(() => {
@@ -77,7 +78,7 @@ export function LogSettingsCard({ onApplied }: { onApplied: () => void }): React
     <>
       <ApplyStatus state={state} />
       <Card>
-        <CardHeading title="What gets logged" description="Where the logs are kept, and what each one records." />
+        <CardHeading title="Log settings" description="Choose which events to record and how long to keep them." />
         <CardContent>
           <div className="grid gap-x-10 xl:grid-cols-2">
             <section aria-labelledby="logs-which" className="flex min-w-0 flex-col">
@@ -235,21 +236,15 @@ export function LogSettingsCard({ onApplied }: { onApplied: () => void }): React
               ))}
             </div>
           </MoreSettings>
-          <p className="border-t pt-4 text-sm text-muted-foreground">
-            The debug log’s counters and snapshot, and the memory error checker, change how the router runs, so they’re on{' '}
-            <a href={`${href('tuning')}/diagnostics`} className="font-medium link">
-              Performance tuning, under Diagnostics
-            </a>
-            .
-          </p>
         </CardContent>
       </Card>
+      <DiagnosticsCard form={form} set={set} kfenceAvailable={kfenceAvailable} />
       <SaveBar
         visible={dirty}
         busy={state.phase === 'applying'}
         invalid={false}
         onSave={() => {
-          if (data !== undefined) void apply(logSettingsChanges(form, data));
+          if (data !== undefined) void apply(logSettingsChanges(form, data, kfenceAvailable));
         }}
         onRevert={() => {
           setEdit(undefined);

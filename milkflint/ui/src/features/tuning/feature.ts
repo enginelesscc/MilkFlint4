@@ -1,17 +1,9 @@
-import { ZapIcon } from 'lucide-react';
-import { lazyPage } from '../lazy-page';
+// Preserve old bookmarks without offering settings removed in 2.0.
+import { feature as logs } from '../logs/feature';
 import type { Feature } from '../types';
 
 export const feature = {
+  ...logs,
   id: 'tuning',
-  title: 'Performance tuning',
-  description: 'Packet steering, flow offloading, the Wi-Fi queue and diagnostics.',
-  icon: ZapIcon,
-  group: 'advanced',
-  order: 10,
   inMenu: false,
-  page: lazyPage(
-    () => import('./page'),
-    (m) => m.TuningPage,
-  ),
 } satisfies Feature;

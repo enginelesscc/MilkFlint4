@@ -114,7 +114,7 @@ export async function getLogSettings(): Promise<LogSettings> {
 }
 
 /** The settings as uci changes; dnsmasq's logqueries only when the DNS log is turned on or off (it restarts dnsmasq). */
-export function logSettingsChanges(f: LogSettings, before: LogSettings): Change[] {
+export function logSettingsChanges(f: LogSettings, before: LogSettings, kfenceAvailable = true): Change[] {
   const dnsmasq: Change[] =
     f.dns === before.dns || f.dnsmasq === undefined
       ? []
@@ -141,7 +141,7 @@ export function logSettingsChanges(f: LogSettings, before: LogSettings): Change[
         debug_counters: f.counters ? '1' : '0',
         debug_snapshot: f.snapshot ? '1' : '0',
         dns: f.dns ? '1' : '0',
-        kfence: f.kfence ? '1' : '0',
+        ...(kfenceAvailable && f.kfence !== before.kfence ? { kfence: f.kfence ? '1' : '0' } : {}),
       },
     },
     ...dnsmasq,
