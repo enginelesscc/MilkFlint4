@@ -1,0 +1,55 @@
+Subject: [PATCH] ACS: retry 5 GHz at 80 MHz when 160 MHz fails with DFS excluded
+
+MilkFlint4 defaults to excluding DFS during automatic channel selection.
+A 160 MHz block starting at 36 also needs channels 52 through 64. Where
+no complete non-DFS block exists, try 80 MHz with the same constraints
+before giving up. The normal ACS path computes the new center frequency.
+
+---
+--- a/src/ap/acs.c
++++ b/src/ap/acs.c
+@@ -1316,6 +1316,35 @@
+ }
+ 
+ 
++static struct hostapd_channel_data *
++acs_select_channel(struct hostapd_iface *iface)
++{
++	struct hostapd_config *conf = iface->conf;
++	struct hostapd_channel_data *chan;
++
++	chan = acs_find_ideal_chan(iface);
++	if (chan || !conf->acs_exclude_dfs ||
++	    conf->hw_mode != HOSTAPD_MODE_IEEE80211A || conf->op_class ||
++	    hostapd_get_oper_chwidth(conf) != CONF_OPER_CHWIDTH_160MHZ)
++		return chan;
++
++	/* Every 160 MHz block may overlap DFS even when its primary
++	 * channel does not. Reuse the survey and all ACS restrictions.
++	 * Leave explicit operating classes (including 6 GHz) alone. */
++	hostapd_set_oper_chwidth(conf, CONF_OPER_CHWIDTH_80MHZ);
++	chan = acs_find_ideal_chan(iface);
++	if (!chan) {
++		hostapd_set_oper_chwidth(conf, CONF_OPER_CHWIDTH_160MHZ);
++		return NULL;
++	}
++
++	wpa_printf(MSG_INFO,
++		   "ACS: No non-DFS 160 MHz block, using 80 MHz on channel %d",
++		   chan->chan);
++	return chan;
++}
++
++
+ static void acs_study(struct hostapd_iface *iface)
+ {
+ 	struct hostapd_channel_data *ideal_chan;
+@@ -1327,7 +1356,7 @@
+ 		goto fail;
+ 	}
+ 
+-	ideal_chan = acs_find_ideal_chan(iface);
++	ideal_chan = acs_select_channel(iface);
+ 	if (!ideal_chan) {
+ 		wpa_printf(MSG_ERROR, "ACS: Failed to compute ideal channel");
+ 		err = -1;
