@@ -9,7 +9,10 @@ if [ -z "$(uci -q get milkflint.mesh.seeded)" ]; then
 	# A restored config or a provisioning script may have already set these.
 	[ -n "$(uci -q get mesh11sd.setup.auto_config)" ] || uci set mesh11sd.setup.auto_config='0'
 	if [ -z "$(uci -q get mesh11sd.setup.enabled)" ]; then
-		uci set "mesh11sd.setup.enabled=$(uci -q get mesh11sd.setup.auto_config)"
+		case "$(uci -q get mesh11sd.setup.auto_config)" in
+			1|2) uci set mesh11sd.setup.enabled='1' ;;
+			*) uci set mesh11sd.setup.enabled='0' ;;
+		esac
 	fi
 	[ -n "$(uci -q get mesh11sd.setup.portal_detect)" ] || uci set mesh11sd.setup.portal_detect='1'
 	uci commit mesh11sd

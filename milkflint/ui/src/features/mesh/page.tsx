@@ -29,6 +29,7 @@ import {
   encryptionLabel,
   firstBootScript,
   type GateEncryption,
+  gateEncryptions,
   type MeshBand,
   type MeshForm,
   type MeshRole,
@@ -147,8 +148,10 @@ export function MeshPage(): ReactElement {
     data?.form.enabled === true &&
     current?.enabled === false &&
     JSON.stringify({ ...data.form, enabled: false }) === JSON.stringify(current);
-  const formError = current === undefined || disabling ? undefined : validateForm(current, hasMeshInterface);
-  const script = current === undefined ? '' : firstBootScript(current);
+  const gates = gateEncryptions(data?.wireless ?? []);
+  const gateError = current === undefined ? undefined : validateForm(current, true, gates);
+  const formError = current === undefined || disabling ? undefined : validateForm(current, hasMeshInterface, gates);
+  const script = current === undefined || gateError !== undefined ? '' : firstBootScript(current);
 
   if (error !== undefined && data === undefined) {
     return (
@@ -369,7 +372,8 @@ export function MeshPage(): ReactElement {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="2g">2.4 GHz</SelectItem>
+                  <SelectItem value="2g">2.4 GHz (20 MHz)</SelectItem>
+                  <SelectItem value="2g40">2.4 GHz (40 MHz)</SelectItem>
                   <SelectItem value="5g">5 GHz</SelectItem>
                   <SelectItem value="6g">6 GHz</SelectItem>
                 </SelectContent>
@@ -379,7 +383,7 @@ export function MeshPage(): ReactElement {
               id={`${id}-ssid`}
               label="Gate SSID base"
               {...explain(
-                'The Wi-Fi name guests and phones see on the mesh gate APs. Recommended: your household name (for example MilkFlint). Keep it under 22 characters if the MAC suffix is On; spaces are stripped.',
+                'The Wi-Fi name guests and phones see on the mesh gate APs. Recommended: your household name (for example MilkFlint). Allow up to 22 bytes with the MAC suffix or 30 bytes without it. Spaces are removed.',
                 ['mesh11sd.setup.mesh_gate_base_ssid'],
               )}
             >
@@ -413,7 +417,7 @@ export function MeshPage(): ReactElement {
               id={`${id}-enc`}
               label="Gate encryption"
               {...explain(
-                'How phones authenticate to the gate Wi-Fi. Recommended: OWE (Opportunistic Wireless Encryption) for open-looking but encrypted guest-style gates — mesh11sd’s default. Choose WPA2/WPA3 when you want a normal passworded SSID.',
+                'mesh11sd uses one security mode for every gate access point. Choose WPA3 SAE for a password or OWE to encrypt traffic while allowing anyone nearby to join.',
                 ['mesh11sd.setup.mesh_gate_encryption'],
               )}
             >
@@ -427,7 +431,12 @@ export function MeshPage(): ReactElement {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(['4', '1', '2', '3', '0'] as const).map((v) => (
+                  {!gates.includes(current.gateEncryption) && (
+                    <SelectItem value={current.gateEncryption} disabled>
+                      {encryptionLabel(current.gateEncryption)} (unsupported)
+                    </SelectItem>
+                  )}
+                  {gates.map((v) => (
                     <SelectItem key={v} value={v}>
                       {encryptionLabel(v)}
                     </SelectItem>
@@ -547,12 +556,15 @@ export function MeshPage(): ReactElement {
                 on every gate SSID.
               </li>
             </ol>
-            <pre className="max-h-56 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-5">{script}</pre>
+            <pre className="max-h-56 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-5">
+              {gateError ?? script}
+            </pre>
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={script === ''}
                 onClick={() => {
                   copyText(script);
                   setCopied(true);
@@ -567,6 +579,7 @@ export function MeshPage(): ReactElement {
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={script === ''}
                 onClick={() => {
                   downloadText('milkflint-mesh-firstboot.sh', script);
                 }}
