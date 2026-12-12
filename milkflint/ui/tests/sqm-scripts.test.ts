@@ -561,6 +561,26 @@ const skip = unavailable;
 
 // each test has a pretend router of its own, so they run side by side
 void describe('sqm-scripts', { concurrency: 8 }, () => {
+  test('Flint 4 ships shaping off on wan and can start, reconfigure and stop it', { skip }, async () => {
+    const defaults = readFileSync(join(tree, 'platform/openwrt/sqm-uci'), 'utf8');
+    assert.match(defaults, /option interface 'wan'/);
+    assert.match(defaults, /option enabled '0'/);
+    assert.match(defaults, /option use_mq_egress '0'/);
+    const r = new Router();
+    r.dev('wan', 4);
+    const queue = { ...WAN, interface: 'wan' };
+    r.sqm({ wan: queue });
+    assert.equal((await r.run('start')).status, 0);
+    assertShaping(r, 'wan', 'cake', 'cake_mq');
+    r.sqm({ wan: { ...queue, download: '150000', use_mq: '0', script: 'layer_cake.qos' } });
+    assert.equal((await r.initReload()).status, 0);
+    assertShaping(r, 'wan');
+    assert.match(r.qdiscs('ifb4wan').root?.args ?? '', /150000kbit/);
+    r.sqm({ wan: { ...queue, enabled: '0' } });
+    assert.equal((await r.initReload()).status, 0);
+    assertNothing(r, 'wan');
+  });
+
   test('a start shapes both ways, as the router does, and records what it started with', { skip }, async () => {
     const r = new Router();
     r.sqm({ eth1: WAN });

@@ -312,17 +312,9 @@ function DirectionTab({
             changed={f.multiQueue !== data.form.multiQueue}
             hint={
               <>
-                One CAKE per network-card queue, sharing the speed by what each needs, so more than one CPU can shape at once
-                (cake_mq). With RSS (Performance Tuning), each receive ring feeds its own queue on its own CPU; with packet
-                steering instead (a PPPoE line, or RSS off), each CPU it hands connections to has its own queue. Each queue holds
-                its packets to its share of the speed, so a packet can wait a little longer than in one CAKE, and fairness between
-                devices is shared out between the queues rather than exact.{' '}
-                {data.pppoe
-                  ? 'Your line is PPPoE: RSS can’t spread it, so every download reaches CPU 0 before packet steering hands it on to CPUs 1–3. Automatic uses multi-queue from '
-                  : 'On an Ethernet line, GRO hands CAKE large packets and one CAKE keeps up with about 1 Gbit/s: Automatic uses multi-queue from '}
-                {multiQueueThresholdKbit(data.pppoe) / 1000} Mbit/s. In MilkFlint’s steering layouts downloads use three of the
-                four queues, on CPUs 1–3: queue 1 stays for CPU 0, which sends, and carries little. Saved as
-                milkflint.cake.multi_queue too.
+                One CAKE per transmit queue, sharing the speed so several CPUs can shape at once. Fairness between devices is
+                calculated separately for each queue. Automatic uses multi-queue from {multiQueueThresholdKbit(data.pppoe) / 1000}{' '}
+                Mbit/s on this connection.
                 {rssNote !== undefined && mq && <span className="mt-1 block text-warning">{rssNote}</span>}
               </>
             }
@@ -499,7 +491,7 @@ function DirectionTab({
             label="GRO packets"
             opt="no-split-gso"
             changed={f.whole !== data.form.whole}
-            hint={`The router groups a download’s packets (GRO) before Smart Queue. Whole saves CPU at high speeds; split lets a ping overtake sooner. Automatic takes them whole from ${String(NO_SPLIT_GSO_KBIT / 1000)} Mbit/s. Also on Performance Tuning.`}
+            hint={`The router groups a download’s packets (GRO) before Smart Queue. Whole saves CPU at high speeds; split lets a ping overtake sooner. Automatic takes them whole from ${String(NO_SPLIT_GSO_KBIT / 1000)} Mbit/s.`}
           >
             <Pick
               id={fid('whole')}
@@ -939,15 +931,6 @@ function QueueTab({
           />
         </Row>
       </Group>
-      <Group title="Elsewhere">
-        <p className="text-sm text-muted-foreground">
-          CAKE’s ECN fallback and L4S marking are kernel settings, on{' '}
-          <a href="#/tuning" className="font-medium text-foreground underline underline-offset-2">
-            Performance Tuning
-          </a>
-          . The limits, targets and ECN options available for fq_codel do not apply to CAKE.
-        </p>
-      </Group>
     </>
   );
 }
@@ -988,7 +971,7 @@ export function AdvancedSheet({
   const invalid = Object.keys(errors).length > 0;
   // what a save writes in /etc/config/milkflint, which the preview (sqm's queue) doesn't show
   const milkflint = [
-    ...(f.whole === data.form.whole ? [] : ['milkflint.gro.whole (the GRO choice, shared with Performance Tuning)']),
+    ...(f.whole === data.form.whole ? [] : ['milkflint.gro.whole (the GRO choice)']),
     ...(f.multiQueue === data.form.multiQueue ? [] : ['milkflint.cake.multi_queue (Multi-queue)']),
   ];
   const prefix = `${id}-sqm`;

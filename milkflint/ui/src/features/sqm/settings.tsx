@@ -166,7 +166,7 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
           form.prioritise
             ? downloadsTinned
               ? 'CAKE sorts traffic into tins by its DSCP marks, both ways (diffserv tins). sqm’s script: layer_cake.qos.'
-              : 'CAKE sorts uploads into tins by their DSCP marks (diffserv tins). Downloads arrive with your provider’s marks, which mean nothing here: they get tins with Keep devices’ priorities on downloads. sqm’s script: layer_cake.qos.'
+              : 'CAKE sorts uploads into tins by their DSCP marks (diffserv tins). To use your provider’s marks for downloads, turn on Sort downloads by DSCP in Advanced. sqm’s script: layer_cake.qos.'
             : 'Every flow gets its fair share, with small ones such as calls and games going first anyway. sqm’s script: piece_of_cake.qos.'
         }
       >
@@ -221,36 +221,6 @@ function More({ form, data, set }: { form: SqmForm; data: SqmData; set: Set }): 
           checked={form.perDevice}
           onCheckedChange={(v) => {
             set('perDevice', v);
-          }}
-        />
-      </Field>
-      <Field
-        id="restoreDscp"
-        label="Keep devices’ priorities on downloads"
-        hint={form.enabled ? 'Downloads get back the priority mark their connection was sent with.' : undefined}
-        status={form.enabled ? undefined : 'Needs Smart Queue on.'}
-        why={
-          <>
-            Devices mark what they send as calls, video or background transfers (DSCP), but the marks don’t survive the way back
-            from the internet. This puts each connection’s mark back on its downloads, so Wi-Fi sends a call’s ahead of other
-            traffic and a backup’s behind it
-            {form.prioritise ? ', and Prioritise by traffic type applies to downloads as well' : ''}. Sets
-            milkflint.cake.dscp_restore, with sqm’s squash_dscp and squash_ingress.
-            {!form.restoreDscp && data.squash.squash_dscp === '0' && (
-              <span className="mt-1 block">
-                Downloads keep your provider’s marks now (from the existing configuration). This needs CAKE to clear them, so
-                they’re cleared, and stay so if you turn it off again.
-              </span>
-            )}
-          </>
-        }
-      >
-        <Switch
-          id="restoreDscp"
-          checked={form.restoreDscp}
-          disabled={!form.enabled}
-          onCheckedChange={(v) => {
-            set('restoreDscp', v);
           }}
         />
       </Field>

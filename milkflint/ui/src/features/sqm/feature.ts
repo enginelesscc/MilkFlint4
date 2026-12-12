@@ -9,7 +9,6 @@ export const feature = {
   icon: GaugeIcon,
   group: 'speed',
   order: 10,
-  inMenu: false,
   routerOnly: true,
   page: lazyPage(
     () => import('./page'),
