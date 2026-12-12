@@ -28,6 +28,8 @@ import {
   memoryInUse,
   type SystemInfo,
 } from '@/lib/api/system';
+import { getWirelessStatus } from '@/lib/api/wireless';
+import { sensorLabel, sensorRadio } from '@/lib/temperature';
 import { formatBytes, formatDuration, formatNumber, formatPercent } from '@/lib/format';
 import { href, useSubPath } from '@/lib/router';
 import { cn, errorMessage } from '@/lib/utils';
@@ -95,17 +97,6 @@ function Cell({ label, children }: { label: string; children: ReactNode }): Reac
       <dd className="min-w-0 text-right text-sm font-medium break-words tabular md:text-left">{children}</dd>
     </div>
   );
-}
-
-/** What a temperature sensor measures: the port or radio it's on, else its own name. */
-function sensorLabel(t: Stats['temperatures'][number], wan: NetworkInterface | undefined): string {
-  if (typeof t.port === 'string') {
-    if (t.port === wan?.device || t.port === wan?.l3_device) return tr('WAN port');
-    const lan = /^lan(\d+)$/.exec(t.port);
-    return lan === null ? `Port ${t.port}` : tr('LAN {0} port', lan[1] ?? '');
-  }
-  if (typeof t.wiphy === 'string') return tr('Wi-Fi radio {0}', t.wiphy);
-  return /cpu/i.test(t.name) ? 'CPU' : t.name;
 }
 
 function tempBadge(c: number): ReactElement | null {
@@ -224,6 +215,8 @@ export function SystemOverviewPage(): ReactElement {
   const sub = useSubPath();
   const [manualProcessesOpen, setManualProcessesOpen] = useState(false);
   const processesOpen = manualProcessesOpen || sub === 'processes';
+  // The hardware mapping is stable. A failed wireless query must not hide system stats.
+  const { data: radios } = useLoad(async () => Object.values(await getWirelessStatus()).map(sensorRadio));
   const prevCpu = useRef<Stats['cpu']>(undefined);
   const { data, error, refresh } = usePoll(async (): Promise<Overview> => {
     const [board, info, stats, interfaces] = await Promise.all([getBoard(), getInfo(), getStats(), getInterfaces()]);
@@ -357,7 +350,7 @@ export function SystemOverviewPage(): ReactElement {
                     {stats.temperatures.map((t) => (
                       <div key={t.name} className="flex items-center justify-between gap-4 py-2.5 text-sm">
                         <dt className="flex min-w-0 flex-col">
-                          <span>{sensorLabel(t, wan)}</span>
+                          <span>{sensorLabel(t, wan, radios ?? [])}</span>
                           <span className="truncate font-mono text-xs text-muted-foreground">{t.name}</span>
                         </dt>
                         <dd className="flex shrink-0 items-center gap-2">

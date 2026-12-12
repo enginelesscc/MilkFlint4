@@ -37,7 +37,6 @@ function history(busy: boolean): Sample[] {
 }
 
 const radio = (r: Partial<Radio> & Pick<Radio, 'name' | 'band'>): Radio => ({
-  phy: undefined,
   up: true,
   off: false,
   channel: undefined,
@@ -208,11 +207,14 @@ export function dashboard(s: Scenario): Dashboard {
         }
       : undefined,
     lan: ap ? { ...lanIface, proto: 'dhcp', route: [{ target: '0.0.0.0', mask: 0, nexthop: '192.168.0.1' }] } : lanIface,
+    sensorRadios: [
+      { phy: 'phy0', index: undefined, band: '2.4 GHz' },
+      { phy: 'phy1', index: undefined, band: '5 GHz' },
+    ],
     radios: [
       busy
         ? radio({
             name: 'radio0',
-            phy: 'phy0',
             band: '2.4 GHz',
             channel: 6,
             htmode: 'HE20',
@@ -223,10 +225,9 @@ export function dashboard(s: Scenario): Dashboard {
             rateDown: 4_100_000,
             rateUp: 900_000,
           })
-        : radio({ name: 'radio0', phy: 'phy0', band: '2.4 GHz', off: true }),
+        : radio({ name: 'radio0', band: '2.4 GHz', off: true }),
       radio({
         name: 'radio1',
-        phy: 'phy1',
         band: '5 GHz',
         channel: 100,
         htmode: 'HE80',

@@ -1,31 +1,14 @@
-// The temperature sensors as Home shows them (the Temperatures widget and
-// its tile): what each measures, in words, and the history the router
-// records (every 10 s, kept in RAM), so it's there when the page opens.
-import { tr } from '@/lib/i18n';
+// Temperature history for the Home widget and tile. The router records
+// it every 10 seconds and keeps it in RAM so it is available on page load.
 import { type Poll, usePoll } from '@/hooks/use-poll';
 import type { Stats } from '@/lib/api/stats';
 import { sharedCall } from '@/lib/shared-call';
 import { getSensorHistory, SAMPLE_SENSOR, type SensorHistory, type SensorSample } from './api';
-import type { Dashboard } from './use-dashboard';
 
 /** The recorder's interval, if it doesn't say. */
 export const STEP_S = 10;
 
 type Sensor = Stats['temperatures'][number];
-
-/** "WAN port", "LAN 1 port", "Wi-Fi 5 GHz", "CPU": what the sensor measures, rather than its driver's name. */
-export function sensorLabel(t: Sensor, d: Pick<Dashboard, 'wan' | 'radios'>): string {
-  if (typeof t.port === 'string') {
-    if (t.port === d.wan?.device || t.port === d.wan?.l3_device) return tr('WAN port');
-    const lan = /^lan(\d+)$/.exec(t.port);
-    return lan === null ? `Port ${t.port}` : tr('LAN {0} port', lan[1] ?? '');
-  }
-  if (typeof t.wiphy === 'string') {
-    const band = d.radios.find((r) => r.phy === t.wiphy)?.band;
-    return band === undefined ? tr('Wi-Fi ({0})', t.wiphy) : tr('Wi-Fi {0}', band);
-  }
-  return /cpu/i.test(t.name) ? 'CPU' : t.name;
-}
 
 /** One value per `step` seconds over the window, oldest first; gaps where nothing was recorded. */
 export function slotted(
