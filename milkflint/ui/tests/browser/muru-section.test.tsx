@@ -179,5 +179,5 @@ test('nothing "in use" is shown while the radio is off or the driver has no such
     <Harness now={{ running: true, supported: false, ofdma_dl: null, ofdma_ul: null, mimo_dl: null, mimo_ul: null }} />,
   );
   await expect.element(unsupported.getByText(/In use now/)).not.toBeInTheDocument();
-  await expect.element(unsupported.getByRole('switch', { name: 'MU-MIMO & OFDMA' })).toBeVisible();
+  await expect.element(unsupported.getByRole('switch', { name: 'MU-MIMO & OFDMA' })).not.toBeInTheDocument();
 });

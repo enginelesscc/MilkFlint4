@@ -1,0 +1,18 @@
+# A driver reload loses its per-phy controls. Only reapply configured
+# overrides. Do not block hotplug while waiting for debugfs to appear.
+[ "$ACTION" = add ] || return 0
+uci -q show milkflint.wifi | grep -Eq '\.(spr|twt|muru)_' || return 0
+
+(
+	phy=${DEVICENAME:-${DEVPATH##*/}}
+	dir=/sys/kernel/debug/ieee80211/$phy/mt76
+	i=0
+	while [ ! -d "$dir" ] && [ "$i" -lt 20 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
+	for setting in spr twt muru; do
+		uci -q show milkflint.wifi | grep -q "\.${setting}_" || continue
+		/usr/libexec/milkflint/wifi-"$setting" "$phy"
+	done
+) > /dev/null 2>&1 &

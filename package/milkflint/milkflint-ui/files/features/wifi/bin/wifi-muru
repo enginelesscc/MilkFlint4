@@ -8,8 +8,8 @@
 # The driver applies them live for the band and every active BSS, without
 # restarting Wi-Fi.
 #
-# Writes to the radios named, or to every radio there is; a driver without
-# the file (not mt7915's) is left alone. milkflint-tuning runs this when a
+# Writes to the radios named, or to every radio there is; unsupported drivers
+# are left alone. milkflint-wifi runs this when a
 # setting changes, the ieee80211 hotplug for each radio that appears.
 #
 #   wifi-muru [phy...]
@@ -17,13 +17,7 @@
 [ $# -gt 0 ] || set -- $(ls /sys/kernel/debug/ieee80211 2> /dev/null)
 for phy; do
 	f=/sys/kernel/debug/ieee80211/$phy/mt76/muru
-	[ -w "$f" ] || continue
-	case "$(iw phy "$phy" info 2> /dev/null)" in
-	*"Band 4:"*) band=6g ;;
-	*"Band 2:"*) band=5g ;;
-	*"Band 1:"*) band=2g ;;
-	*) continue ;;
-	esac
+	band=$(/usr/libexec/milkflint/wifi-driver-band "$phy" muru) || continue
 	odl=1
 	[ "$(uci -q get "milkflint.wifi.muru_${band}_ofdma_dl")" = 0 ] && odl=0
 	mdl=1

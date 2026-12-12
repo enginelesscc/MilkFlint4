@@ -370,17 +370,17 @@ export function SharingSection({ forms, options, set }: SectionProps): ReactElem
                         </SelectItem>
                       ))}
                       {!modes.includes(f.spr.mode as SprMode) && (
-                        <SelectItem value={f.spr.mode}>
+                        <SelectItem disabled value={f.spr.mode}>
                           {f.spr.mode === 'custom'
                             ? 'Custom (set elsewhere)'
-                            : `${SPR_MODE_LABELS[f.spr.mode]} (this driver can’t)`}
+                            : `${SPR_MODE_LABELS[f.spr.mode]} (unsupported by this driver)`}
                         </SelectItem>
                       )}
                     </SelectContent>
                   </Select>
                   {sprNow(now) !== '' && <p className="text-xs text-muted-foreground">{sprNow(now)}</p>}
                 </Field>
-                {(f.spr.mode === 'devices' || f.spr.mode === 'fixed') && (
+                {(f.spr.mode === 'devices' || (f.spr.mode === 'fixed' && modes.includes('fixed'))) && (
                   <Field
                     id={id(f, 'sprThreshold')}
                     label="Ignore neighbours weaker than"
@@ -430,7 +430,8 @@ export function SharingSection({ forms, options, set }: SectionProps): ReactElem
   );
 }
 
-export function MuruSection({ forms, options, set }: SectionProps): ReactElement {
+export function MuruSection({ forms, options, set }: SectionProps): ReactElement | null {
+  if (!forms.some((f) => options[f.radio]?.muru?.supported === true)) return null;
   return (
     <Card>
       <CardHeading
@@ -440,6 +441,8 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
       <CardContent>
         <BandColumns topic="muru" forms={forms}>
           {(f) => {
+            if (options[f.radio]?.muru?.supported !== true)
+              return <NotHere>The driver does not provide multi-user controls for this band.</NotHere>;
             if (!['VHT', 'HE', 'EHT'].includes(f.modePrefix)) {
               return (
                 <NotHere>
@@ -643,7 +646,11 @@ export function GroupSection({ forms, set }: Omit<SectionProps, 'options'>): Rea
                     <SelectContent>
                       <SelectItem value="edge">For a home network (RFC 8325)</SelectItem>
                       <SelectItem value="openwrt">OpenWrt’s own</SelectItem>
-                      {choice === 'custom' && <SelectItem value="custom">Custom (set elsewhere)</SelectItem>}
+                      {choice === 'custom' && (
+                        <SelectItem disabled value="custom">
+                          Custom (set elsewhere)
+                        </SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                 </Field>

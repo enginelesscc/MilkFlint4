@@ -635,22 +635,34 @@ export function driverChanges(f: RadioForm, before: RadioForm): Change[] {
   return changes;
 }
 
-/**
- * milkflint.wifi's options for every band (undefined: unset): the driver's
- * spatial reuse mode, TWT limits and the airtime policy, which the router's
- * services read for themselves, without restarting Wi-Fi.
- */
-export function driverSection(forms: readonly RadioForm[]): Record<string, string | undefined> {
-  return Object.fromEntries(
-    forms.flatMap((f) => [
-      [sprOption(f.band), sprDriverMode(f.spr)],
-      ...Object.entries(twtDriverOptions(f.band, f.twt)),
-      ...Object.entries(muruDriverOptions(f.band, f.muru)),
-      [airtimeOption(f.band), airtimeValue(f.airtime)],
-      // off, the band's settings are left as they are
-      ...(f.airtime ? Object.entries(airtimeBandValues(f.band, f.airtimeBands)) : []),
-    ]),
-  );
+// Only include settings the operator changed and this driver supports.
+// An absent option in this object preserves the existing UCI value.
+export function driverSection(
+  forms: readonly RadioForm[],
+  saved: readonly RadioForm[],
+  options: Readonly<Record<string, Pick<RadioOptions, 'twtLimits' | 'spr' | 'muru'>>>,
+): Record<string, string | undefined> {
+  const values: Record<string, string | undefined> = {};
+  for (const f of forms) {
+    const before = saved.find((s) => s.radio === f.radio);
+    if (before === undefined) continue;
+    const caps = options[f.radio];
+    const he = f.modePrefix === 'HE' || f.modePrefix === 'EHT';
+    if (he && (caps?.spr?.mode ?? null) !== null && sprDriverMode(before.spr) !== sprDriverMode(f.spr))
+      values[sprOption(f.band)] = sprDriverMode(f.spr);
+    if (he && caps?.twtLimits === true && JSON.stringify(f.twt) !== JSON.stringify(before.twt))
+      Object.assign(values, twtDriverOptions(f.band, f.twt));
+    if (
+      (he || f.modePrefix === 'VHT') &&
+      caps?.muru?.supported === true &&
+      JSON.stringify(f.muru) !== JSON.stringify(before.muru)
+    )
+      Object.assign(values, muruDriverOptions(f.band, f.muru));
+    if (before.airtime !== f.airtime) values[airtimeOption(f.band)] = airtimeValue(f.airtime);
+    if (f.airtime && JSON.stringify(f.airtimeBands) !== JSON.stringify(before.airtimeBands))
+      Object.assign(values, airtimeBandValues(f.band, f.airtimeBands));
+  }
+  return values;
 }
 
 /**
