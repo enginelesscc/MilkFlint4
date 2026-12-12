@@ -97,8 +97,8 @@ export function wirelessForms(sections: readonly Section[], milkflint: readonly 
       hidden: bool(iface, 'hidden'),
       randomBssid: rawMac === 'random',
       customBssid: rawMac !== undefined && rawMac !== 'random' ? rawMac : '',
-      beamforming: str(r, 'su_beamformer') !== '0' && str(r, 'he_su_beamformer') !== '0',
-      muMimo: str(r, 'mu_beamformer') !== '0' && str(r, 'he_mu_beamformer') !== '0',
+      beamforming: str(r, 'su_beamformer') !== '0' && str(r, 'he_su_beamformer') !== '0' && str(r, 'eht_su_beamformer') !== '0',
+      muMimo: str(r, 'mu_beamformer') !== '0' && str(r, 'he_mu_beamformer') !== '0' && str(r, 'eht_mu_beamformer') !== '0',
       spr: sprOf(str(r, 'he_spr_sr_control'), str(r, 'he_spr_non_srg_obss_pd_max_offset'), str(wifiSection, sprOption(band))),
       qosMap: str(iface, 'qos_map_set') ?? '',
       twt: twtOf(str(r, 'he_twt_responder'), (n) => str(wifiSection, twtOption(band, n))),
@@ -150,9 +150,9 @@ export async function loadWifi(part: WifiPart): Promise<WifiData> {
         networks ? getTxPowers(device).catch(() => []) : [],
         getDfsFrequencies(device).catch((): number[] => []),
         f.band === '5g' ? getRadar(device).catch(() => undefined) : undefined,
-        networks ? undefined : getSpatialReuse(device).catch(() => undefined),
-        networks ? undefined : getTwt(device).catch(() => undefined),
-        networks ? undefined : getMuru(device).catch(() => undefined),
+        networks ? undefined : getSpatialReuse(device, status[f.radio]?.config?.radio).catch(() => undefined),
+        networks ? undefined : getTwt(device, status[f.radio]?.config?.radio).catch(() => undefined),
+        networks ? undefined : getMuru(device, status[f.radio]?.config?.radio).catch(() => undefined),
       ]);
       options[f.radio] = {
         // all of them: which may be used goes by the country's rules (see usable)

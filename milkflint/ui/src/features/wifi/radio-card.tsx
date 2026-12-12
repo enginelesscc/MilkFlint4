@@ -372,7 +372,7 @@ export function RadioFields({
               label="Beamforming"
               {...explain(
                 'Aims the signal at each device instead of spreading it evenly, for more speed and range. Devices need Wi-Fi 5 or newer to use it. What each band runs with now is on the Wi-Fi driver page.',
-                [`${radio}.su_beamformer`, `${radio}.he_su_beamformer`],
+                [`${radio}.su_beamformer`, `${radio}.he_su_beamformer`, `${radio}.eht_su_beamformer`],
               )}
             >
               <Switch
@@ -390,8 +390,8 @@ export function RadioFields({
               label="MU-MIMO"
               status={form.beamforming ? undefined : 'Needs beamforming.'}
               {...explain(
-                'Beamforming to several devices at once for better multi-client throughput. Recommended: On on this Flint 4 (MT7996). Turn Off if a particular client keeps dropping when the air is busy — some older cards mishandle MU-MIMO.',
-                [`${radio}.mu_beamformer`, `${radio}.he_mu_beamformer`, `${radio}.mu_beamformee`],
+                'MU-MIMO lets the router send data to several devices at once. If an older device disconnects under heavy load, try turning this off.',
+                [`${radio}.mu_beamformer`, `${radio}.he_mu_beamformer`, `${radio}.eht_mu_beamformer`, `${radio}.mu_beamformee`],
               )}
             >
               <Switch

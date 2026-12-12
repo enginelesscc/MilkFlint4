@@ -11,6 +11,7 @@ const radioStatus = z.object({
   config: z
     .object({
       band: z.string().optional(),
+      radio: z.union([z.number(), z.string()]).optional(),
       channel: z.union([z.string(), z.number()]).optional(),
       htmode: z.string().optional(),
       txpower: z.union([z.string(), z.number()]).optional(),
@@ -377,8 +378,16 @@ export function getRadar(device: string): Promise<Radar> {
   return call('milkflint.wifi', 'radar', { device }, radar);
 }
 
+const heBeamforming = z.object({ su_beamformer: z.boolean(), su_beamformee: z.boolean(), mu_beamformer: z.boolean() });
+
+// A shared phy can have several radio indexes, each with its own hostapd file.
+function radioDevice(device: string, radio: string | number | undefined): { device: string; radio: number } {
+  const index = Number(radio);
+  return { device, radio: Number.isInteger(index) && index >= 0 ? index : -1 };
+}
+
 const beamforming = z.object({
-  /** an access point of this radio is up (otherwise vht and he are null) */
+  /** an access point of this radio is up (otherwise all modes are null) */
   running: z.boolean(),
   /** Wi-Fi 5 (802.11ac, 5 GHz only); null when the radio doesn't run it */
   vht: z
@@ -392,7 +401,8 @@ const beamforming = z.object({
     })
     .nullable(),
   /** Wi-Fi 6 (802.11ax); null when the radio doesn't run it */
-  he: z.object({ su_beamformer: z.boolean(), su_beamformee: z.boolean(), mu_beamformer: z.boolean() }).nullable(),
+  he: heBeamforming.nullable(),
+  eht: heBeamforming.nullable().default(null),
 });
 export type Beamforming = z.output<typeof beamforming>;
 
@@ -409,8 +419,8 @@ const spatialReuse = z.object({
 export type SpatialReuse = z.output<typeof spatialReuse>;
 
 /** Spatial reuse on a radio now; by interface or phy. */
-export function getSpatialReuse(device: string): Promise<SpatialReuse> {
-  return call('milkflint.wifi', 'spatial_reuse', { device }, spatialReuse);
+export function getSpatialReuse(device: string, radio?: number | string): Promise<SpatialReuse> {
+  return call('milkflint.wifi', 'spatial_reuse', radioDevice(device, radio), spatialReuse);
 }
 
 const muruStatus = z.object({
@@ -426,8 +436,8 @@ const muruStatus = z.object({
 export type MuruStatus = z.output<typeof muruStatus>;
 
 /** Multi-user (MU-MIMO / OFDMA) flags on a radio now; by interface or phy. */
-export function getMuru(device: string): Promise<MuruStatus> {
-  return call('milkflint.wifi', 'muru', { device }, muruStatus);
+export function getMuru(device: string, radio?: number | string): Promise<MuruStatus> {
+  return call('milkflint.wifi', 'muru', radioDevice(device, radio), muruStatus);
 }
 
 const twtStatus = z.object({
@@ -481,8 +491,8 @@ const twtStatus = z.object({
 export type TwtStatus = z.output<typeof twtStatus>;
 
 /** Target Wake Time on a radio now; by interface or phy. */
-export function getTwt(device: string): Promise<TwtStatus> {
-  return call('milkflint.wifi', 'twt', { device }, twtStatus);
+export function getTwt(device: string, radio?: number | string): Promise<TwtStatus> {
+  return call('milkflint.wifi', 'twt', radioDevice(device, radio), twtStatus);
 }
 
 /** Ends a device's agreement and tells it. */
@@ -491,8 +501,8 @@ export function endTwt(device: string, mac: string, flow: string): Promise<unkno
 }
 
 /** The beamforming a radio's access points run with (hostapd's config for it); by interface or phy. */
-export function getBeamforming(device: string): Promise<Beamforming> {
-  return call('milkflint.wifi', 'beamforming', { device }, beamforming);
+export function getBeamforming(device: string, radio?: number | string): Promise<Beamforming> {
+  return call('milkflint.wifi', 'beamforming', radioDevice(device, radio), beamforming);
 }
 
 // What the policy itself decides is always there; what the service measures
