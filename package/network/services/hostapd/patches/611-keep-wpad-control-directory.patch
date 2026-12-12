@@ -1,0 +1,30 @@
+wpad.init owns the shared control directory. The jailed network user
+can unlink its sockets but cannot remove entries in /var/run. Keep the
+directory across BSS, MLD and global teardown, including on respawn.
+
+--- a/hostapd/ctrl_iface.c
++++ b/hostapd/ctrl_iface.c
+@@ -5327,6 +5327,7 @@
+ 		}
+ 
+ 		if (mld->ctrl_interface &&
++		    os_strcmp(mld->ctrl_interface, "/var/run/hostapd") != 0 &&
+ 		    rmdir(mld->ctrl_interface) < 0) {
+ 			if (errno == ENOTEMPTY) {
+ 				wpa_printf(MSG_DEBUG,
+@@ -5675,6 +5676,7 @@
+ 		os_free(fname);
+ 
+ 		if (hapd->conf->ctrl_interface &&
++		    os_strcmp(hapd->conf->ctrl_interface, "/var/run/hostapd") != 0 &&
+ 		    rmdir(hapd->conf->ctrl_interface) < 0) {
+ 			if (errno == ENOTEMPTY) {
+ 				wpa_printf(MSG_DEBUG, "Control interface "
+@@ -6466,6 +6468,7 @@
+ 		}
+ 
+ 		if (interfaces->global_iface_path &&
++		    os_strcmp(interfaces->global_iface_path, "/var/run/hostapd") != 0 &&
+ 		    rmdir(interfaces->global_iface_path) < 0) {
+ 			if (errno == ENOTEMPTY) {
+ 				wpa_printf(MSG_DEBUG, "Control interface "
