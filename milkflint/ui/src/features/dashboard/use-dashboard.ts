@@ -310,7 +310,7 @@ export function useDashboard(): ReturnType<typeof usePoll<Dashboard>> {
           ip: lease?.ipaddr ?? hint?.ipaddrs?.[0] ?? str(host, 'ip'),
           reservedIp: str(host, 'ip'),
           ipv6: globalIpv6(hint?.ip6addrs),
-          band: apBand(l),
+          band: apBand(l, s),
           ssid: l.ssid,
           signal: s.signal_avg ?? s.signal,
           snr: stationSnr(s, l.info?.noise),

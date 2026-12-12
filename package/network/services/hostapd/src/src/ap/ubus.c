@@ -410,12 +410,16 @@ hostapd_ubus_sta_mld_add(struct hostapd_data *hapd, struct sta_info *sta)
 	links = blobmsg_open_array(&b, "links");
 	for (i = 0; i < MAX_NUM_MLD_LINKS; i++) {
 		struct mld_link_info *link = &assoc_sta->mld_info.links[i];
+		struct hostapd_data *link_bss;
 
 		if (!link->valid || link->status != WLAN_STATUS_SUCCESS)
 			continue;
 
 		l = blobmsg_open_table(&b, NULL);
 		blobmsg_add_u32(&b, "link_id", i);
+		link_bss = hostapd_mld_get_link_bss(hapd, i);
+		if (link_bss && link_bss->iface->freq > 0)
+			blobmsg_add_u32(&b, "freq", link_bss->iface->freq);
 		blobmsg_add_macaddr(&b, "address", link->peer_addr);
 		blobmsg_add_macaddr(&b, "bssid", link->local_addr);
 		if (link->nstr_bitmap_len == 2)
@@ -495,6 +499,10 @@ hostapd_bss_clients_add(struct hostapd_data *hapd)
 
 		sprintf(mac_buf, MACSTR, MAC2STR(sta->addr));
 		c = blobmsg_open_table(&b, mac_buf);
+		/* The top-level frequency belongs to the first BSS, which
+		 * need not be the link this client associated with. */
+		if (hapd->iface->freq > 0)
+			blobmsg_add_u32(&b, "freq", hapd->iface->freq);
 		for (i = 0; i < ARRAY_SIZE(sta_flags); i++)
 			blobmsg_add_u8(&b, sta_flags[i].name,
 				       !!(sta->flags & sta_flags[i].flag));

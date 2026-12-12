@@ -98,6 +98,7 @@ const rate = z
 const station = z
   .object({
     mac: z.string(),
+    linkFrequencies: z.array(z.number()).optional(),
     signal: z.number().optional(),
     signal_avg: z.number().optional(),
     noise: z.number().optional(),
@@ -111,8 +112,43 @@ const station = z
   .loose();
 export type Station = z.output<typeof station>;
 
-export function getStations(device: string): Promise<Station[]> {
-  return call('iwinfo', 'assoclist', { device }, z.object({ results: z.array(station) })).then((r) => r.results);
+const associations = z.object({
+  clients: z.record(
+    z.string(),
+    z.object({
+      freq: z.number().optional(),
+      links: z.array(z.object({ address: z.string().optional(), freq: z.number().optional() })).optional(),
+    }),
+  ),
+});
+
+/** Only accepted links for this station. The AP's top-level freq can belong to a different client. */
+export function stationFrequencies({ clients }: z.input<typeof associations>): Map<string, number[]> {
+  const result = new Map<string, number[]>();
+  for (const [mac, client] of Object.entries(clients)) {
+    const links = client.links ?? [];
+    const frequencies = new Set<number>();
+    for (const freq of [client.freq, ...links.map((link) => link.freq)]) {
+      if (freq !== undefined && freq >= 2400 && freq <= 7125) frequencies.add(freq);
+    }
+    const list = [...frequencies];
+    result.set(mac.toLowerCase(), list);
+    for (const link of links) if (link.address !== undefined) result.set(link.address.toLowerCase(), list);
+  }
+  return result;
+}
+
+export async function getStations(device: string, mlo = false): Promise<Station[]> {
+  const [reply, frequencies] = await Promise.all([
+    call('iwinfo', 'assoclist', { device }, z.object({ results: z.array(station) })),
+    mlo
+      ? call(`hostapd.${device}`, 'get_clients', {}, associations)
+          .then(stationFrequencies)
+          .catch(() => undefined)
+      : undefined,
+  ]);
+  if (frequencies === undefined) return reply.results;
+  return reply.results.map((s) => ({ ...s, linkFrequencies: frequencies.get(s.mac.toLowerCase()) }));
 }
 
 /** The Wi-Fi generation a rate was sent at: 7, 6, 5, 4, or 0 for the older ones (a/b/g). */
@@ -250,9 +286,14 @@ export function apsOnRadio<T extends Pick<AccessPoint, 'radio' | 'radios' | 'mlo
   };
 }
 
-/** A client's band as the access point it's on gives it: MLO_BAND on a Multi-Link one, whose links span bands. */
-export function apBand(ap: Pick<AccessPoint, 'mlo' | 'info'>): string | undefined {
-  return ap.mlo ? MLO_BAND : bandOf(ap.info?.frequency);
+/** The association band first, then any other negotiated links. */
+export function multiLinkBand(sta?: Station): string {
+  const bands = [...new Set((sta?.linkFrequencies ?? []).map(bandOf))];
+  return bands.length === 0 ? MLO_BAND : `${MLO_BAND} · ${bands.join(' + ')}`;
+}
+
+export function apBand(ap: Pick<AccessPoint, 'mlo' | 'info'>, sta?: Station): string | undefined {
+  return ap.mlo ? multiLinkBand(sta) : bandOf(ap.info?.frequency);
 }
 
 /**
@@ -266,7 +307,7 @@ export async function getAccessPoints(status?: Record<string, RadioStatus>): Pro
     accessPointsOf(wireless).map(async (ap) => {
       const [info, stations] = await Promise.all([
         getIwinfo(ap.ifname).catch(() => undefined),
-        getStations(ap.ifname).catch(() => []),
+        getStations(ap.ifname, ap.mlo).catch(() => []),
       ]);
       return { ...ap, info, stations };
     }),

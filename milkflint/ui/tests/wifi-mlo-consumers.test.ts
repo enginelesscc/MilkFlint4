@@ -13,6 +13,7 @@ import type { Section } from '../src/lib/api/uci.ts';
 import {
   accessPointsOf,
   apBand,
+  stationFrequencies,
   apsOnRadio,
   MLO_BAND,
   mloIfnames,
@@ -261,4 +262,20 @@ test('Wi-Fi health reads an MLO network’s radios whether the router sends them
   assert.equal(ifaceSchema.parse({ ...row, device: 'radio1 radio2', mlo: true }).device, 'radio1 radio2');
   // an older backend: no mlo field
   assert.equal(ifaceSchema.parse({ ...row, device: 'radio1' }).mlo, undefined);
+});
+
+test('the association frequency comes first, with only the other links negotiated by that device', () => {
+  const ap = { mlo: true, info: { frequency: 2412 } };
+  const clients = {
+    'AA:01': { freq: 6135, links: [{ freq: 5180, address: 'BB:01' }, { freq: 6135 }, { freq: 0 }] },
+    'AA:02': { freq: 5180 },
+    'AA:03': {},
+  };
+  const frequencies = stationFrequencies({ clients });
+  const band = (mac: string) => apBand(ap, { mac, linkFrequencies: frequencies.get(mac) });
+  assert.equal(band('aa:01'), 'Multi-Link · 6 GHz + 5 GHz');
+  assert.equal(band('bb:01'), band('aa:01'));
+  assert.equal(band('aa:02'), 'Multi-Link · 5 GHz');
+  assert.equal(band('aa:03'), MLO_BAND);
+  assert.equal(band('aa:04'), MLO_BAND);
 });
