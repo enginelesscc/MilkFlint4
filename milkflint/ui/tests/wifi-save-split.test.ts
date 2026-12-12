@@ -93,6 +93,10 @@ test('a network save writes the band’s network and radio, never a driver optio
   assert.ok(options.includes('default_radio0.key'));
   assert.ok(options.includes('default_radio0.macaddr'));
   assert.ok(options.includes('radio0.mu_beamformee'));
+  for (const field of ['eht_su_beamformer', 'eht_mu_beamformer']) {
+    assert.ok(networkChanges(after, before).some((c) => c.op === 'set' && c.values[field] === '0'));
+    assert.ok(networkChanges(before, after).some((c) => c.op === 'unset' && c.options.includes(field)));
+  }
   assert.deepEqual(
     options.filter((o) => DRIVER_OPTIONS.test(o)),
     [],

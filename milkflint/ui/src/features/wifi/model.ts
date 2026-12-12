@@ -532,19 +532,34 @@ export function networkChanges(f: RadioForm, before: RadioForm, radioNeeded = fa
   if (f.beamforming !== before.beamforming) {
     changes.push(
       f.beamforming
-        ? { op: 'unset', config: 'wireless', section: f.radio, options: ['su_beamformer', 'he_su_beamformer'] }
-        : { op: 'set', config: 'wireless', section: f.radio, values: { su_beamformer: '0', he_su_beamformer: '0' } },
+        ? {
+            op: 'unset',
+            config: 'wireless',
+            section: f.radio,
+            options: ['su_beamformer', 'he_su_beamformer', 'eht_su_beamformer'],
+          }
+        : {
+            op: 'set',
+            config: 'wireless',
+            section: f.radio,
+            values: { su_beamformer: '0', he_su_beamformer: '0', eht_su_beamformer: '0' },
+          },
     );
   }
   if (f.muMimo !== before.muMimo) {
     changes.push(
       f.muMimo
-        ? { op: 'unset', config: 'wireless', section: f.radio, options: ['mu_beamformer', 'he_mu_beamformer', 'mu_beamformee'] }
+        ? {
+            op: 'unset',
+            config: 'wireless',
+            section: f.radio,
+            options: ['mu_beamformer', 'he_mu_beamformer', 'eht_mu_beamformer', 'mu_beamformee'],
+          }
         : {
             op: 'set',
             config: 'wireless',
             section: f.radio,
-            values: { mu_beamformer: '0', he_mu_beamformer: '0', mu_beamformee: '0' },
+            values: { mu_beamformer: '0', he_mu_beamformer: '0', eht_mu_beamformer: '0', mu_beamformee: '0' },
           },
     );
   }

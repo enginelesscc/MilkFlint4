@@ -32,7 +32,7 @@ async function load(): Promise<Loaded> {
           radio,
           band: r.config?.band ?? '',
           device,
-          twt: device === undefined ? undefined : await getTwt(device).catch(() => undefined),
+          twt: device === undefined ? undefined : await getTwt(device, r.config?.radio).catch(() => undefined),
         };
       }),
   );

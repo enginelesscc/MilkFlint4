@@ -28,7 +28,7 @@ async function loadBands(): Promise<Band[]> {
         return {
           radio,
           band: r.config?.band ?? '',
-          beamforming: phy === undefined ? undefined : await getBeamforming(phy).catch(() => undefined),
+          beamforming: phy === undefined ? undefined : await getBeamforming(phy, r.config?.radio).catch(() => undefined),
         };
       }),
   );
@@ -67,9 +67,9 @@ function Generation({
       <ul className="flex flex-col gap-1">
         <Item
           on={su}
-        >{`Aims at one device at a time${su && typeof antennas === 'number' ? `, with up to ${String(antennas)} antennas` : ''}`}</Item>
-        <Item on={mu}>Aims at several devices at once (MU-MIMO)</Item>
-        <Item on={receives}>Takes beamforming from devices that aim at it</Item>
+        >{`Single-user beamforming${su && typeof antennas === 'number' ? `, with up to ${String(antennas)} antennas` : ''}`}</Item>
+        <Item on={mu}>Multi-user beamforming (MU-MIMO)</Item>
+        <Item on={receives}>Receives beamformed signals</Item>
       </ul>
     </div>
   );
@@ -83,10 +83,10 @@ export function BeamformingCard({ className }: { className?: string }): ReactEle
     <Card className={className}>
       <CardHeading
         title="Beamforming"
-        description="Aims the signal at each device instead of spreading it evenly, for more speed and range; devices need Wi-Fi 5 or newer to use it."
+        description="Beamforming directs the Wi-Fi signal toward connected devices. Each band lists the features currently in use."
         status={
           <>
-            What each band runs with now: switch it under a band’s More settings on{' '}
+            Change beamforming settings in{' '}
             <a href={href('wifi')} className="font-medium link">
               Networks &amp; radios
             </a>
@@ -102,15 +102,21 @@ export function BeamformingCard({ className }: { className?: string }): ReactEle
               <div key={b.radio} className="flex min-w-0 flex-col gap-3">
                 <h3 className="border-b pb-2 text-sm font-semibold">{bandLabel(b.band)}</h3>
                 {bf === undefined ? (
-                  <p className="text-sm text-muted-foreground">Unknown: this firmware doesn’t report it.</p>
+                  <p className="text-sm text-muted-foreground">Beamforming status is unavailable.</p>
                 ) : !bf.running ? (
-                  <p className="text-sm text-muted-foreground">Off while this band’s network is off.</p>
-                ) : bf.he === null && bf.vht === null ? (
-                  <p className="text-sm text-muted-foreground">
-                    None: the Wi-Fi mode is older than Wi-Fi 5, which beamforming needs.
-                  </p>
+                  <p className="text-sm text-muted-foreground">This network is off.</p>
+                ) : bf.he === null && bf.vht === null && bf.eht === null ? (
+                  <p className="text-sm text-muted-foreground">The current Wi-Fi mode does not support beamforming.</p>
                 ) : (
                   <>
+                    {bf.eht !== null && (
+                      <Generation
+                        title="Wi-Fi 7 (802.11be)"
+                        su={bf.eht.su_beamformer}
+                        mu={bf.eht.mu_beamformer}
+                        receives={bf.eht.su_beamformee}
+                      />
+                    )}
                     {bf.he !== null && (
                       <Generation
                         title="Wi-Fi 6 (802.11ax)"
@@ -121,7 +127,7 @@ export function BeamformingCard({ className }: { className?: string }): ReactEle
                     )}
                     {bf.vht !== null && (
                       <Generation
-                        title="Wi-Fi 5 (802.11ac), for Wi-Fi 5 devices"
+                        title="Wi-Fi 5 (802.11ac)"
                         su={bf.vht.su_beamformer}
                         mu={bf.vht.mu_beamformer}
                         receives={bf.vht.su_beamformee || bf.vht.mu_beamformee}
