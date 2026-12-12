@@ -7,7 +7,7 @@ import {
   getIwinfo,
   getStations,
   getWirelessStatus,
-  MLO_BAND,
+  multiLinkBand,
   mloIfnames,
   ownApIfname,
 } from '@/lib/api/wireless';
@@ -153,7 +153,7 @@ export async function loadWifiHealth(): Promise<WifiHealthData> {
       await Promise.all(
         apIfaces.map(async (iface) => {
           const ifname = iface.ifname;
-          const stations = await getStations(ifname).catch(() => []);
+          const stations = await getStations(ifname, iface.mlo).catch(() => []);
           for (const sta of stations) {
             const mac = sta.mac.toLowerCase();
             const known = byMac.get(mac);
@@ -166,7 +166,7 @@ export async function loadWifiHealth(): Promise<WifiHealthData> {
               name: known?.name,
               ip: known?.ip,
               ssid: iface.ssid ?? info?.ssid ?? ifname,
-              band: iface.mlo ? MLO_BAND : band,
+              band: iface.mlo ? multiLinkBand(sta) : band,
               ifname,
               signal,
               noise,

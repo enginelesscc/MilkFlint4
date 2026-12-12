@@ -111,7 +111,7 @@ export async function loadClients(prev?: ClientsCounters): Promise<{ data: Clien
       const d = get(s.mac);
       d.online = true;
       const link = {
-        band: apBand(ap),
+        band: apBand(ap, s),
         ssid: ap.ssid,
         signal: s.signal_avg ?? s.signal,
         snr: stationSnr(s, ap.info?.noise),

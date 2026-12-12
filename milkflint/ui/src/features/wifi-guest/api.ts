@@ -212,7 +212,7 @@ export async function loadAllGuests(): Promise<Record<GuestId, Guest[]>> {
             mac: s.mac.toLowerCase(),
             name: lease?.hostname,
             ip: lease?.ipaddr,
-            band: apBand(ap),
+            band: apBand(ap, s),
             signal: s.signal_avg ?? s.signal,
             snr: stationSnr(s, ap.info?.noise),
             connected: s.connected_time,
