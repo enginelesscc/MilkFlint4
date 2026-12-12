@@ -83,9 +83,8 @@ export function HttpsCard({ h, id }: { h: Https; id: string }): ReactElement | n
         )}
         {serve && form.https && (
           <Note tone="info" icon={<InfoIcon />} className="border-t pt-3">
-            The first time, your browser warns that the connection isn’t private: the certificate is the router’s own, not one
-            from an authority browsers know. Check that the fingerprint it shows matches the one under Certificate, then continue.
-            Each address (and each browser) asks once.
+            Your browser may warn you about the router’s self-signed certificate. Before you continue, compare the certificate
+            fingerprint in your browser with the one under Certificate. Each browser may ask again if you use a different address.
           </Note>
         )}
       </CardContent>

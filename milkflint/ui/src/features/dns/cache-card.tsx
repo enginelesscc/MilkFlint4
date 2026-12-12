@@ -150,8 +150,8 @@ export function CacheCard({
           )}
           {adguard && !form.devices.own && (
             <Note tone="info" icon={<InfoIcon />}>
-              AdGuard Home keeps a small cache of its own in front of this one, so your devices’ repeat lookups don’t wait for the
-              round trip to it. This one keeps what AdGuard Home passes on, and the router’s own lookups.
+              AdGuard Home checks its cache first. This cache handles requests passed on by AdGuard Home and lookups from the
+              router itself.
             </Note>
           )}
           <section aria-labelledby="dns-keeps" className="flex flex-col">

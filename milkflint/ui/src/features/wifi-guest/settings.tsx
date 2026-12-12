@@ -290,7 +290,7 @@ export function NetworkSettings({
   const addressFixed = net.addressFixed ? `Set up differently outside MilkFlint (${id}), so it’s left as it is here.` : undefined;
   let addressHint: string | undefined;
   if (range !== undefined && !net.addressFixed)
-    addressHint = `Devices get ${intToIp(Math.floor(range / 256) * 256 + 100)} to ${intToIp(Math.floor(range / 256) * 256 + 249)}, on a network of their own.`;
+    addressHint = `Guest addresses range from ${intToIp(Math.floor(range / 256) * 256 + 100)} to ${intToIp(Math.floor(range / 256) * 256 + 249)}.`;
 
   const bandsField: ReactNode = (
     <Field
@@ -477,7 +477,7 @@ export function NetworkSettings({
               label="Speed limit"
               error={errors[`${id}-speed`]}
               {...explain(
-                'For all its devices together, shared evenly between them. Leave a box empty for no limit that way. It’s a queue of its own on the network’s bridge, where upload is what its devices download.',
+                'All devices on this network share the limit. Leave a field blank for unlimited speed in that direction. On the guest bridge, SQM upload corresponds to guest downloads.',
                 [`sqm.${queue}.upload`, `sqm.${queue}.download`],
               )}
             >

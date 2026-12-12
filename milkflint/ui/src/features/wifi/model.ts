@@ -22,14 +22,9 @@ import { keyError, passwordless, personalKey, SIX_GHZ_ERROR, sixGhzSecurity } fr
 import { type SprSetting, sprDriverMode, sprOption, sprRadioOptions } from './spatial-reuse';
 import { type TwtSetting, twtDriverOptions, twtRadioOptions, twtRestarts } from './twt';
 
-export const noFaster = 'The Wi-Fi chip handles each of these ciphers in hardware.';
-
-// LuCI's "Cipher": the part of OpenWrt's `encryption` after its first '+'
-// (sae-mixed+gcmp). Auto leaves it off, which is CCMP for every mode above.
-// The MT7986 takes all four AES ciphers into hardware (mt7915_set_key), so
-// none costs the router CPU or mac80211's 802.3 offload. A forced cipher is
-// the group cipher too (broadcasts and multicasts, to every device). WPA
-// (v1) has no GCMP or 256-bit ciphers; TKIP is only offered where WPA is.
+// The cipher is the suffix of OpenWrt's encryption value (sae+gcmp).
+// Auto omits it so wifi-scripts can select the defaults for this radio.
+// WPA v1 has no GCMP or 256-bit ciphers.
 export const cipherOptions = [
   { value: 'ccmp', label: 'CCMP (AES)', modes: ['sae-mixed', 'sae', 'psk2', 'psk-mixed'], warning: undefined },
   {
@@ -54,8 +49,7 @@ export const cipherOptions = [
     value: 'tkip+ccmp',
     label: 'TKIP and CCMP (AES)',
     modes: ['psk-mixed'],
-    warning:
-      'Devices that join with TKIP are held to 54 Mbit/s, and broadcasts to every device use TKIP too. TKIP is long outdated: use it only while a WPA-only device needs it.',
+    warning: 'TKIP limits legacy connections to 54 Mbit/s and weakens broadcast encryption. Use it only if a device requires it.',
   },
 ] as const;
 

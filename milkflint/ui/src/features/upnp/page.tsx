@@ -117,7 +117,7 @@ function Answer({ saved, mappings }: { saved: UpnpForm; mappings: readonly Mappi
           status={saved.enabled ? <Badge variant="success">On</Badge> : <Badge variant="secondary">Off</Badge>}
         >
           {saved.enabled
-            ? 'Devices on your network can open ports on your internet address to themselves for a while; the router closes each when the device lets go of it or its time runs out.'
+            ? 'Devices on your network can request temporary port forwards. The router closes each port when the device releases it or the lease expires.'
             : 'Devices can’t open ports themselves, so games and consoles may report a strict NAT type. Ports you open by hand still work.'}
         </Cell>
         <Cell

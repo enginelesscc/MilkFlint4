@@ -99,7 +99,7 @@ export function DeviceSheet({
         <DialogField
           id="dev-name"
           label="Name"
-          hint="Shown on these pages; your other devices can reach it by this name too."
+          hint="Use this name to identify the device on your local network."
           error={badName}
         >
           <Input
@@ -118,13 +118,12 @@ export function DeviceSheet({
           id="dev-reserve"
           checked={reserve}
           onChange={setReserve}
-          title="Always give it the same address"
-          hint="Handy for port forwards and printers."
+          title="Reserve an IP address"
+          hint="A fixed address is useful for printers and port forwarding."
           why={
             <>
-              A DHCP reservation: a host section in <code className="font-mono">/etc/config/dhcp</code> with its MAC address and{' '}
-              <code className="font-mono">ip</code>. The device moves to it when it next renews its address; reconnecting it moves
-              it at once.
+              The router saves the MAC address and reserved IP address in <code className="font-mono">/etc/config/dhcp</code>. The
+              reservation takes effect when the device renews its DHCP lease. Reconnect the device to request a new lease.
             </>
           }
         />
@@ -159,7 +158,7 @@ export function DeviceSheet({
             </GoLink>
             <p className="text-xs text-muted-foreground" aria-live="polite">
               {control === undefined
-                ? 'On Device control: a bedtime, school hours, a pause, or blocked always.'
+                ? 'Set a schedule, pause access or block this device in Device control.'
                 : `${control.who === undefined ? '' : `${control.who} · `}${control.text}${control.next === undefined ? '' : `. ${control.next}`}.`}
             </p>
           </div>

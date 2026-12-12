@@ -228,9 +228,8 @@ export function GuestWifiPage(): ReactElement {
           <DialogHeader>
             <DialogTitle>Add a guest network</DialogTitle>
             <DialogDescription>
-              A network of its own, with its own Wi-Fi name and addresses: its devices get the internet, but not your devices or
-              those on your other guest networks. Each one shares its bands’ airtime and adds its own beacons (about 0.5% of the
-              airtime per band), so there can be up to {String(GUEST_IDS.length)}.
+              Guest devices can access the internet but cannot reach your main network or other guest networks. Each guest network
+              shares airtime with the others on the same band. You can create up to {String(GUEST_IDS.length)} guest networks.
             </DialogDescription>
           </DialogHeader>
           <KindChoice label="What it’s for" onPick={add} />
@@ -246,8 +245,8 @@ export function GuestWifiPage(): ReactElement {
           <DialogHeader>
             <DialogTitle>Remove {confirmRemove === undefined ? 'this network' : labelOf(confirmRemove.form)}?</DialogTitle>
             <DialogDescription>
-              Its access points, its interface and address, its DHCP pool, its firewall zone and rules and its speed limit all go,
-              here. To only pause it, turn it off instead.{dirty ? ' Changes you haven’t saved are dropped too.' : ''}
+              This removes the Wi-Fi network, interface, DHCP pool, firewall zone, rules and speed limit. To pause access and keep
+              these settings, turn the network off.{dirty ? ' Changes you haven’t saved are dropped too.' : ''}
             </DialogDescription>
           </DialogHeader>
           {confirmRemove !== undefined && Object.keys(confirmRemove.aps).length > 0 && (

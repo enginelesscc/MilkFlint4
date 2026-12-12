@@ -228,7 +228,7 @@ function ClassBadge({ cls, paced, applied }: { cls: AirtimeClass; paced: boolean
       <Badge
         variant="outline"
         className="border-dashed font-normal text-muted-foreground"
-        title="What the policy would make of its link. It’s off on this band."
+        title="This estimate shows how the policy would affect this device. The policy is off on this band."
       >
         {label}
       </Badge>

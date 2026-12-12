@@ -53,7 +53,7 @@ export function airtimeMeasuring(forms: readonly { airtime: boolean }[]): boolea
 
 /** What having it on costs, said under the switches */
 export const AIRTIME_COST_NOTE =
-  'While it’s on for any band, the router measures every Wi-Fi device once a second, which uses some CPU. It’s off unless you turn it on.';
+  'Enabling this on any band checks all Wi-Fi devices once per second and increases CPU usage. It is off by default.';
 
 /**
  * What the policy does on a band: applied; switched off, so only watched; or

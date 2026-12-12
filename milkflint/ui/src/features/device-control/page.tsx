@@ -406,9 +406,7 @@ function Body({
           </span>
           <h2 className="text-lg font-semibold">Choose when devices can use the internet</h2>
           <p className="max-w-prose text-sm text-muted-foreground">
-            Put devices in a group (Sam’s iPad, phone and Switch, or the games consoles) so one set of times covers them all, or
-            give a single device times of its own: a bedtime, school hours, or off until you say. You can pause them, or give
-            extra time, from here or from Home.
+            Set an access schedule for one device or a group. You can pause access or grant extra time here or on the Home page.
           </p>
           <div className="mt-1 flex flex-wrap gap-2">
             <Button

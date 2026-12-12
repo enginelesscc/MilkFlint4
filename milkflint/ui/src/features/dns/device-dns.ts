@@ -52,7 +52,7 @@ export function validateDeviceDns(d: DeviceDns, routerIp: string, prefix: number
   const v6 = splitAddresses(d.ipv6);
   if (v4.length === 0 && v6.length === 0) e.ipv4 = 'Enter your DNS server’s address.';
   else if (v4.some((ip) => ipToInt(ip) === undefined)) e.ipv4 = 'IPv4 addresses, separated by commas.';
-  else if (v4.includes(routerIp)) e.ipv4 = 'That’s the router: choose This router above instead.';
+  else if (v4.includes(routerIp)) e.ipv4 = 'Select This router above to use the router’s address.';
   else if (!v4.every((ip) => inSubnet(ip, routerIp, prefix))) {
     e.ipv4 = `An address on your home network (the router is ${routerIp}). For a DNS service on the internet, use DNS servers above.`;
   }

@@ -60,7 +60,7 @@ export function validate(f: LanForm): Partial<Record<keyof LanForm, string>> {
     const second = Math.floor(ip / 65536) % 256;
     const isPrivate = first === 10 || (first === 172 && second >= 16 && second <= 31) || (first === 192 && second === 168);
     if (!isPrivate) e.ipaddr = 'Use a private address (10.x, 172.16–31.x or 192.168.x).';
-    else if (host === 0 || host === size - 1) e.ipaddr = 'That’s the network or broadcast address, not usable by the router.';
+    else if (host === 0 || host === size - 1) e.ipaddr = 'Choose a host address. Network and broadcast addresses are reserved.';
   }
   const start = Number(f.start);
   const limit = Number(f.limit);

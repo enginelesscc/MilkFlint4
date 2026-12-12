@@ -327,7 +327,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_resolver',
           label: 'DNS server for names',
-          hint: 'For the domain names in your lists. The router’s own DNS by default.',
+          hint: 'Resolve domain names in your lists using the router’s DNS settings or a server you specify.',
           placeholder: 'the router’s',
         },
       ],
@@ -344,7 +344,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_nicelimit',
           label: 'CPU priority',
-          hint: 'From -20 (first) to 19 (last); 0 by default. Higher keeps banIP’s updates further out of the way.',
+          hint: 'Process priority ranges from −20 (highest) to 19 (lowest). The default is 0.',
         },
         {
           name: 'ban_filelimit',
@@ -682,8 +682,8 @@ function CustomFile({ c, onChanged }: { c: BanipConfig; onChanged: () => void })
     <section className="flex flex-col gap-3 border-t pt-5">
       <h3 className="text-sm font-semibold">Your own lists’ file</h3>
       <p className="text-xs text-muted-foreground">
-        banIP reads /etc/banip/banip.custom.feeds instead of its own catalogue when it isn’t empty. MilkFlint keeps it as banIP’s
-        catalogue with your lists added, and again after an upgrade brings a new catalogue.{' '}
+        MilkFlint combines your custom lists with the banIP catalogue in /etc/banip/banip.custom.feeds and refreshes the catalogue
+        after upgrades.{' '}
         {c.custom?.state === 'edited'
           ? 'It was changed outside this page: take it over to edit your lists here, or restore banIP’s defaults.'
           : own.length === 0
@@ -846,7 +846,7 @@ function MailAccountForm({ c, onChanged }: { c: BanipConfig; onChanged: () => vo
       <h3 className="text-sm font-semibold">Sending them</h3>
       <p className="text-xs text-muted-foreground">
         The mail server msmtp sends through, as the account {m?.profile ?? 'ban_notify'} in /etc/msmtprc (only root can read it).
-        {m?.elsewhere === true ? ' That file has an account of this name of its own too: the one here comes after it.' : ''}
+        {m?.elsewhere === true ? 'An account with this name already exists in the file. The new entry will follow it.' : ''}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         {input('host', 'Server', { placeholder: 'smtp.example.com', mono: true })}

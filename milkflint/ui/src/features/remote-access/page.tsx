@@ -118,8 +118,8 @@ function Devices({
         title="Devices"
         description={
           rows.length === 0
-            ? 'Each phone or laptop that connects, with keys of its own.'
-            : 'Each with keys of its own. Open one for its QR code and config file.'
+            ? 'Add a device to create its own keys and connection profile.'
+            : 'Each device has a separate key pair. Select a device to view its QR code or download its configuration.'
         }
         action={add}
       />

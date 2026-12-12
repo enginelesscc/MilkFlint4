@@ -300,8 +300,7 @@ export function validate(f: NetForm, net: NetData, d: GuestData, others: readonl
     else if (host === 0 || host === 255) e[`${id}-ip`] = 'End it in 1 to 254.';
     else if (d.lan !== undefined && overlaps(ip, PREFIX, d.lan.ip, d.lan.prefix))
       e[`${id}-ip`] = 'That’s inside your main network (LAN): pick another range.';
-    else if (clash !== undefined)
-      e[`${id}-ip`] = `That’s the range of another network on the router (${clash.name}): pick another.`;
+    else if (clash !== undefined) e[`${id}-ip`] = `This range overlaps ${clash.name}. Choose a different range.`;
     else if (sibling !== undefined) e[`${id}-ip`] = `${labelOf(sibling)} uses that range: pick another.`;
   }
   if (!speedOk(f.downMbit) || !speedOk(f.upMbit)) e[`${id}-speed`] = 'Use 0.5 to 10,000 Mbit/s, or leave it empty for no limit.';

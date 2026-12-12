@@ -59,7 +59,7 @@ export function NeedsWifi6(): ReactElement {
 export function NoNetwork(): ReactElement {
   return (
     <NotHere>
-      This band has no network of its own.{' '}
+      No separate network is configured on this band.{' '}
       <a href={href('wifi')} className="font-medium link">
         Set it up in Networks &amp; radios
       </a>

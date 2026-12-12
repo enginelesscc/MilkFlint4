@@ -222,7 +222,7 @@ export type Result = z.output<typeof resultSchema>;
 const LOCKOUT_WHAT: Record<string, string> = {
   browser: 'this device (it has these pages open)',
   inside: 'your own network',
-  wan: 'the router’s own internet address',
+  wan: 'the router’s public IP address',
   gateway: 'your internet provider’s gateway',
   dns: 'a DNS server the router uses',
   ntp: 'a time server the router uses',

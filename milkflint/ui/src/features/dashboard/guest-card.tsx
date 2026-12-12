@@ -57,7 +57,7 @@ export function GuestCard(): ReactElement {
     return (
       <Widget aside={<StateBadge tone="off">None</StateBadge>}>
         <OffNote action={<WidgetLink href={href('wifi-guest')}>Set one up</WidgetLink>}>
-          A network of its own for visitors, kept apart from your devices.
+          Give visitors internet access on a separate Wi-Fi network.
         </OffNote>
       </Widget>
     );
