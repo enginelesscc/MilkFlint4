@@ -348,7 +348,7 @@ export function WifiRoamingPage(): ReactElement {
                 tr(
                   'Runs OpenWrt’s usteer daemon so this router can steer clients using 802.11k/v neighbor data. Recommended: On for multi-AP homes. Do not also run dawn. Other APs should share the SSID and FT settings, and ideally run usteer too.',
                 ),
-                ['usteer.@usteer.disabled'],
+                ['usteer.@usteer[-1].enabled'],
               )}
               status={
                 status?.usteerRunning === true ? (
