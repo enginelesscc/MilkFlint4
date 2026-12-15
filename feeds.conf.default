@@ -9,4 +9,4 @@ src-git telephony https://git.openwrt.org/feed/telephony.git
 #src-git oldpackages http://git.openwrt.org/packages.git
 #src-link custom /usr/src/openwrt/custom-feed
 # Burrow multi-provider WireGuard client; pin third-party code for reproducible builds.
-src-git burrow https://github.com/Aladex/burrow.git^9b8b1bc73cb683c47b9973ed890e8c97bc2ec016
+src-git burrow https://github.com/Aladex/burrow.git^47ad4a0ccdffde3b5906da35e5e84f1a2a62c9e4
