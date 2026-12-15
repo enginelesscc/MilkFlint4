@@ -1,0 +1,24 @@
+#!/bin/sh
+# Guest networks and VPNs can have active queues even when the WAN queue is off.
+. /lib/functions.sh
+on=0
+check_queue() {
+	local enabled
+	config_get_bool enabled "$1" enabled 0
+	[ "$enabled" = 0 ] || on=1
+}
+
+config_load sqm || exit 1
+config_foreach check_queue queue
+
+if [ "$on" = 0 ]; then
+	/etc/init.d/sqm disable || exit 1
+	[ "${1:-}" = boot ] || /etc/init.d/sqm stop
+elif ! /etc/init.d/sqm enabled; then
+	/etc/init.d/sqm enable || exit 1
+	# A first start also registers the procd reload trigger.
+	[ "${1:-}" = boot ] || /etc/init.d/sqm start
+elif [ "${1:-}" != boot ]; then
+	# The local sqm-scripts reload leaves unchanged queues running.
+	/etc/init.d/sqm reload
+fi

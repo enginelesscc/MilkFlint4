@@ -1,0 +1,6 @@
+{
+	"milkflint-sqm": {
+		"description": "Apply saved Smart Queue settings",
+		"write": { "ubus": { "milkflint.sqm": [ "sync" ] } }
+	}
+}

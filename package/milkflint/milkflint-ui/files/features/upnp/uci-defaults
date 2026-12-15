@@ -6,11 +6,18 @@ if [ -z "$(uci -q get milkflint.defaults.upnp)" ] && uci -q get upnpd.config > /
 	[ -n "$(uci -q get upnpd.config.enabled)" ] || uci set upnpd.config.enabled='0'
 	[ -n "$(uci -q get upnpd.config.secure_mode)" ] || uci set upnpd.config.secure_mode='1'
 	[ -n "$(uci -q get upnpd.config.upnp_lease_file6)" ] || uci set upnpd.config.upnp_lease_file6='/var/run/miniupnpd.leases6'
+	[ -n "$(uci -q get upnpd.config.igdv1)" ] || uci set upnpd.config.igdv1='0'
 	uci -q commit upnpd
 	uci -q batch <<-UCI
 		set milkflint.defaults=defaults
 		set milkflint.defaults.upnp='1'
 		commit milkflint
 	UCI
+fi
+# Restore the saved boot state after a firmware upgrade.
+if [ "$(uci -q get upnpd.config.enabled)" = 1 ]; then
+	/etc/init.d/miniupnpd enable
+else
+	/etc/init.d/miniupnpd disable
 fi
 exit 0

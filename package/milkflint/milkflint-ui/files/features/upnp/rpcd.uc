@@ -48,6 +48,18 @@ return {
 				return { mappings: out };
 			}
 		},
+		// The WAN hotplug script also checks whether the service is enabled.
+		sync: {
+			call: function() {
+				const enabled = cursor().get('upnpd', 'config', 'enabled');
+				if (enabled == null)
+					return { ok: false };
+				const rc = enabled == '1'
+					? system('/etc/init.d/miniupnpd enable && /etc/init.d/miniupnpd reload')
+					: system('/etc/init.d/miniupnpd disable && /etc/init.d/miniupnpd stop');
+				return { ok: rc == 0 };
+			}
+		},
 		// Stopping miniupnpd flushes its firewall chains, but it restores every
 		// mapping in the lease file when it starts, so remove that in between.
 		clear: {

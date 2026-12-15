@@ -1,0 +1,3 @@
+#!/bin/sh
+# The package provides the disabled WAN queue. Keep any existing queues.
+/usr/libexec/milkflint/sqm-sync boot

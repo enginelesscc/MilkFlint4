@@ -4138,6 +4138,7 @@
   "Set up the connection": "Verbindung einrichten",
   "Sets": "Mengen",
   "Sets the IPv4 Don’t Fragment bit on outer GRE packets. Disable if PMTU discovery is blocked upstream.": "Setzt den IPv4-Don’t-Fragment-Bit auf äußeren GRE-Paketen. Deaktivieren, wenn PMTU-Erkennung upstream blockiert ist.",
+  "Settings saved, but {0} could not apply them.": "Die Einstellungen wurden gespeichert, aber {0} konnte sie nicht übernehmen.",
   "Settings": "Einstellungen",
   "Settings saved. mesh11sd could not apply them.": "Einstellungen gespeichert. mesh11sd konnte sie nicht anwenden.",
   "Settings were saved, but Dropbear did not restart: {0}": "Einstellungen wurden gespeichert, aber Dropbear wurde nicht neu gestartet: {0}",

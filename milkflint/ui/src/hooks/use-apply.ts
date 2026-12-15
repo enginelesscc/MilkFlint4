@@ -8,6 +8,7 @@
 import { tr } from '@/lib/i18n';
 import { useCallback, useState } from 'react';
 import { applyUnchecked, applyWithRollback, type Change, confirm, firewallError, rollback, stage } from '@/lib/api/uci';
+import { syncServices } from '@/lib/api/services';
 import { errorMessage } from '@/lib/utils';
 
 /** How long rpcd keeps a firewall change's rollback armed while nft checks it. */
@@ -63,7 +64,11 @@ export function useApply(onApplied?: () => void): {
           }
           await confirm();
         }
-        setState({ phase: 'done', nothingChanged: false, note: options?.note });
+        // Only update services once the firewall change is confirmed.
+        const failed = await syncServices(changes);
+        if (failed !== undefined)
+          setState({ phase: 'failed', message: tr('Settings saved, but {0} could not apply them.', failed) });
+        else setState({ phase: 'done', nothingChanged: false, note: options?.note });
         onApplied?.();
       } catch (err) {
         setState({ phase: 'failed', message: errorMessage(err) });
