@@ -210,13 +210,17 @@ const methods = {
 			const r = agh.api('GET', `/control/filtering/check_host?name=${domain}${client_q}`, null, API_S);
 			if (type(r) != 'object')
 				return { ok: false, error: 'AdGuard Home did not answer the domain check.' };
+			// 1.0 dropped filter_id and rule. The applied rule is rules[0]
+			// (filter_list_id + text). Keep the old names for the page.
+			const rules = type(r.rules) == 'array' ? r.rules : [];
+			const first = length(rules) ? rules[0] : null;
 			return {
 				ok: true,
 				domain,
 				reason: r.reason ?? 'NotFilteredNotFound',
-				rule: r.rule ?? null,
+				rule: first?.text ?? r.rule ?? null,
 				service_name: r.service_name ?? null,
-				filter_id: r.filter_id ?? null
+				filter_id: first?.filter_list_id ?? r.filter_id ?? null
 			};
 		}
 	},

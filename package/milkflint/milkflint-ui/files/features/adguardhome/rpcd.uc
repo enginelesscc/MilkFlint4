@@ -64,7 +64,7 @@ function stats_reply() {
 // browsing and parental control
 const blocked_of = (s) => (s.num_blocked_filtering ?? 0) + (s.num_replaced_safebrowsing ?? 0) + (s.num_replaced_parental ?? 0);
 
-// lookups in its statistics' window (24 hours), and how many it blocked
+// lookups in the configured statistics period, and how many it blocked
 function stats() {
 	const s = stats_reply();
 	if (s == null)
@@ -177,10 +177,12 @@ function pause(on) {
 
 function save_config(text) {
 	mkdir('/etc/adguardhome', 0o700);
+	// A clean image may have no /srv yet.
+	if (system('mkdir -p -m 0700 /srv/adguardhome/querylog') != 0)
+		return false;
 	if (!agh.write_atomic(agh.CONFIG, text, 0o600))
 		return false;
-	system(`chown -R adguardhome:adguardhome /etc/adguardhome`);
-	return true;
+	return system('chown adguardhome:adguardhome /etc/adguardhome /etc/adguardhome/AdGuardHome.yaml /srv/adguardhome /srv/adguardhome/querylog') == 0;
 }
 
 // MilkFlint's own account's password (root only), made the first time

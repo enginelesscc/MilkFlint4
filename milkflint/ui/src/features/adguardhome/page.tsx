@@ -18,6 +18,7 @@ import {
 import { type ReactElement, type ReactNode, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
+import { explain } from '@/components/explain';
 import { Field } from '@/components/field';
 import { PageHeader } from '@/components/layout/page-header';
 import { FormSkeleton, LoadError } from '@/components/page-states';
@@ -485,8 +486,25 @@ function Answer({
       <div className="flex flex-col gap-3 p-5">
         <div className="flex items-center justify-between gap-4">
           <Badge variant={BADGE[state.tone]}>{state.label}</Badge>
-          {configured && !ap && (
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-lg font-semibold tracking-tight">{headline(s)}</h2>
+          <p className="max-w-prose text-sm text-muted-foreground">{state.text}</p>
+        </div>
+        {configured && !ap && (
+          <Field
+            id="adguard-enabled"
+            label="AdGuard Home"
+            className="py-0"
+            {...explain(
+              tr(
+                'AdGuard Home handles DNS requests. Choose what to block under Content filtering. Turning off AdGuard Home pauses filtering and keeps your settings.',
+              ),
+              ['adguardhome.config.enabled'],
+            )}
+          >
             <Switch
+              id="adguard-enabled"
               aria-label={tr('AdGuard Home on')}
               checked={on}
               disabled={busy !== undefined}
@@ -494,12 +512,8 @@ function Answer({
                 run('enable', () => enableAdGuard(v));
               }}
             />
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-lg font-semibold tracking-tight">{headline(s)}</h2>
-          <p className="max-w-prose text-sm text-muted-foreground">{state.text}</p>
-        </div>
+          </Field>
+        )}
         {configured && !ap && !on && (
           <p className="max-w-prose text-sm">
             {tr(

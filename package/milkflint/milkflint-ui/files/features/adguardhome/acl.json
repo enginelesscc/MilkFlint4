@@ -6,7 +6,7 @@
 			"uci": [ "adguardhome", "firewall", "milkflint" ]
 		},
 		"write": {
-			"ubus": { "milkflint.adguardhome": [ "setup", "enable", "fallback", "credentials", "router_login", "open", "repair" ] },
+			"ubus": { "milkflint.adguardhome": [ "setup", "enable", "fallback", "credentials", "router_login", "open", "repair", "update_check", "update" ] },
 			"uci": [ "firewall" ]
 		}
 	}

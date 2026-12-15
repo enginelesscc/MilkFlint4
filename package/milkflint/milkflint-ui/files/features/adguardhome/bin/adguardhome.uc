@@ -204,7 +204,7 @@ export function yaml_config(o) {
 		'  enabled: true',
 		'  file_enabled: true',
 		'statistics:',
-		'  interval: 24h',
+		'  interval: 7d',
 		'  enabled: true',
 		'filters: []',
 		'whitelist_filters: []',
@@ -226,7 +226,7 @@ export function yaml_config(o) {
 		'log:',
 		'  enabled: true',
 		'  verbose: false',
-		'schema_version: 34',
+		'schema_version: 35',
 		''
 	]);
 };
