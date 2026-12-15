@@ -1637,6 +1637,7 @@
   "Enter a network name of 1 to 32 bytes. Some characters use more than one byte.": "Geben Sie einen WLAN-Namen von 1 bis 32 Bytes ein. Manche Zeichen verwenden mehr als ein Byte.",
   "Enter a server ID from this provider’s Burrow server list, such as DE#1. Burrow checks the selected server when it applies the tunnel.": "Geben Sie eine Server-ID aus der Burrow-Serverliste dieses Anbieters ein, z. B. DE#1. Burrow prüft den ausgewählten Server, wenn der Tunnel angewendet wird.",
   "Enter a six-digit PIN to enable the panel lock.": "Geben Sie eine sechsstellige PIN ein, um die Panel-Sperre zu aktivieren.",
+  "Enter a host address on one of the router’s local networks.": "Geben Sie eine Geräteadresse aus einem lokalen Netzwerk des Routers ein.",
   "Enter a speed of 10 Gbit/s or less.": "Geben Sie eine Geschwindigkeit von 10 Gbit/s oder weniger ein.",
   "Enter a speed of at least 0.001 Mbit/s.": "Geben Sie eine Geschwindigkeit von mindestens 0,001 Mbit/s ein.",
   "Enter a unicast MAC address like aa:bb:cc:dd:ee:ff, or leave blank for hardware default.": "Geben Sie eine Unicast-MAC-Adresse wie aa:bb:cc:dd:ee:ff ein oder lassen Sie das Feld leer für den Hardware-Standard.",

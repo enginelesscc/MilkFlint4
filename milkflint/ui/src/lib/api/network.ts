@@ -123,13 +123,60 @@ export function getNeighbors(): Promise<Neighbor[]> {
   return call('milkflint', 'neighbors', {}, z.object({ neighbors: z.array(neighborSchema) })).then((r) => r.neighbors);
 }
 
-// Linux NUD_* states: answered recently (or being checked right now).
+// Linux NUD_* states. STALE is an idle device the kernel still knows how to
+// reach: wired clients sit here between packets and are online. PERMANENT is
+// a static neighbour. FAILED and INCOMPLETE are not.
 const NUD_REACHABLE = 0x02;
+const NUD_STALE = 0x04;
 const NUD_DELAY = 0x08;
 const NUD_PROBE = 0x10;
+const NUD_PERMANENT = 0x80;
 
 export function isReachable(n: Neighbor): boolean {
-  return (n.state & (NUD_REACHABLE | NUD_DELAY | NUD_PROBE)) !== 0;
+  return (n.state & (NUD_REACHABLE | NUD_STALE | NUD_DELAY | NUD_PROBE | NUD_PERMANENT)) !== 0;
+}
+
+// Include common secondary uplinks such as wanb, wan2 and wwan.
+export function isUplinkInterface(name: string): boolean {
+  return /^(?:w?wan(?:[a-z]|[0-9]+|_.*)?|modem|loopback|lo)$/.test(name);
+}
+
+export interface Ipv4Subnet {
+  /** Interface section this address belongs to: lan, guest, iot. */
+  name: string;
+  address: string;
+  mask: number;
+}
+
+/**
+ * IPv4 subnets the router itself is on, other than the internet side.
+ * A /25 guest VLAN counts; a /32 tunnel address does not (it has no hosts).
+ */
+export function localIpv4Subnets(interfaces: readonly Pick<NetworkInterface, 'interface' | 'ipv4-address'>[]): Ipv4Subnet[] {
+  const out: Ipv4Subnet[] = [];
+  for (const i of interfaces) {
+    if (isUplinkInterface(i.interface)) continue;
+    for (const a of i['ipv4-address'] ?? []) {
+      if (a.mask < 1 || a.mask > 30) continue;
+      out.push({ name: i.interface, address: a.address, mask: a.mask });
+    }
+  }
+  return out;
+}
+
+/** Whether `ip` is a usable host address in any of `subnets`. */
+export function inAnySubnet(ip: string, subnets: readonly Ipv4Subnet[]): boolean {
+  return subnets.some((s) => inSubnet(ip, s.address, s.mask));
+}
+
+/** The most specific local subnet `ip` sits in, when it sits in one. */
+export function subnetOf(ip: string, subnets: readonly Ipv4Subnet[]): Ipv4Subnet | undefined {
+  let best: Ipv4Subnet | undefined;
+  for (const s of subnets) {
+    if (!inSubnet(ip, s.address, s.mask)) continue;
+    if (best === undefined || s.mask > best.mask) best = s;
+  }
+  return best;
 }
 
 const hintSchema = z.object({

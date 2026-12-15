@@ -13,6 +13,7 @@ const device: Device = {
   name: 'Laptop',
   ip: '192.168.1.23',
   online: true,
+  network: 'lan',
   leaseExpires: undefined,
   reservation: undefined,
   firstSeen: undefined,
@@ -29,6 +30,7 @@ const device: Device = {
     connected: 120,
     txBytes: undefined,
     rxBytes: undefined,
+    node: undefined,
   },
 };
 
@@ -64,6 +66,7 @@ test('device details distinguish the association from the additional negotiated 
     </TooltipProvider>,
   );
   const details = document.querySelector('[aria-labelledby="dev-now"]');
+  expect(details?.textContent).toContain(' · LAN');
   expect(details?.textContent).toContain('Association frequency6135 MHz');
   expect(details?.textContent).toContain('Other links5180 MHz');
 });

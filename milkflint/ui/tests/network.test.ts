@@ -7,10 +7,15 @@ import { wanBehindNat } from '../src/features/firewall/api.ts';
 import {
   globalIpv6,
   hintName,
+  inAnySubnet,
   inSubnet,
   intToIp,
   ipToInt,
   isPrivateMac,
+  isReachable,
+  isUplinkInterface,
+  localIpv4Subnets,
+  subnetOf,
   type NetworkInterface,
   prefixLength,
   wanInterfaces,
@@ -51,6 +56,53 @@ test('anything else is not an address', () => {
   ]) {
     assert.equal(ipToInt(bad), undefined, bad);
   }
+});
+
+test('a neighbour is online while the kernel can still reach it, including an idle one', () => {
+  const n = (state: number) => ({ ip: '192.168.1.10', mac: 'aa:00:00:00:00:01', dev: 'br-lan', state });
+  assert.equal(isReachable(n(0x02)), true, 'reachable');
+  assert.equal(isReachable(n(0x04)), true, 'stale');
+  assert.equal(isReachable(n(0x08)), true, 'delay');
+  assert.equal(isReachable(n(0x10)), true, 'probe');
+  assert.equal(isReachable(n(0x80)), true, 'permanent');
+  assert.equal(isReachable(n(0x01)), false, 'incomplete');
+  assert.equal(isReachable(n(0x20)), false, 'failed');
+});
+
+test('local subnets are every interface except the internet side', () => {
+  const iface = (name: string, address?: string, mask = 24): NetworkInterface => ({
+    interface: name,
+    up: true,
+    proto: 'static',
+    ...(address === undefined ? {} : { 'ipv4-address': [{ address, mask }] }),
+  });
+  assert.equal(isUplinkInterface('wan'), true);
+  assert.equal(isUplinkInterface('wan6'), true);
+  assert.equal(isUplinkInterface('wan_6'), true);
+  assert.equal(isUplinkInterface('guest'), false);
+  assert.equal(isUplinkInterface('wan2'), true);
+  assert.equal(isUplinkInterface('wanb'), true);
+  const subnets = localIpv4Subnets([
+    iface('lan', '10.232.85.1', 25),
+    iface('guest', '10.232.75.1'),
+    iface('iot', '10.232.95.1'),
+    iface('wan', '81.2.69.142'),
+    iface('tailscale', '100.64.1.2', 32),
+    iface('loopback', '127.0.0.1', 8),
+  ]);
+  assert.deepEqual(subnets, [
+    { name: 'lan', address: '10.232.85.1', mask: 25 },
+    { name: 'guest', address: '10.232.75.1', mask: 24 },
+    { name: 'iot', address: '10.232.95.1', mask: 24 },
+  ]);
+  assert.equal(subnetOf('10.232.75.20', subnets)?.name, 'guest');
+  assert.equal(subnetOf('10.232.85.20', subnets)?.name, 'lan');
+  assert.equal(subnetOf('81.2.69.1', subnets), undefined);
+  assert.equal(inAnySubnet('10.232.75.20', subnets), true);
+  assert.equal(inAnySubnet('10.232.95.9', subnets), true);
+  assert.equal(inAnySubnet('10.232.85.20', subnets), true);
+  assert.equal(inAnySubnet('81.2.69.1', subnets), false);
+  assert.equal(inAnySubnet('10.232.85.200', subnets), false, 'outside the /25');
 });
 
 test('a usable host address in the router’s subnet: not its network or broadcast address', () => {

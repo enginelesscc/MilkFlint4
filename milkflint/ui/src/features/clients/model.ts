@@ -4,7 +4,7 @@
 // device's name, the same on every page that lists devices (All devices,
 // Data usage, Home).
 import { tr } from '@/lib/i18n';
-import { inSubnet } from '@/lib/api/network';
+import { type Ipv4Subnet, subnetOf } from '@/lib/api/network';
 import { type Change, type Section, str } from '@/lib/api/uci';
 import { MLO_BAND } from '@/lib/api/wireless';
 import type { Device } from './api';
@@ -76,17 +76,36 @@ export function deviceCounts(devices: readonly Pick<Device, 'online' | 'wifi'>[]
   };
 }
 
-/** How it's connected now, in a few words: "5 GHz · Home", "Wired", "Offline". */
-export function connectionText(d: Pick<Device, 'online' | 'wifi'>): string {
-  if (d.wifi !== undefined)
-    return [d.wifi.band ?? tr('Wi-Fi'), d.wifi.ssid].filter((x) => x !== undefined && x !== '').join(' · ');
-  return d.online ? tr('Wired') : 'Offline';
+/** The network a device is on, as the list says it: LAN, Guest, Guest 2, or the interface's own name. */
+export function placeLabel(name: string | undefined): string | undefined {
+  if (name === undefined || name === '') return undefined;
+  if (name === 'lan') return 'LAN';
+  const guest = /^guest(\d*)$/.exec(name);
+  if (guest !== null) {
+    const n = guest[1];
+    return n === undefined || n === '' ? tr('Guest') : `${tr('Guest')} ${n}`;
+  }
+  return name;
 }
 
-/** Whether a device matches what's typed in the search: its name, address, MAC or Wi-Fi network. */
-export function matches(d: Pick<Device, 'name' | 'ip' | 'mac' | 'wifi'>, query: string): boolean {
+/** How it's connected now, in a few words: "5 GHz · Home · LAN", "Wired · Guest", "Offline". */
+export function connectionText(d: Pick<Device, 'online' | 'wifi' | 'network'>): string {
+  const place = placeLabel(d.network);
+  if (d.wifi !== undefined) {
+    return [d.wifi.band ?? tr('Wi-Fi'), d.wifi.ssid, place, d.wifi.node].filter((x) => x !== undefined && x !== '').join(' · ');
+  }
+  const status = d.online ? tr('Wired') : 'Offline';
+  return place === undefined ? status : `${status} · ${place}`;
+}
+
+/** Whether a device matches what's typed in the search: its name, address, MAC, Wi-Fi network, LAN or mesh node. */
+export function matches(d: Pick<Device, 'name' | 'ip' | 'mac' | 'wifi' | 'network'>, query: string): boolean {
   const q = query.trim().toLowerCase();
-  return q === '' || [d.name, d.ip, d.mac, d.wifi?.ssid].some((v) => v?.toLowerCase().includes(q) === true);
+  const place = placeLabel(d.network);
+  return (
+    q === '' ||
+    [d.name, d.ip, d.mac, d.wifi?.ssid, d.network, place, d.wifi?.node].some((v) => v?.toLowerCase().includes(q) === true)
+  );
 }
 
 /** A name a device can have: it becomes its local name on the network. */
@@ -100,11 +119,19 @@ export function nameError(name: string): string | undefined {
 export function reserveError(
   ip: string,
   mac: string,
-  data: { devices: readonly Pick<Device, 'mac' | 'name' | 'reservation'>[]; routerIp: string; prefix: number },
+  data: {
+    devices: readonly Pick<Device, 'mac' | 'name' | 'reservation'>[];
+    routerIp: string;
+    prefix: number;
+    subnets?: readonly Ipv4Subnet[];
+  },
 ): string | undefined {
-  if (!inSubnet(ip, data.routerIp, data.prefix))
-    return tr('Use an address in your network ({0}/{1}).', data.routerIp, String(data.prefix));
-  if (ip === data.routerIp) return tr('This address is already assigned to the router.');
+  const nets = data.subnets ?? [{ name: 'lan', address: data.routerIp, mask: data.prefix }];
+  if (subnetOf(ip, nets) === undefined)
+    return nets.length > 1
+      ? tr('Enter a host address on one of the router’s local networks.')
+      : tr('Use an address in your network ({0}/{1}).', nets[0]?.address ?? data.routerIp, String(nets[0]?.mask ?? data.prefix));
+  if (nets.some((net) => net.address === ip)) return tr('This address is already assigned to the router.');
   const takenBy = data.devices.find((d) => d.mac !== mac && reservedIp(d.reservation) === ip);
   return takenBy === undefined ? undefined : tr('Already reserved for {0}.', takenBy.name ?? takenBy.mac);
 }

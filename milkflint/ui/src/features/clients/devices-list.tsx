@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { rowClick } from '../firewall/forms';
 import { HeadRow, RowButton } from '../firewall/table-parts';
 import type { Device } from './api';
-import { connectionText, deviceLabel, reservedIp } from './model';
+import { connectionText, deviceLabel, placeLabel, reservedIp } from './model';
 import { displaySpeed } from './speed';
 
 const columns = [
@@ -81,9 +81,9 @@ function Connection({ d }: { d: Device }): ReactElement {
       {d.wifi?.linkFrequencies !== undefined && d.wifi.linkFrequencies.length > 0 ? (
         <span className="flex min-w-0 flex-col gap-0.5">
           <span>{d.wifi.band}</span>
-          {d.wifi.ssid !== undefined && d.wifi.ssid !== '' && (
-            <span className="text-xs wrap-anywhere text-muted-foreground">{d.wifi.ssid}</span>
-          )}
+          <span className="text-xs wrap-anywhere text-muted-foreground">
+            {[d.wifi.ssid, placeLabel(d.network)].filter(Boolean).join(' · ')}
+          </span>
         </span>
       ) : (
         <span className="truncate">{connectionText(d)}</span>

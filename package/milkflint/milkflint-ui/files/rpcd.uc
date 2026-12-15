@@ -483,8 +483,8 @@ function signal_process(req) {
 }
 
 const methods = {
-	// IPv4 neighbours with the kernel's reachability state (NUD_*): a device
-	// is "online" when it answered recently, not just when it's remembered.
+	// IPv4 neighbours with the kernel's reachability state (NUD_*).
+	// The UI treats REACHABLE, STALE, DELAY, PROBE and PERMANENT as online.
 	neighbors: {
 		call: function() {
 			const out = [];

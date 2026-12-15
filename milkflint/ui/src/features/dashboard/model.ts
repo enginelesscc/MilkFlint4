@@ -12,23 +12,25 @@ import { possibleSamples, possibleTime } from '../network-quality/plausible';
 import { type ProbeSummary, summarize } from '../network-quality/score';
 
 /**
- * Wired devices online: neighbours on the LAN that answered recently and
- * aren't on the Wi-Fi, counted as All devices counts them. Undefined when the
- * router can't say (no neighbour table, or no LAN address).
+ * Wired devices online: neighbours on a local subnet (LAN, guest, another
+ * VLAN) that the kernel can still reach, and that aren't on the Wi-Fi.
+ * Counted as All devices counts them. Undefined when the router can't say
+ * (no neighbour table, or no local address).
  */
 export function wiredDevices(
   neighbors: readonly Neighbor[] | undefined,
-  lan: { address: string; mask: number } | undefined,
+  lans: readonly { address: string; mask: number }[] | undefined,
   wifiMacs: ReadonlySet<string>,
   skipIps: ReadonlySet<string>,
 ): number | undefined {
   // a router without the neighbour reader answers an empty list: then nothing is known
-  if (neighbors === undefined || neighbors.length === 0 || lan === undefined) return undefined;
+  if (neighbors === undefined || neighbors.length === 0 || lans === undefined || lans.length === 0) return undefined;
+  const own = new Set(lans.map((l) => l.address));
   const macs = new Set<string>();
   for (const n of neighbors) {
     const mac = n.mac.toLowerCase();
-    if (n.ip === lan.address || skipIps.has(n.ip) || wifiMacs.has(mac)) continue;
-    if (!inSubnet(n.ip, lan.address, lan.mask) || !isReachable(n)) continue;
+    if (own.has(n.ip) || skipIps.has(n.ip) || wifiMacs.has(mac)) continue;
+    if (!lans.some((l) => inSubnet(n.ip, l.address, l.mask)) || !isReachable(n)) continue;
     macs.add(mac);
   }
   return macs.size;
@@ -475,13 +477,7 @@ export function pathSteps(p: PathInput): { shared: PathStep[]; last: PathStep[] 
   return { shared, last };
 }
 
-/**
- * Where the Flint 2's chips protect themselves: the Wi-Fi firmware slows its
- * sending from 120 °C (mt7915's temp1_max), the 2.5G port chips raise their
- * alarm at 120 °C, and the CPU's thermal zone warns at 120 °C and powers the
- * router off at 125 °C. Its lower trip points drive a fan the Flint 2 doesn't
- * have, so nothing happens there.
- */
+/** Reference temperature for the dashboard colours. The kernel controls the fan. */
 export const CHIP_LIMIT_C = 120;
 /** Hot: within 10 °C of that limit. Warm: within 25 °C. Below, a normal working temperature. */
 export const HOT_C = CHIP_LIMIT_C - 10;

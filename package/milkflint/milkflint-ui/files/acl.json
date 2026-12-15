@@ -10,6 +10,7 @@
 				"iwinfo": [ "devices", "info", "assoclist", "freqlist", "txpowerlist", "countrylist", "survey" ],
 				"network.interface": [ "dump" ],
 				"network.device": [ "status" ],
+				"usteer": [ "get_clients", "remote_info" ],
 				"luci-rpc": [ "getDHCPLeases", "getHostHints", "getWirelessDevices" ],
 				"uci": [ "get", "changes" ],
 				"luci": [ "getTimezones", "getUnixtime", "getBuiltinEthernetPorts" ],

@@ -25,9 +25,11 @@ import type { Sample } from '@/features/network-quality/api';
 
 const REACHABLE = 0x02;
 const STALE = 0x04;
+const FAILED = 0x20;
 const lan = { address: '192.168.1.1', mask: 24 };
+const guest = { address: '10.232.75.1', mask: 24 };
 
-test('wired devices: answering LAN neighbours that aren’t on the Wi-Fi', () => {
+test('wired devices: reachable neighbours on a local subnet that aren’t on the Wi-Fi', () => {
   const n = (ip: string, mac: string, state = REACHABLE): { ip: string; mac: string; dev: string; state: number } => ({
     ip,
     mac,
@@ -46,12 +48,17 @@ test('wired devices: answering LAN neighbours that aren’t on the Wi-Fi', () =>
     // the router itself, and the main router in access point mode
     n('192.168.1.1', 'aa:00:00:00:00:05'),
     n('192.168.1.254', 'aa:00:00:00:00:06'),
+    // ARP failed: it is not online
+    n('192.168.1.15', 'aa:00:00:00:00:08', FAILED),
   ];
-  assert.equal(wiredDevices(neighbors, lan, new Set(['aa:00:00:00:00:03']), new Set(['192.168.1.254'])), 1);
+  assert.equal(wiredDevices(neighbors, [lan], new Set(['aa:00:00:00:00:03']), new Set(['192.168.1.254'])), 2);
+  const withGuest = [...neighbors, n('10.232.75.20', 'aa:00:00:00:00:07')];
+  assert.equal(wiredDevices(withGuest, [lan, guest], new Set(['aa:00:00:00:00:03']), new Set(['192.168.1.254'])), 3);
   // nothing known: no table, an empty one (a router without the reader), no LAN address
-  assert.equal(wiredDevices(undefined, lan, new Set(), new Set()), undefined);
-  assert.equal(wiredDevices([], lan, new Set(), new Set()), undefined);
+  assert.equal(wiredDevices(undefined, [lan], new Set(), new Set()), undefined);
+  assert.equal(wiredDevices([], [lan], new Set(), new Set()), undefined);
   assert.equal(wiredDevices(neighbors, undefined, new Set(), new Set()), undefined);
+  assert.equal(wiredDevices(neighbors, [], new Set(), new Set()), undefined);
 });
 
 test('busiest devices first, idle ones by signal', () => {

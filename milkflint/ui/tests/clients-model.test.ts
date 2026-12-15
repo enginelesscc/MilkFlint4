@@ -54,6 +54,7 @@ const device = (over: Partial<Device>): Device => ({
   name: undefined,
   ip: undefined,
   wifi: undefined,
+  network: undefined,
   online: false,
   leaseExpires: undefined,
   reservation: undefined,
@@ -62,7 +63,7 @@ const device = (over: Partial<Device>): Device => ({
   up: undefined,
   ...over,
 });
-const wifi = (band: string | undefined, ssid = 'home'): NonNullable<Device['wifi']> => ({
+const wifi = (band: string | undefined, ssid = 'home', node?: string): NonNullable<Device['wifi']> => ({
   band,
   ssid,
   signal: -50,
@@ -71,6 +72,7 @@ const wifi = (band: string | undefined, ssid = 'home'): NonNullable<Device['wifi
   connected: 60,
   txBytes: undefined,
   rxBytes: undefined,
+  node,
 });
 
 test('the answer counts online devices, on Wi-Fi by band (lowest first) and wired', () => {
@@ -102,20 +104,36 @@ test('the overview counts each Multi-Link device once, regardless of association
   );
 });
 
-test('how a device is connected, in words', () => {
+test('how a device is connected, in words, including its LAN and mesh node', () => {
   assert.equal(connectionText(device({ online: true, wifi: wifi('5 GHz', 'home') })), '5 GHz · home');
   assert.equal(connectionText(device({ online: true, wifi: wifi(undefined, '') })), 'Wi-Fi');
   assert.equal(connectionText(device({ online: true })), 'Wired');
   assert.equal(connectionText(device({})), 'Offline');
+  assert.equal(connectionText(device({ online: true, network: 'lan' })), 'Wired · LAN');
+  assert.equal(connectionText(device({ online: true, network: 'guest' })), 'Wired · Guest');
+  assert.equal(connectionText(device({ online: true, network: 'guest2' })), 'Wired · Guest 2');
+  assert.equal(connectionText(device({ online: false, network: 'iot' })), 'Offline · iot');
+  assert.equal(
+    connectionText(device({ online: true, network: 'lan', wifi: wifi('5 GHz', 'home', '10.232.85.2') })),
+    '5 GHz · home · LAN · 10.232.85.2',
+  );
 });
 
-test('search matches the name, address, MAC or Wi-Fi network, in any case', () => {
-  const d = device({ name: 'Pixel-8', ip: '192.168.1.110', wifi: wifi('5 GHz', 'Home') });
+test('search matches the name, address, MAC, Wi-Fi network, LAN or mesh node, in any case', () => {
+  const d = device({
+    name: 'Pixel-8',
+    ip: '192.168.1.110',
+    network: 'guest',
+    wifi: wifi('5 GHz', 'Home', '10.232.85.2'),
+  });
   assert.ok(matches(d, ''));
   assert.ok(matches(d, 'pixel'));
   assert.ok(matches(d, '1.110'));
   assert.ok(matches(d, 'EE:01'));
   assert.ok(matches(d, 'home'));
+  assert.ok(matches(d, 'guest'));
+  assert.ok(matches(d, 'Guest'));
+  assert.ok(matches(d, '10.232.85.2'));
   assert.ok(!matches(d, 'tv'));
 });
 
@@ -146,4 +164,11 @@ test('a device has one name on every page: yours, else the one it sent, else the
   assert.equal(UNNAMED_DEVICE, 'Unnamed device');
   assert.equal(deviceLabel(undefined), 'Unnamed device');
   assert.equal(deviceLabel('nas'), 'nas');
+});
+
+test('a guest reservation must be a host address and cannot take the router address', () => {
+  const data = { devices: [], routerIp: '192.168.1.1', prefix: 24, subnets: [{ name: 'guest', address: '10.0.0.1', mask: 25 }] };
+  assert.equal(reserveError('10.0.0.2', MAC, data), undefined);
+  assert.match(reserveError('10.0.0.1', MAC, data) ?? '', /router/);
+  assert.match(reserveError('10.0.0.127', MAC, data) ?? '', /network/);
 });

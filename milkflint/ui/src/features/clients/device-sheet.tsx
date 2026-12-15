@@ -38,7 +38,7 @@ export function DeviceSheet({
   const otherLinks = device.wifi?.linkFrequencies?.filter((freq) => freq !== associated) ?? [];
   const [name, setName] = useState(device.name ?? '');
   const [reserve, setReserve] = useState(reservedIp(device.reservation) !== undefined);
-  const [ip, setIp] = useState(device.ip ?? '');
+  const [ip, setIp] = useState(reservedIp(device.reservation) ?? device.ip ?? '');
   const ipError = reserve ? reserveError(ip, device.mac, data) : undefined;
   const badName = nameError(name);
   // its Device control state, read once the sheet opens (router mode only)
