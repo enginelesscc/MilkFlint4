@@ -41,7 +41,7 @@ export function multiQueueValue(choice: MultiQueue): string | undefined {
 
 /** Whether the download uses multi-queue CAKE at this download speed (kbit/s), on a PPPoE line or not. */
 export function usesMultiQueue(downloadKbit: number, choice: MultiQueue, pppoe: boolean): boolean {
-  return choice === 'auto' ? downloadKbit >= multiQueueThresholdKbit(pppoe) : choice === 'on';
+  return downloadKbit > 0 && (choice === 'auto' ? downloadKbit >= multiQueueThresholdKbit(pppoe) : choice === 'on');
 }
 
 /**

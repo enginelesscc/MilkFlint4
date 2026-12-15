@@ -306,10 +306,11 @@ test('with Smart Queue off, a speed is checked when it’s written', () => {
   // the automatic choices that go with it; it was let through before
   const off = load([queue({ enabled: '0' })]);
   assert.deepEqual(validate(off.form, off), {});
-  for (const typed of ['', 'abc', '0', '-5', '1e999']) {
+  for (const typed of ['', 'abc', '-5', '1e999']) {
     assert.notEqual(validate({ ...off.form, downloadMbit: typed }, off).downloadMbit, undefined, typed);
     assert.notEqual(validate({ ...off.form, uploadMbit: typed }, off).uploadMbit, undefined, typed);
   }
+  assert.deepEqual(validate({ ...off.form, downloadMbit: '0', uploadMbit: '50' }, off), {}, '0 leaves that direction unshaped');
   assert.deepEqual(validate({ ...off.form, downloadMbit: '640', uploadMbit: '50' }, off), {});
   // a new queue writes both speeds, on or off
   const none = load([]);
@@ -321,6 +322,7 @@ test('a speed under 1 kbit/s is refused: written as 0, it would mean don’t sha
   const data = load([queue()]);
   assert.match(validate({ ...data.form, downloadMbit: '0.0004' }, data).downloadMbit ?? '', /at least 0\.001/);
   assert.match(validate({ ...data.form, enabled: false, uploadMbit: '0.0004' }, data).uploadMbit ?? '', /at least 0\.001/);
+  assert.deepEqual(validate({ ...data.form, downloadMbit: '0', uploadMbit: '40' }, data), {}, 'download 0 is egress only');
   assert.deepEqual(validate({ ...data.form, downloadMbit: '0.001', uploadMbit: '0.001' }, data), {});
   assert.notEqual(validate({ ...data.form, downloadMbit: '10001' }, data).downloadMbit, undefined);
 });
@@ -471,4 +473,19 @@ test('the Interface choices leave out the VPN’s tunnel and the guest networks�
   // the reason: a queue there is the VPN's or a guest network's, and the page loses its own
   assert.equal(internetQueue([queue({ interface: 'wg_out' })]), undefined);
   assert.equal(internetQueue([queue({ interface: 'br-guest' })]), undefined);
+});
+
+test('one direction can be unlimited, even with multi-queue selected', () => {
+  const data = load([
+    queue({ enabled: '1', download: '2000000', upload: '40000', use_mq: '1', iqdisc_opts: 'autorate-ingress' }),
+  ]);
+  const form = { ...data.form, multiQueue: 'on' as const, downloadMbit: '0' };
+  assert.deepEqual(validate(form, data), {});
+  const change = toChanges(form, data).find((c) => c.config === 'sqm' && c.op === 'set');
+  assert.ok(change?.op === 'set');
+  assert.equal(change.values['download'], '0');
+  assert.equal(change.values['use_mq'], '0');
+  assert.deepEqual(validate({ ...form, multiQueue: 'off', downloadMbit: '10', uploadMbit: '0' }, data), {});
+  assert.ok(validate({ ...form, uploadMbit: '0' }, data).uploadMbit !== undefined);
+  assert.ok(validate({ ...form, downloadMbit: ' ' }, data).downloadMbit !== undefined);
 });

@@ -336,14 +336,20 @@ export type SqmErrors = Partial<Record<'downloadMbit' | 'uploadMbit' | 'multiQue
 export function validate(f: SqmForm, data: SqmData): SqmErrors {
   const e: SqmErrors = {};
   for (const key of ['downloadMbit', 'uploadMbit'] as const) {
-    // with Smart Queue off, a speed is checked when it's written: a new
-    // queue's, or one that changed. sqm takes 0 or a word for "don't shape",
-    // and the automatic choices go with the speed.
-    if (!f.enabled && f.section !== undefined && kbit(f[key]) === kbit(data.form[key])) continue;
-    const v = Number(f[key]);
-    if (!Number.isFinite(v) || v <= 0) e[key] = tr('Enter your connection speed in Mbit/s, for example 450.');
-    else if (kbit(f[key]) < 1) e[key] = tr('Enter a speed of at least 0.001 Mbit/s.');
+    if (!f.enabled && f.section !== undefined && f[key] === data.form[key]) continue;
+    const raw = f[key].trim();
+    const v = Number(raw);
+    if (raw === '' || !Number.isFinite(v) || v < 0) e[key] = tr('Enter a speed in Mbit/s or 0 for no limit.');
+    else if (v > 0 && v < 0.001) e[key] = tr('Enter a speed of at least 0.001 Mbit/s.');
     else if (v > 10_000) e[key] = tr('Enter a speed of 10 Gbit/s or less.');
+  }
+  // An existing disabled queue may still have both rates at their defaults.
+  const checkRates =
+    f.enabled || f.section === undefined || f.downloadMbit !== data.form.downloadMbit || f.uploadMbit !== data.form.uploadMbit;
+  if (checkRates && Number(f.downloadMbit) === 0 && Number(f.uploadMbit) === 0) {
+    const message = tr('Set a limit for downloads, uploads or both.');
+    e.downloadMbit ??= message;
+    e.uploadMbit ??= message;
   }
   // the kernel refuses a multi-queue CAKE that estimates the line's speed,
   // and the download then goes unshaped

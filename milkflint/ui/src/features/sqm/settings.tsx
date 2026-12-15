@@ -62,7 +62,7 @@ function Speed({
   error: string | undefined;
   set: Set;
 }): ReactElement {
-  const way = id === 'downloadMbit' ? tr('download') : 'upload';
+  const way = id === 'downloadMbit' ? 'download' : 'upload';
   return (
     <Field
       id={id}
@@ -71,7 +71,7 @@ function Speed({
       {...explain(
         tr(
           'Measure your connection with Smart Queue off. Start at about 90% of the measured speed. Reduce this value if latency still rises under load. This sets the SQM {0} rate in kbit/s.',
-          way,
+          tr(way),
         ),
         [`sqm.@queue.${way}`],
       )}
@@ -300,7 +300,9 @@ export function SettingsCard({
     <Card>
       <CardHeading
         title={tr('Your line')}
-        description={tr('Start with 90% of the download and upload speeds you measured with Smart Queue off.')}
+        description={tr(
+          'Start with 90% of the speeds you measured with Smart Queue off. Enter 0 to leave one direction unlimited.',
+        )}
       />
       <CardContent>
         <div className="divide-y">

@@ -162,7 +162,7 @@ export function SqmPage(): ReactElement {
               String(multiQueueThresholdKbit(pppoeLine) / 1000),
               pppoeLine ? ' ' + tr('on PPPoE') : '',
             )
-          : saved.multiQueue === 'on'
+          : mqOn
             ? tr('On')
             : tr('Off')) + (spreadBy === undefined ? '' : tr(', a queue per CPU by {0}', spreadBy));
   const rssNote =
