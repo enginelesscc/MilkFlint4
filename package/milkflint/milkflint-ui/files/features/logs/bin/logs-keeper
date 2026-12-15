@@ -2,7 +2,7 @@
 // MilkFlint log keeper (procd service milkflint-logs, ui feature "logs").
 // Follows the system log and keeps up to three logs, as milkflint.logs says
 // (the init script passes the settings as arguments, e.g. persist=1 wifi=1
-// channel=1 mu=1 rrm=1 net=1 counters=0 snapshot=0 size=3 interval=10):
+// channel=1 mu=0 rrm=1 net=1 counters=0 snapshot=0 size=3 interval=10):
 // - persist=1: the whole system log, the kernel's lines included, in
 //   /root/milkflint-logs/system.log, so a reboot or a crash doesn't lose it
 //   (logd only keeps a small buffer in RAM);
@@ -84,7 +84,7 @@ function setting(name, fallback, lo, hi) {
 const PERSIST = args.persist == '1';
 const WIFI = args.wifi == '1';
 const CHANNEL = WIFI && args.channel != '0';
-const MU = WIFI && args.mu != '0';
+const MU = WIFI && args.mu == '1';
 const RRM = WIFI && args.rrm != '0';
 const NET = WIFI && args.net != '0';
 const COUNTERS = args.counters == '1';
@@ -1555,9 +1555,11 @@ function twt_count(phy) {
 
 // The MU/OFDMA and beamforming counters of a radio (its AP interface's
 // ethtool stats, which only read the driver's copy: no firmware command).
-// The DL/UL ones count while the driver's muru_debug is on (the image's
-// hotplug turns it on). ethtool needs rtnl, hence bounded().
+// The DL/UL ones count while the driver's muru_debug is on. ethtool needs rtnl, hence bounded().
 function mu_counters(dev) {
+	// Reading station counters on an AP MLD can crash older kernels.
+	if (match(dev, /^ap-mld/))
+		return null;
 	const out = bounded(`ethtool -S ${dev}`, 3000);
 	if (out == null)
 		return null;

@@ -101,7 +101,7 @@ export async function getLogSettings(): Promise<LogSettings> {
     wifi: bool(s, 'wifi', true),
     interval: str(s, 'wifi_interval') ?? '10',
     channel: bool(s, 'wifi_channel', true),
-    mu: bool(s, 'wifi_mu', true),
+    mu: bool(s, 'wifi_mu', false),
     rrm: bool(s, 'wifi_rrm', true),
     net: bool(s, 'wifi_net', true),
     radar: bool(s, 'radar', true),

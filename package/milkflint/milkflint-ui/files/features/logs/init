@@ -2,7 +2,7 @@
 # MilkFlint logs (ui feature "logs"): /usr/libexec/milkflint/logs-keeper
 # keeps the system log on the router's storage (milkflint.logs.persist),
 # writes the Wi-Fi log (milkflint.logs.wifi, with what it adds to the
-# devices' lines: wifi_channel, wifi_mu, wifi_rrm, wifi_net; on by default)
+# devices' lines: wifi_channel, wifi_rrm, wifi_net; wifi_mu is opt-in)
 # and, for chasing a dropout, the debug log (milkflint.logs.debug_counters,
 # debug_snapshot; off by default), and the DNS log (milkflint.logs.dns, off
 # by default; the Logs page turns dnsmasq's logqueries on with it), each up
@@ -34,10 +34,7 @@ on() {
 	[ "$(uci -q get milkflint.logs.$1)" = "0" ] && echo 0 || echo 1
 }
 
-# The driver's MU/RU statistics (muru_debug: a firmware query per band every
-# ten seconds) are only for the Wi-Fi log's MU/OFDMA line: on while that's
-# recorded. At boot there are no radios yet; the ieee80211 hotplug
-# (32-milkflint-muru) sets each one as it appears. Only a change is written.
+# Only enable driver statistics while the Wi-Fi log needs them.
 muru() {
 	local f
 	for f in /sys/kernel/debug/ieee80211/*/mt76/muru_debug; do
@@ -57,22 +54,21 @@ kfence() {
 }
 
 start_service() {
-	local persist=0 wifi counters=0 snapshot=0 dns=0
+	local persist=0 wifi mu=0 counters=0 snapshot=0 dns=0
 	kfence
 	[ "$(uci -q get milkflint.logs.persist)" = "1" ] && persist=1
 	wifi=$(on wifi)
 	[ "$(uci -q get milkflint.logs.debug_counters)" = "1" ] && counters=1
 	[ "$(uci -q get milkflint.logs.debug_snapshot)" = "1" ] && snapshot=1
 	[ "$(uci -q get milkflint.logs.dns)" = "1" ] && dns=1
-	if [ $wifi = 1 ]; then
-		muru "$(on wifi_mu)"
-	else
-		muru 0
-	fi
+	[ "$wifi" = 1 ] && [ "$(uci -q get milkflint.logs.wifi_mu)" = 1 ] && mu=1
+	muru "$mu"
 	# With all optional logs off the keeper only dates the kernel ring.
-	procd_open_instance
+	# Give procd a new instance when MU logging changes. Other MilkFlint
+	# saves leave the current log reader and its clock markers alone.
+	procd_open_instance "keeper-mu-$mu"
 	procd_set_param command /usr/bin/ucode /usr/libexec/milkflint/logs-keeper \
-		persist=$persist wifi=$wifi channel="$(on wifi_channel)" mu="$(on wifi_mu)" \
+		persist=$persist wifi=$wifi channel="$(on wifi_channel)" mu="$mu" \
 		rrm="$(on wifi_rrm)" net="$(on wifi_net)" counters=$counters snapshot=$snapshot dns=$dns \
 		size="$(number size 3 1 100)" interval="$(number wifi_interval 10 2 300)"
 	procd_set_param respawn 3600 5 0

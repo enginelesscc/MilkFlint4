@@ -38,7 +38,7 @@ function settings() {
 		persist: s.persist == '1',
 		wifi: s.wifi != '0',
 		channel: s.wifi_channel != '0',
-		mu: s.wifi_mu != '0',
+		mu: s.wifi_mu == '1',
 		rrm: s.wifi_rrm != '0',
 		net: s.wifi_net != '0',
 		radar: s.radar != '0',
