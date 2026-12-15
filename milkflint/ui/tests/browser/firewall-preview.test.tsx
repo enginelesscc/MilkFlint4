@@ -46,10 +46,10 @@ test('RuleSheet shows live change preview and highlights sensitive internet port
     </TooltipProvider>,
   );
 
-  await expect.element(screen.getByText('Change preview')).toBeVisible();
-  await expect.element(screen.getByText('High internet exposure')).toBeVisible();
+  const preview = screen.getByRole('region', { name: 'Change preview' });
+  await expect.element(preview.getByRole('status', { name: 'High internet exposure' })).toBeVisible();
 
   await screen.getByRole('button', { name: 'WireGuard' }).click();
-  await expect.element(screen.getByText('Scoped internet exposure')).toBeVisible();
-  await expect.element(screen.getByText(/on port 51820\./)).toBeVisible();
+  await expect.element(preview.getByRole('status', { name: 'Scoped internet exposure' })).toBeVisible();
+  await expect.element(preview.getByText(/on port 51820\./)).toBeVisible();
 });

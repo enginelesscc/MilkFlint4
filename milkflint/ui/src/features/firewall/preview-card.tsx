@@ -6,16 +6,19 @@ import { Badge } from '@/components/ui/badge';
 import type { ForwardChangePreviewData, RuleChangePreviewData } from './preview';
 
 function exposureBadge(exposure: 'none' | 'scoped' | 'high', label: string): ReactElement {
-  if (exposure === 'high') return <Badge variant="destructive">{label}</Badge>;
-  if (exposure === 'scoped') return <Badge variant="warning">{label}</Badge>;
-  return <Badge variant="success">{label}</Badge>;
+  const variant = exposure === 'high' ? 'destructive' : exposure === 'scoped' ? 'warning' : 'success';
+  return (
+    <Badge variant={variant} role="status" aria-label={label}>
+      {label}
+    </Badge>
+  );
 }
 
 export function RuleChangePreview({ preview }: { preview: RuleChangePreviewData }): ReactElement {
   const Icon = preview.exposure === 'high' ? ShieldAlertIcon : preview.actionTone === 'block' ? ShieldCheckIcon : ShieldIcon;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4" aria-label={tr('Change preview')}>
+    <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4" role="region" aria-label={tr('Change preview')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Icon className="size-4 text-primary" />
@@ -77,7 +80,7 @@ export function RuleChangePreview({ preview }: { preview: RuleChangePreviewData 
 
 export function ForwardChangePreview({ preview }: { preview: ForwardChangePreviewData }): ReactElement {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4" aria-label={tr('Change preview')}>
+    <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-4" role="region" aria-label={tr('Change preview')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           {preview.exposure === 'high' ? (
