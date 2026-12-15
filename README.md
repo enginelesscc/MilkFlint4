@@ -2,19 +2,20 @@
   <img src="milkflint/logo.svg" width="104" alt="MilkFlint4">
 </p>
 
-# MilkFlint4 2.1.0
+# MilkFlint4 2.2.0
 
 This is my fork of [REFFIXX/MilkFlint4](https://github.com/REFFIXX/MilkFlint4), based on version **2.0.0**. It runs on the **GL.iNet Flint 4 (GL-BE14000)** and uses OpenWrt `main` with Linux 6.18.
 
-[Download firmware](https://github.com/enginelesscc/MilkFlint4/releases) · [Release notes](docs/RELEASE-2.1.0.md) · [Report an issue](https://github.com/enginelesscc/MilkFlint4/issues)
+[Download firmware](https://github.com/enginelesscc/MilkFlint4/releases) · [Release notes](docs/RELEASE-2.2.0.md) · [Report an issue](https://github.com/enginelesscc/MilkFlint4/issues)
 
-## What changed in 2.1.0
+## What changed in 2.2.0
 
-- **Smart Queue Management** is back under **Speed & latency → Smart Queue**. It’s off by default. Enter your download and upload rates before turning it on.
-- **Logs** keep your place while you read. Scroll to the bottom to follow new entries. The kernel log records the time and firmware version at startup and once an hour.
-- **Devices** shows the bands each Multi-Link client has negotiated, when the access point reports them.
-- **Wi-Fi** checks security, channel width and transmit power against the selected band, radio capabilities and country settings.
-- **Mesh** starts with mesh11sd disabled. Its switch controls both the running service and whether it starts at boot.
+- **Wi-Fi** no longer reads multi-user counters on Multi-Link interfaces. This prevents a crash when the router collects statistics.
+- **Devices** shows which local network and mesh node a device uses. Idle wired devices stay visible as online.
+- **Smart Queue** can limit downloads, uploads or both. Enter `0` for the direction you want to leave unlimited.
+- **Smart Queue and UPnP** now start when you enable them and save.
+- **SFP** links now use the correct switch settings for 1000BASE-X and 2500BASE-X.
+- **AdGuard Home** is updated to 1.0.2 and **Burrow VPN** to 0.3.1.
 
 ## Installation
 
