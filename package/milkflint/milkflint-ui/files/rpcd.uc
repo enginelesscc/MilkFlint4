@@ -102,21 +102,19 @@ function steering(dev) {
 	return { cpus, napi: sort(napi), rps: sort(rps) };
 }
 
-// The MT7986 frame engine's interrupts by GIC number: its four receive rings
-// (pdma0-3) and the QDMA send side.
-const RING_GIC = [221, 222, 223, 224];
-const TX_GIC = 229;
-// the RSS table is the frame engine's, shared by its ports, and set on the
-// MAC that isn't the switch's (packet-steering.sh): eth1 on the GL-MT6000,
-// wan on the EX5601
-function rss_dev() {
-	const p = popen('/usr/libexec/milkflint/ports rss 2>/dev/null', 'r');
-	const dev = trim(p?.read('all') ?? '');
-	p?.close();
-	return match(dev, /^[A-Za-z0-9_-]+$/) ? dev : 'eth1';
+// Flint 4 uses the MT7988. Its interrupt numbers differ from the MT7986.
+// Only use named Ethernet interrupts. Wi-Fi and USB also have rx/tx lines.
+function eth_irq_kind(name) {
+	if (!match(name, /ethernet|mtk_eth|^pdma/))
+		return null;
+	if (match(name, /tx/))
+		return 'tx';
+	if (match(name, /rx|pdma/))
+		return 'rx';
+	return null;
 }
 
-// Interrupts from /proc/interrupts: { irq, gic, name, count } for each
+// Interrupts from /proc/interrupts: { irq, name, count } for each
 // numbered line, `count` summed over the CPUs.
 function interrupts() {
 	const out = [];
@@ -129,7 +127,7 @@ function interrupts() {
 		let count = 0;
 		for (let i = 1; i <= ncpu; i++)
 			count += +f[i];
-		push(out, { irq: +substr(f[0], 0, -1), gic: +f[length(f) - 3], name: f[length(f) - 1], count });
+		push(out, { irq: +substr(f[0], 0, -1), name: f[length(f) - 1], count });
 	}
 	return out;
 }
@@ -171,7 +169,7 @@ function net_threads() {
 // The RSS indirection table (ethtool -x): how many of its entries point at
 // each ring, and the hash function. null without ethtool or RSS.
 function rss_table() {
-	const dev = rss_dev();
+	const dev = 'wan';
 	const fd = popen(`ethtool -x ${dev} 2>/dev/null`, 'r');
 	if (!fd)
 		return null;
@@ -193,25 +191,26 @@ function rss_table() {
 	return { dev, rings: +rings[1], table, hash: hash?.[1] };
 }
 
-// Where the network work runs, for the Tuning and Smart Queue pages: each
+// Where the network work runs, for the dashboard and Smart Queue: each
 // receive ring's interrupt and NAPI thread, the send side, the Wi-Fi
 // driver's interrupts and threads, RPS on the wired ports, the RSS table and
 // per-CPU times. Counters, so the app turns two samples into rates.
+// Rings are paired only when the driver names them (rx / pdma). A single
+// unnamed ethernet IRQ stays with the NAPI threads, unsorted.
 function pipeline() {
 	const irqs = interrupts();
 	const threads = net_threads();
 	// NAPI ids follow netif_napi_add() order: TX's first, then the rings
 	const eth = sort(filter(threads, (t) => match(t.name, /^napi\/mtk_eth-/)),
 		(a, b) => +substr(a.name, 13) - +substr(b.name, 13));
-	const rings_napi = length(eth) == length(RING_GIC) + 1;
 	const thread = (t) => t ? { name: t.name, cpus: t.cpus, time: t.time, wait: t.wait, runs: t.runs } : null;
 	const irq = (i) => i ? { irq: i.irq, cpus: irq_cpus(i.irq), count: i.count } : null;
+	const rx_irqs = filter(irqs, (i) => eth_irq_kind(i.name) == 'rx');
+	const tx_irq = filter(irqs, (i) => eth_irq_kind(i.name) == 'tx')[0];
+	const paired = length(rx_irqs) > 0 && length(eth) == length(rx_irqs) + 1;
 	const rings = [];
-	for (let n = 0; n < length(RING_GIC); n++) {
-		const i = filter(irqs, (x) => x.gic == RING_GIC[n] && match(x.name, /ethernet/))[0];
-		if (i)
-			push(rings, { ring: n, irq: irq(i), thread: rings_napi ? thread(eth[n + 1]) : null });
-	}
+	for (let n = 0; n < length(rx_irqs); n++)
+		push(rings, { ring: n, irq: irq(rx_irqs[n]), thread: paired ? thread(eth[n + 1]) : null });
 	const rps = [];
 	for (let dev in lsdir('/sys/class/net') ?? []) {
 		if (!match(realpath(`/sys/class/net/${dev}/device/driver`) ?? '', /mtk_soc_eth$/))
@@ -234,14 +233,14 @@ function pipeline() {
 	}
 	return {
 		cpu: cpu_times(),
-		rss: length(rings) == length(RING_GIC) ? rss_table() : null,
+		rss: rss_table(),
 		rings,
 		tx: {
-			irq: irq(filter(irqs, (x) => x.gic == TX_GIC && match(x.name, /ethernet/))[0]),
-			thread: rings_napi ? thread(eth[0]) : null
+			irq: irq(tx_irq),
+			thread: paired ? thread(eth[0]) : null
 		},
-		// without the rings (an older image), the frame engine's threads unsorted
-		eth_threads: rings_napi ? [] : map(eth, thread),
+		// Keep unpaired Ethernet threads separate so each appears once.
+		eth_threads: paired ? [] : map(eth, thread),
 		wifi: {
 			irqs: map(filter(irqs, (x) => match(x.name, /^mt79|^mt76/)), (i) => ({ name: i.name, ...irq(i) })),
 			threads: map(filter(threads, (t) => !match(t.name, /^napi\/mtk_eth-/)), thread)
@@ -251,9 +250,8 @@ function pipeline() {
 	};
 }
 
-// The network port an Ethernet PHY serves: the one whose device-tree node
-// points at the PHY's (on the Flint 2, mdio-bus:01 is eth1's, the WAN port,
-// and mdio-bus:07 lan1's, its 2.5G LAN port).
+// The network port an Ethernet PHY serves: the netdev whose device-tree
+// node points at that PHY.
 function phy_port(dev) {
 	const phandle = readfile(`${dev}/of_node/phandle`);
 	if (phandle == null)
@@ -264,12 +262,12 @@ function phy_port(dev) {
 	return null;
 }
 
-// Thermal zones and hwmon sensors (on the MT7986: the SoC, each Wi-Fi band's
-// phy and the 2.5G Ethernet PHYs), with what each one measures: `wiphy` for
-// a radio, `port` for an Ethernet PHY. A radio's reading is a firmware
-// query, which waits up to 2 s holding the driver's lock: the dashboard's
-// sensor-history reads those once a minute and leaves them in WIFI_TEMPS,
-// so rpcd never waits on the Wi-Fi chip for them.
+// Thermal zones and hwmon sensors (the SoC, each Wi-Fi phy and the Ethernet
+// PHYs), with what each one measures: `wiphy` for a radio, `port` for an
+// Ethernet PHY. A radio's reading is a firmware query, which waits up to 2 s
+// holding the driver's lock: the dashboard's sensor-history reads those once
+// a minute and leaves them in WIFI_TEMPS, so rpcd never waits on the Wi-Fi
+// chip for them.
 const WIFI_TEMPS = '/tmp/milkflint/wifi-temps.json';
 function temperatures() {
 	let wifi = null;

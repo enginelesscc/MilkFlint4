@@ -31,7 +31,7 @@
 //   dropout is being chased): the debug log, debug.log. counters=1 adds
 //   every `interval` seconds the load and the packets at each hop (CPU and
 //   softirqs per core, the network threads, interrupts, CAKE on the WAN
-//   port (eth1 on the GL-MT6000) and its ifb, the WAN port's BQL, packets
+//   port and its ifb, the WAN port's BQL, packets
 //   per interface), and once a minute the ceilings (conntrack, memory), the
 //   WAN port's link, the WAN and restarts of
 //   netifd, hostapd, dnsmasq and dnsproxy. snapshot=1 records everything at
@@ -96,17 +96,8 @@ const INTERVAL = setting('interval', 10, 2, 300);
 const DIR = PERSIST ? DISK : RAM;
 const START_MS = time() * 1000;
 
-// the WAN port (`ports wan`: eth1 on the GL-MT6000, wan on the EX5601), whose
-// link, queues and CAKE the debug counters follow, and Smart Queue's ifb for
-// its downloads (before the functions that use them: a name declared later
-// is a global to them, undeclared)
-function wan_port() {
-	const p = popen('/usr/libexec/milkflint/ports wan 2>/dev/null', 'r');
-	const dev = trim(p?.read('all') ?? '');
-	p?.close();
-	return match(dev, /^[A-Za-z0-9_-]+$/) ? dev : 'eth1';
-}
-const WAN = wan_port();
+// The Flint 4 Ethernet WAN port and its download queue.
+const WAN = 'wan';
 const IFB = 'ifb4' + WAN;
 
 // ---- the log files -------------------------------------------------------
