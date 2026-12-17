@@ -81,20 +81,20 @@ function loginField(provider: BurrowProvider | undefined): { key: string; label:
       return {
         key: 'token',
         label: tr('Access token'),
-        help: tr('Paste the provider token. MilkFlint sends it to Burrow, which stores it in its protected account store.'),
+        help: tr('Paste your provider’s access token. Burrow stores it on the router.'),
       };
     case 'account_number':
       if (provider.id === 'ivpn') {
         return {
           key: 'account_number',
           label: tr('Account ID'),
-          help: tr('Enter your IVPN Account ID (e.g. i-XXXX-XXXX-XXXX). Burrow stores it in its protected account store.'),
+          help: tr('Enter your IVPN account ID, e.g. i-XXXX-XXXX-XXXX.'),
         };
       }
       return {
         key: 'account_number',
         label: tr('Account number'),
-        help: tr('Enter the provider account number. Burrow stores it in its protected account store.'),
+        help: tr('Enter your VPN account number. Burrow stores it on the router.'),
       };
     case 'browser_srp':
     case 'none':
@@ -167,7 +167,7 @@ export function BurrowVpnPage(): ReactElement {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Burrow VPN"
-        description={tr('Check provider tunnels, route status, and connection health.')}
+        description={tr('Check which tunnels are connected and which networks use them.')}
         actions={
           <Button variant="outline" onClick={refresh}>
             <RefreshCwIcon /> {tr('Refresh')}
@@ -189,11 +189,7 @@ export function BurrowVpnPage(): ReactElement {
         />
         <CardContent className="flex flex-col gap-4 pt-4">
           <div className="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <Field
-              id="burrow-new-provider"
-              label={tr('Provider')}
-              hint={tr('Choose an installed Burrow provider. Provider capabilities determine the available connection options.')}
-            >
+            <Field id="burrow-new-provider" label={tr('Provider')} hint={tr('Choose a provider to see its connection options.')}>
               <select
                 id="burrow-new-provider"
                 className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"
@@ -494,12 +490,12 @@ export function BurrowVpnPage(): ReactElement {
       </Card>
       <Card>
         <CardHeading
-          title={tr('Tunnel instances')}
+          title={tr('VPN tunnels')}
           description={tr('Create a tunnel, choose its routing and security settings, then connect.')}
         />
         <CardContent className="flex flex-col gap-4 pt-4">
           <div className="grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <Field id="burrow-instance-name" label={tr('Instance name')} hint={tr('Use a short name to identify this tunnel.')}>
+            <Field id="burrow-instance-name" label={tr('Tunnel name')} hint={tr('Use a short name to identify this tunnel.')}>
               <Input
                 id="burrow-instance-name"
                 value={newInstanceName}
@@ -512,7 +508,7 @@ export function BurrowVpnPage(): ReactElement {
             <Field
               id="burrow-instance-account"
               label={tr('Provider account')}
-              hint={tr('The account whose session and provider devices this tunnel will use.')}
+              hint={tr('Choose the VPN account for this tunnel.')}
             >
               <select
                 id="burrow-instance-account"
@@ -539,7 +535,7 @@ export function BurrowVpnPage(): ReactElement {
                 void run(
                   'instance',
                   () => createBurrowInstance(newInstanceName.trim(), newInstanceAccount),
-                  tr('Tunnel instance created.'),
+                  tr('Tunnel created.'),
                 );
               }}
             >
@@ -610,9 +606,7 @@ export function BurrowVpnPage(): ReactElement {
                     <div className="mt-4 rounded-lg border bg-card/60 p-4">
                       <h3 className="font-medium">{tr('Tunnel settings')}</h3>
                       <p className="mt-1 mb-4 text-xs text-muted-foreground">
-                        {tr(
-                          'Burrow validates these settings and applies routing and firewall changes for this tunnel. Network or kill switch changes can interrupt traffic.',
-                        )}
+                        {tr('Saving changes to routing or the kill switch can briefly interrupt your connection.')}
                       </p>
                       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                         <Field
@@ -1001,8 +995,8 @@ export function BurrowVpnPage(): ReactElement {
                             ],
                             [
                               'watchdog',
-                              tr('Restart if tunnel health fails'),
-                              tr('Let Burrow recover a tunnel that stops passing health checks.'),
+                              tr('Reconnect if the tunnel stops responding'),
+                              tr('Burrow reconnects automatically if the connection check fails.'),
                             ],
                             [
                               'auto_routing',
@@ -1148,12 +1142,10 @@ export function BurrowVpnPage(): ReactElement {
       </Card>
       <Note tone="warning" icon={<ShieldCheckIcon />} title={tr('Routing changes can interrupt traffic')}>
         {tr(
-          'A kill switch can leave selected networks offline when a tunnel is down. Check the routed networks and connection state before changing VPN settings. Keep a working local connection while managing the router.',
+          'Changing routes can interrupt your connection. If a tunnel goes down, the kill switch blocks internet access for networks that use it.',
         )}
       </Note>
-      <p className="text-xs text-muted-foreground">
-        {tr('Tunnel controls use Burrow’s supported ubus methods; credentials remain in Burrow’s protected account store.')}
-      </p>
+      <p className="text-xs text-muted-foreground">{tr('Burrow stores VPN credentials on the router.')}</p>
       <Dialog
         open={removeTarget !== undefined}
         onOpenChange={(open) => {
@@ -1163,7 +1155,7 @@ export function BurrowVpnPage(): ReactElement {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{removeTarget !== undefined ? tr('Remove {0}?', removeTarget.kind) : tr('Remove item?')}</DialogTitle>
-            <DialogDescription>{tr('This operation is handled by Burrow and cannot be undone.')}</DialogDescription>
+            <DialogDescription>{tr('You can’t undo this action.')}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
