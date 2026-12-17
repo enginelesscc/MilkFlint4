@@ -152,7 +152,7 @@ export function InternetDetailsCard({ d, ap }: { d: Dashboard; ap: boolean }): R
           <Row label="Smart Queue">
             {d.cake.length === 0 ? (
               <a href={href('sqm')} className="link">
-                {tr('Off: set it up')}
+                {tr('Setup required')}
               </a>
             ) : (
               <>

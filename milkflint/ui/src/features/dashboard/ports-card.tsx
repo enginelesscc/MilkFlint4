@@ -125,7 +125,7 @@ export function PortsCard({ d }: { d: Dashboard }): ReactElement {
   if (ports.length === 0) {
     return (
       <Widget>
-        <OffNote action={link}>{tr('The router didn’t say which Ethernet ports it has.')}</OffNote>
+        <OffNote action={link}>{tr('Couldn’t load the Ethernet port list.')}</OffNote>
       </Widget>
     );
   }

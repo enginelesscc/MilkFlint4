@@ -24,7 +24,7 @@ const label = (c: Client): string => deviceLabel(c.name);
 function whereTheNameIsFrom(c: Client): string {
   switch (c.nameFrom) {
     case 'you':
-      return tr('You named it on All devices.');
+      return tr('Device name set under All devices.');
     case 'device':
       return tr('It sent this name when it asked for an address.');
     case 'router':
@@ -63,7 +63,7 @@ function Details({ c }: { c: Client }): ReactElement {
         {c.reservedIp !== undefined && (
           <>
             <dt className="opacity-70">{tr('Address')}</dt>
-            <dd>{trNodes('Reserved: always gets {0}', c.reservedIp)}</dd>
+            <dd>{trNodes('Reserved IP address {0}', c.reservedIp)}</dd>
           </>
         )}
         {c.ipv6.length > 0 && (

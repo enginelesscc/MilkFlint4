@@ -80,7 +80,7 @@ export function responsiveness(all: readonly ProbeSample[], now: number): Respon
   let state: Responsiveness['state'];
   if (recentSamples.length === 0) state = { tone: 'info', label: tr('Measuring') };
   else if (recent.answered === 0) state = { tone: 'destructive', label: tr('Not answering') };
-  else if (recent.loss > 0.02) state = { tone: 'warning', label: tr('Losing pings') };
+  else if (recent.loss > 0.02) state = { tone: 'warning', label: tr('Packet loss') };
   else if (
     recent.answered >= MIN_ROUNDS &&
     hour.answered >= 5 * MIN_ROUNDS &&
@@ -372,7 +372,7 @@ export function pathSteps(p: PathInput): { shared: PathStep[]; last: PathStep[] 
       status: p.online ? tr('Connected') : tr('Not connected'),
       delays: [],
       figure: undefined,
-      lines: p.online ? [tr('Via {0}', p.gateway ?? tr('the LAN'))] : [tr('No address from it yet')],
+      lines: p.online ? [tr('Via {0}', p.gateway ?? tr('the LAN'))] : [tr('Waiting for an IP address')],
     });
   } else {
     const measured = p.online ? internetDelays(p.probe) : { delays: [], lines: [] };

@@ -168,7 +168,7 @@ export function PathCard({ d, ap, live }: { d: Dashboard; ap: boolean; live: Pol
       description={tr('Follow traffic from the internet to your devices and check each part of the connection.')}
       aside={
         flagged.length === 0 ? (
-          <StateBadge tone="success">{tr('Nothing busy')}</StateBadge>
+          <StateBadge tone="success">{tr('No issues detected')}</StateBadge>
         ) : (
           <StateBadge tone={flagged.some((s) => s.state === 'down') ? 'destructive' : 'warning'}>
             {flagged.map((s) => `${s.name} ${s.status.toLowerCase()}`).join(', ')}

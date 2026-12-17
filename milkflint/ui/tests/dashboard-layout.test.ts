@@ -103,7 +103,7 @@ test('responsiveness: the latest ping, the hour, and a word for how it compares'
 
   // a few lost in the last five minutes
   const lossy = hour.map((s, i) => (s.t > now - 300 && i % 10 === 0 ? { ...s, internet: null } : s));
-  assert.deepEqual(responsiveness(lossy, now).state, { tone: 'warning', label: 'Losing pings' });
+  assert.deepEqual(responsiveness(lossy, now).state, { tone: 'warning', label: 'Packet loss' });
 
   // one lost isn't worth a warning
   const one = hour.map((s, i) => (i === hour.length - 3 ? { ...s, internet: null } : s));

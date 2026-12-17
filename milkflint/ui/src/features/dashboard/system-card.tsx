@@ -62,7 +62,7 @@ export function SystemCard({ d }: { d: Dashboard }): ReactElement {
       {/* as many rows as the widget has room for, two to a line when it's wide */}
       <div className="flex flex-1 flex-col gap-4 px-5">
         <dl className="grid grid-cols-1 content-start gap-x-6 @sm:grid-cols-2 [&>*]:border-t [&>*:first-child]:border-t-0 @sm:[&>*:nth-child(2)]:border-t-0">
-          <Row label={narrow ? tr('Up for') : tr('Router up for')}>{formatDuration(d.info.uptime)}</Row>
+          <Row label={narrow ? tr('Up for') : tr('Router uptime')}>{formatDuration(d.info.uptime)}</Row>
           <Row label={tr('Router time')}>{time}</Row>
           <Row label="Firmware">
             {/* MilkFlint's own version, without the OpenWrt it's built on (About has both) */}

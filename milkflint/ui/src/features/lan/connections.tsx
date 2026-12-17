@@ -98,7 +98,7 @@ export function LanConnections(): ReactElement {
 
       <Note tone="info" icon={<InfoIcon />} title={tr('From conntrack')}>
         {tr(
-          'Live connections come from the kernel’s conntrack table (the same place Smart Queue and banIP look). The table is a sample of the largest flows — not every packet path — so it’s for spotting who is talking where, not for accounting.',
+          'This sample shows the largest active connections in the kernel’s connection tracking table. Use Data usage for traffic totals.',
         )}
       </Note>
 

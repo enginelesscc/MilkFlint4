@@ -95,7 +95,7 @@ export function DeviceSheet({
           </>
         )}
         {device.leaseExpires !== undefined && device.leaseExpires > 0 && (
-          <InfoRow label={tr('Address lease')}>{trNodes('{0} left', formatDuration(device.leaseExpires))}</InfoRow>
+          <InfoRow label={tr('DHCP lease time')}>{trNodes('{0} left', formatDuration(device.leaseExpires))}</InfoRow>
         )}
       </section>
       <div className="flex flex-col gap-5 border-t px-6 py-5">
