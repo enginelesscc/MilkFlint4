@@ -132,7 +132,7 @@ export interface LcdForm {
   autoLock: number;
   idleMode: IdleMode;
   background: number;
-  listOpacity: number;
+  listOpacity: number | null;
   scroll: boolean;
   testPages: boolean;
   latitude: string;
@@ -150,7 +150,7 @@ export const defaults: LcdForm = {
   autoLock: 5,
   idleMode: 'on',
   background: 7,
-  listOpacity: 85,
+  listOpacity: null,
   scroll: true,
   testPages: false,
   latitude: '',
@@ -169,13 +169,15 @@ const clamp = (n: number, min: number, max: number, fallback: number): number =>
 export function parseLcd(section: Section | undefined): LcdForm {
   if (section === undefined) return { ...defaults, pages: [...defaults.pages] };
   const rawPages = list(section, 'pages').filter(validPage);
+  const rawOpacity = str(section, 'list_opacity')?.trim();
+  const opacity = rawOpacity === '' ? NaN : Number(rawOpacity);
   const rawIdle = str(section, 'idle_mode');
   return {
     brightness: clamp(Number(str(section, 'brightness') ?? defaults.brightness), 10, 100, defaults.brightness),
     autoLock: clamp(Number(str(section, 'auto_lock') ?? defaults.autoLock), 1, 30, defaults.autoLock),
     idleMode: rawIdle === 'blank' ? 'blank' : 'on',
     background: clamp(Number(str(section, 'background') ?? defaults.background), 0, 8, defaults.background),
-    listOpacity: clamp(Number(str(section, 'list_opacity') ?? defaults.listOpacity), 0, 100, defaults.listOpacity),
+    listOpacity: opacity >= 0 && opacity <= 100 ? Math.round(opacity) : null,
     scroll: bool(section, 'scroll', true),
     testPages: bool(section, 'test_pages'),
     latitude: str(section, 'latitude') ?? '',
@@ -244,7 +246,7 @@ export function toChanges(form: LcdForm, sections: readonly Section[]): Change[]
     auto_lock: String(clamp(form.autoLock, 1, 30, defaults.autoLock)),
     idle_mode: form.idleMode,
     background: String(clamp(form.background, 0, 8, defaults.background)),
-    list_opacity: String(clamp(form.listOpacity, 0, 100, defaults.listOpacity)),
+    ...(form.listOpacity === null ? {} : { list_opacity: String(clamp(form.listOpacity, 0, 100, 0)) }),
     scroll: form.scroll ? '1' : '0',
     test_pages: form.testPages ? '1' : '0',
     pages: form.pages,
@@ -260,10 +262,9 @@ export function toChanges(form: LcdForm, sections: readonly Section[]): Change[]
       : { op: 'set', config: 'glinet_panel', section: section['.name'], values },
   ];
   if (section !== undefined) {
-    const unset = ['latitude', 'longitude'].filter((key) => {
-      const desired = key === 'latitude' ? nextLatitude : nextLongitude;
-      return desired === '' && section[key] !== undefined;
-    });
+    const unset = ['latitude', 'longitude', 'list_opacity'].filter(
+      (key) => values[key] === undefined && section[key] !== undefined,
+    );
     if (unset.length > 0) changes.push({ op: 'unset', config: 'glinet_panel', section: section['.name'], options: unset });
     const oldPin = str(section, 'pin');
     if (!form.pinEnabled && oldPin !== undefined) {

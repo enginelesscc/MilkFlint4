@@ -210,12 +210,9 @@ export function LcdSetupPage(): ReactElement {
                   <Field
                     id="lcd-opacity"
                     label={tr('List background opacity')}
-                    {...explain(
-                      tr(
-                        'How much the panel background shows through behind lists. 100 is half opaque; remove the setting for a solid card.',
-                      ),
-                      ['glinet_panel.panel.list_opacity'],
-                    )}
+                    {...explain(tr('Leave blank for a solid background. Enter 0 for transparent or 100 for half opacity.'), [
+                      'glinet_panel.panel.list_opacity',
+                    ])}
                   >
                     <div className="flex items-center gap-2">
                       <Input
@@ -224,10 +221,10 @@ export function LcdSetupPage(): ReactElement {
                         min={0}
                         max={100}
                         className="w-28"
-                        value={form.listOpacity}
+                        value={form.listOpacity ?? ''}
                         onChange={(event) => {
-                          const value = Number(event.target.value);
-                          if (Number.isFinite(value)) set('listOpacity', value);
+                          const value = event.target.valueAsNumber;
+                          set('listOpacity', Number.isFinite(value) ? value : null);
                         }}
                       />
                       <span className="text-sm text-muted-foreground">%</span>

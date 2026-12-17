@@ -45,6 +45,21 @@ test('parseLcd reads glinet_panel config safely without exposing stored PIN', ()
   assert.equal(parsed.pinValue, '');
 });
 
+test('a blank opacity removes the option, while zero stays transparent', () => {
+  const saved = section('panel', 'panel', { list_opacity: '85' });
+  const clear = toChanges({ ...parseLcd(saved), listOpacity: null }, [saved]);
+  assert.deepEqual(
+    clear.filter((c) => c.op === 'unset').map((c) => c.options),
+    [['list_opacity']],
+  );
+  for (const raw of ['', 'bad', '-1', '101'])
+    assert.equal(parseLcd(section('panel', 'panel', { list_opacity: raw })).listOpacity, null);
+  const zero = parseLcd(section('panel', 'panel', { list_opacity: '0' }));
+  assert.equal(zero.listOpacity, 0);
+  const added = toChanges(zero, [])[0];
+  assert.ok(added?.op === 'add' && added.values['list_opacity'] === '0');
+});
+
 test('pageOn, withPage, and movePage manage enabled panel pages in swipe order', () => {
   let form = parseLcd(undefined);
   assert.equal(form.pages.length, PANEL_PAGES.length);
