@@ -23,7 +23,7 @@ export const keywords: Partial<Readonly<Record<FeatureId, string>>> = {
   ipv6: 'ipv6 slaac dhcpv6 prefix delegation ula',
   'network-devices': 'interfaces devices mac address macaddr clone override mtu vlan 802.1q bridge ports stp promisc',
   'static-routes': 'static routes routing gateway cidr table metric onlink',
-  'remote-access': 'wireguard vpn server phone laptop away from home',
+  'remote-access': 'wireguard vpn server remote access fernzugriff phone laptop away from home',
   'vpn-client': 'wireguard vpn client provider privacy',
   'network-quality': 'ping jitter loss latency monitor quality',
   'network-diagnostics': 'diagnostics ping traceroute nslookup dns lookup route table arp ndp neighbour neighbor wan health',

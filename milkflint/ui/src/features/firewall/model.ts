@@ -381,9 +381,11 @@ const zoneTitles: Record<string, string> = {
     return tr('Home network');
   },
   get [SERVER](): string {
-    return tr('Remote access');
+    return tr('WireGuard server');
   },
-  [CLIENT]: 'VPN',
+  get [CLIENT](): string {
+    return tr('WireGuard client');
+  },
 };
 
 /** "Internet", "Home network", a guest network's label ("Guests", "Smart home"), or the zone's own name. */
@@ -398,7 +400,7 @@ export function zonePhrase(name: string | undefined, end: 'src' | 'dest', cfg: F
   if (name === 'wan') return tr('the internet');
   if (name === 'lan') return tr('your home network');
   if (isGuestNetwork(name)) return zoneTitle(name, cfg);
-  if (name === SERVER) return tr('devices on remote access');
+  if (name === SERVER) return tr('WireGuard clients');
   if (name === CLIENT) return tr('the VPN');
   return `zone “${name}”`;
 }
@@ -453,8 +455,8 @@ export const managedBy: Record<string, { page: FeatureId; title: string }> = {
   // the DNS page's intercept, one per zone
   ...Object.fromEntries(INTERCEPT_SECTIONS.map((section) => [section, { page: 'dns', title: 'DNS' }])),
   // the VPN pages' zones, open port, forwardings, marks and kill switch
-  ...Object.fromEntries(SERVER_FIREWALL.map((section) => [section, { page: 'remote-access', title: tr('Remote access') }])),
-  ...Object.fromEntries(CLIENT_FIREWALL.map((section) => [section, { page: 'vpn-client', title: tr('Send through a VPN') }])),
+  ...Object.fromEntries(SERVER_FIREWALL.map((section) => [section, { page: 'remote-access', title: tr('WireGuard server') }])),
+  ...Object.fromEntries(CLIENT_FIREWALL.map((section) => [section, { page: 'vpn-client', title: tr('WireGuard client') }])),
 };
 
 /**

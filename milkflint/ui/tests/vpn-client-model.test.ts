@@ -467,12 +467,12 @@ test('VPN DNS: stored in milkflint.vpn_client, validated, and IPv6-only requires
     summary(form({ useVpnDns: false }), form({ useVpnDns: true, dns: ['10.64.0.1'] }), data()).join(' '),
     /10\.64\.0\.1/,
   );
-  assert.match(summary(form({ useVpnDns: true }), form({ useVpnDns: false }), data()).join(' '), /this router’s DNS/);
+  assert.match(summary(form({ useVpnDns: true }), form({ useVpnDns: false }), data()).join(' '), /the router’s DNS/);
 });
 
 test('their DNS: with Use VPN’s DNS on, through the tunnel to the VPN’s DNS; off, falls back to router DNS', () => {
   const line = (f: ClientForm, adguard: ClientData['adguard']): { ok: boolean; text: string } | undefined =>
-    describe(f, data(f, { adguard })).find((l) => l.text.startsWith('Their DNS lookups'));
+    describe(f, data(f, { adguard })).find((l) => l.text.startsWith('DNS ') || l.text.startsWith('VPN DNS '));
 
   // Use VPN's DNS ON
   assert.equal(line(form({ useVpnDns: true, dns: ['10.64.0.1'] }), undefined)?.ok, true);
@@ -495,17 +495,17 @@ test('their DNS: with Use VPN’s DNS on, through the tunnel to the VPN’s DNS;
   assert.equal(line(off(), 'automatic')?.ok, false);
   assert.match(line(off(), 'automatic')?.text ?? '', /Turn on “Use VPN’s DNS”/);
   assert.equal(line(off(), undefined)?.ok, false);
-  assert.match(line(off(), undefined)?.text ?? '', /don’t go through the VPN/);
+  assert.match(line(off(), undefined)?.text ?? '', /DNS requests bypass the VPN/);
 });
 
 test('who uses it, in a few words for the answer', () => {
   const zones = { guestZones: [{ id: 'guest' as const, label: 'Guest Wi-Fi' }] };
-  assert.equal(whoSummary(form(), zones), 'Every home device');
+  assert.equal(whoSummary(form(), zones), 'All LAN devices');
   assert.equal(whoSummary(form({ who: 'only', macs: [MAC] }), zones), 'Only 1 device');
-  assert.equal(whoSummary(form({ who: 'except', macs: [MAC, 'aa:bb:cc:dd:ee:02'] }), zones), 'Every home device but 2 devices');
+  assert.equal(whoSummary(form({ who: 'except', macs: [MAC, 'aa:bb:cc:dd:ee:02'] }), zones), 'All LAN devices except 2 devices');
   assert.equal(whoSummary(form({ who: 'none', guests: ['guest'] }), zones), 'Guest Wi-Fi');
   assert.equal(whoSummary(form({ who: 'only', macs: [MAC], guests: ['guest'] }), zones), 'Only 1 device and Guest Wi-Fi');
-  assert.equal(whoSummary(form({ who: 'none' }), zones), 'No one');
+  assert.equal(whoSummary(form({ who: 'none' }), zones), 'No devices selected');
 });
 
 test('the devices to pick from: home-network ones, not the router’s own or what’s beyond it', () => {

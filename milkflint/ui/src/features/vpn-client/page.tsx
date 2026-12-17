@@ -1,8 +1,8 @@
-// Send through a VPN: chosen devices' internet traffic goes through a VPN
+// WireGuard client: chosen devices' internet traffic goes through a VPN
 // provider's WireGuard server (wg_out), with a kill switch. It opens on the
 // answer (on or off, whether the tunnel is up and when it last heard from the
 // server, who goes through it), then who uses it, protection and speed, and
-// the provider's server details from their config file. "What this sets up"
+// the provider's server details from their config file. "Configuration summary"
 // says in words what a save will do; the save result says what it did.
 import { tr, trNodes } from '@/lib/i18n';
 import {
@@ -112,10 +112,10 @@ function ImportDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{tr('Use a provider’s WireGuard config')}</DialogTitle>
+          <DialogTitle>{tr('Import a WireGuard configuration')}</DialogTitle>
           <DialogDescription>
             {tr(
-              'From your VPN provider’s website (Mullvad, Proton VPN, IVPN, AzireVPN and others make them): pick a server, download its WireGuard file for a router or Linux, and open or paste it here. Its keys stay on this router.',
+              'Download a WireGuard configuration for a router or Linux from your VPN provider. Open the file or paste its contents here. Your keys stay on the router.',
             )}
           </DialogDescription>
         </DialogHeader>
@@ -124,7 +124,7 @@ function ImportDialog({
           rows={10}
           spellCheck={false}
           placeholder={'[Interface]\nPrivateKey = …\nAddress = …\nDNS = …\n\n[Peer]\nPublicKey = …\nEndpoint = …'}
-          aria-label={tr('The WireGuard config')}
+          aria-label={tr('WireGuard configuration')}
           aria-invalid={error !== undefined}
           className={cn(inputClass, 'h-auto py-2 font-mono text-xs')}
           onChange={(e) => {
@@ -156,7 +156,7 @@ function ImportDialog({
               use(text);
             }}
           >
-            {tr('Use it')}
+            {tr('Import')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -255,13 +255,13 @@ function DevicePicker({
           .filter((d) => !macs.includes(d.mac))
           .map((d) => ({ value: d.mac, label: pickerLabel(d, devices), keywords: `${d.mac} ${d.ip ?? ''}` }))}
         value=""
-        placeholder={tr('Add a device the router knows…')}
+        placeholder={tr('Choose a known device…')}
         onChange={add}
       />
       <div className="flex gap-2">
         <Input
           value={typed}
-          placeholder={tr('or its MAC address')}
+          placeholder={tr('Enter a MAC address')}
           className="font-mono placeholder:font-sans"
           aria-label={tr('A device’s MAC address')}
           onChange={(e) => {
@@ -289,16 +289,16 @@ const whoOptions: { value: Who; label: string; hint: string }[] = [
   {
     value: 'all',
     get label(): string {
-      return tr('Every home device');
+      return tr('All LAN devices');
     },
     get hint(): string {
-      return tr('Everything on your home network goes through the VPN.');
+      return tr('All devices on your LAN use the VPN.');
     },
   },
   {
     value: 'only',
     get label(): string {
-      return tr('Only these');
+      return tr('Selected devices only');
     },
     get hint(): string {
       return tr('Only the devices listed go through the VPN.');
@@ -307,21 +307,19 @@ const whoOptions: { value: Who; label: string; hint: string }[] = [
   {
     value: 'except',
     get label(): string {
-      return tr('All but these');
+      return tr('All except selected devices');
     },
     get hint(): string {
-      return tr(
-        'Everything on your home network but the devices listed: a games console, a work laptop, a TV app that blocks VPNs.',
-      );
+      return tr('The listed devices bypass the VPN. All other LAN devices use it.');
     },
   },
   {
     value: 'none',
     get label(): string {
-      return tr('No home devices');
+      return tr('No LAN devices');
     },
     get hint(): string {
-      return tr('Only the guest networks switched on below go through it.');
+      return tr('Only the guest networks you select below use the VPN.');
     },
   },
 ];
@@ -344,16 +342,16 @@ function connectionState(
     return {
       tone: 'off',
       badge: tr('Off'),
-      headline: tr('Every device goes out directly'),
-      text: tr('Nothing goes through the VPN until you turn it on.'),
+      headline: tr('VPN client is off'),
+      text: tr('Devices use your normal internet connection.'),
     };
   const peer = running?.peers[0];
   if (running === undefined || peer === undefined) {
     return {
       tone: 'warn',
-      badge: tr('Not up'),
-      headline: tr('The tunnel isn’t up'),
-      text: tr('Check the server’s address: the router has to find it first.'),
+      badge: tr('Inactive'),
+      headline: tr('The tunnel is down'),
+      text: tr('Check that the router can resolve the server’s hostname.'),
     };
   }
   const where = profileName !== undefined && profileName !== '' ? ` · ${profileName}` : '';
@@ -390,8 +388,8 @@ function connectionState(
     badge: tr('No answer'),
     headline: tr('No answer from the server for {0}{1}', formatDuration(now - peer.latest_handshake), where),
     text: form.killSwitch
-      ? tr('With the kill switch on, its devices have no internet meanwhile.')
-      : tr('Its devices go out directly meanwhile.'),
+      ? tr('The kill switch blocks internet access until the VPN reconnects.')
+      : tr('Selected devices are using the normal internet connection.'),
     peer,
   };
 }
@@ -455,8 +453,16 @@ function ServerFields({
       <Field
         id="vpn-host"
         label="Server"
-        hint={tr('The provider’s server: a hostname or address.')}
-        why={<>{trNodes('The config’s [Peer] Endpoint. It’s {0} on peer {1}.', opt('endpoint_host'), opt(CLIENT_PEER))}</>}
+        hint={tr('Enter the VPN server’s hostname or IP address.')}
+        why={
+          <>
+            {trNodes(
+              'Use Endpoint from [Peer]. The router stores the host as {0} on peer {1}.',
+              opt('endpoint_host'),
+              opt(CLIENT_PEER),
+            )}
+          </>
+        }
         error={errors['host']}
       >
         <Input
@@ -471,8 +477,8 @@ function ServerFields({
       <Field
         id="vpn-port"
         label="Port"
-        hint={tr('UDP, from the same Endpoint.')}
-        why={<>{trNodes('It’s {0} on peer {1}.', opt('endpoint_port'), opt(CLIENT_PEER))}</>}
+        hint={tr('UDP port from the Endpoint field.')}
+        why={<>{trNodes('Stored as {0} for peer {1}.', opt('endpoint_port'), opt(CLIENT_PEER))}</>}
         error={errors['port']}
       >
         <Input
@@ -489,8 +495,8 @@ function ServerFields({
       <Field
         id="vpn-public"
         label={tr('Server’s public key')}
-        hint={tr('The config’s [Peer] PublicKey.')}
-        why={<>{trNodes('It’s {0} on peer {1}.', opt('public_key'), opt(CLIENT_PEER))}</>}
+        hint={tr('Use the PublicKey value from [Peer].')}
+        why={<>{trNodes('Stored as {0} for peer {1}.', opt('public_key'), opt(CLIENT_PEER))}</>}
         error={errors['public']}
       >
         <Input
@@ -506,8 +512,16 @@ function ServerFields({
       <Field
         id="vpn-private"
         label={tr('This router’s private key')}
-        hint={tr('What the provider knows this router by.')}
-        why={<>{trNodes('The config’s [Interface] PrivateKey: {0} on interface {1}.', opt('private_key'), opt(CLIENT))}</>}
+        hint={tr('Use the private key from your provider’s configuration. Keep it secret.')}
+        why={
+          <>
+            {trNodes(
+              'Use PrivateKey from [Interface]. The router stores it as {0} on interface {1}.',
+              opt('private_key'),
+              opt(CLIENT),
+            )}
+          </>
+        }
         error={errors['private']}
       >
         <KeyInput
@@ -522,7 +536,7 @@ function ServerFields({
       <Field
         id="vpn-psk"
         label={tr('Preshared key')}
-        hint={tr('Only if the config has one.')}
+        hint={tr('Leave blank unless your provider supplied a preshared key.')}
         why={<>{trNodes('{0} on peer {1}.', opt('preshared_key'), opt(CLIENT_PEER))}</>}
         error={errors['psk']}
       >
@@ -538,11 +552,11 @@ function ServerFields({
       <Field
         id="vpn-addresses"
         label={tr('Addresses')}
-        hint={tr('This router’s in the provider’s network, separated by commas.')}
+        hint={tr('Enter the tunnel IP addresses assigned by your provider, separated by commas.')}
         why={
           <>
             {trNodes(
-              'The config’s [Interface] Address. An IPv6 one carries IPv6 too. It’s {0} on interface {1}.',
+              'Use Address from the [Interface] section. Include an IPv6 address to route IPv6 traffic. The router stores {0} on interface {1}.',
               opt('addresses'),
               opt(CLIENT),
             )}
@@ -563,8 +577,16 @@ function ServerFields({
       <Field
         id="vpn-mtu"
         label="MTU"
-        hint={tr('Empty for WireGuard’s 1420.')}
-        why={<>{trNodes('Lower it only if the provider says so. It’s {0} on interface {1}.', opt('mtu'), opt(CLIENT))}</>}
+        hint={tr('Leave blank to use the default MTU of 1420 bytes.')}
+        why={
+          <>
+            {trNodes(
+              'Only reduce the MTU if your provider recommends it. The router stores {0} on interface {1}.',
+              opt('mtu'),
+              opt(CLIENT),
+            )}
+          </>
+        }
         error={errors['mtu']}
       >
         <Input
@@ -646,7 +668,7 @@ export function VpnClientPage(): ReactElement {
   const useConf = (text: string): string | undefined => {
     if (form === undefined) return tr('Not loaded yet.');
     const conf = parseConf(text);
-    if ('error' in conf) return tr('That isn’t a WireGuard config this page can use: {0}', conf.error);
+    if ('error' in conf) return tr('Couldn’t import the WireGuard configuration. {0}', conf.error);
     // a first config turns it on: that's what it's for
     const next = { ...fromConf(form, conf), enabled: form.enabled || blank };
     const notes: string[] = [];
@@ -654,22 +676,24 @@ export function VpnClientPage(): ReactElement {
     if (skippedDns.length > 0)
       notes.push(
         tr(
-          skippedDns.length === 1 ? 'Its search domain ({0}) aren’t used.' : 'Its search domains ({0}) aren’t used.',
+          skippedDns.length === 1 ? 'The search domain ({0}) is ignored.' : 'The search domains ({0}) are ignored.',
           skippedDns.join(', '),
         ),
       );
     if (next.dns.length === 0 && next.useVpnDns)
       notes.push(
-        tr('It didn’t list a DNS server: enter one under “Use VPN’s DNS”, or turn that switch off to keep this router’s DNS.'),
+        tr(
+          'The profile has no DNS server. Enter one under “Use VPN’s DNS” or turn that option off to use the router’s DNS servers.',
+        ),
       );
     else if (next.dns.length > 0 && !next.useVpnDns)
-      notes.push(tr('Its DNS server ({0}) was saved, ready if you turn “Use VPN’s DNS” back on.', next.dns.join(', ')));
+      notes.push(tr('Saved DNS server {0}. Turn on “Use VPN’s DNS” to use it.', next.dns.join(', ')));
     const all =
       conf.peer.allowedIps.length === 0 || (conf.peer.allowedIps.includes('0.0.0.0/0') && conf.peer.allowedIps.includes('::/0'));
     if (!all)
       notes.push(
         tr(
-          'Its AllowedIPs ({0}) are replaced: this page sends all of a device’s traffic through the VPN.',
+          'The router replaces AllowedIPs ({0}) to route all traffic from selected devices through the VPN.',
           conf.peer.allowedIps.join(', '),
         ),
       );
@@ -697,15 +721,15 @@ export function VpnClientPage(): ReactElement {
       }}
     >
       <FileUpIcon />
-      {blank ? tr('Use a config') : tr('New config')}
+      {blank ? tr('Import configuration') : tr('Import another configuration')}
     </Button>
   );
 
   return (
     <>
       <PageHeader
-        title={tr('Send through a VPN')}
-        description={tr('Route selected devices through a WireGuard VPN and configure the kill switch.')}
+        title={tr('WireGuard client')}
+        description={tr('Connect the router to a VPN provider and choose which devices use the tunnel.')}
       />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
@@ -722,7 +746,7 @@ export function VpnClientPage(): ReactElement {
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                     <h2 className="text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">
-                      {blank ? tr('No VPN set up yet') : conn.headline}
+                      {blank ? tr('No VPN profile configured') : conn.headline}
                     </h2>
                     {/* the heading already says when there's none */}
                     {!blank && (
@@ -739,15 +763,13 @@ export function VpnClientPage(): ReactElement {
                       onCheckedChange={(v) => {
                         set('enabled', v);
                       }}
-                      aria-label={tr('VPN on')}
+                      aria-label={tr('Enable WireGuard client')}
                     />
                   </div>
                 </div>
                 <p className="flex max-w-prose flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                   {blank
-                    ? tr(
-                        'Start with your VPN provider’s WireGuard config file: “Use a config” reads it in, and you can check everything here before saving.',
-                      )
+                    ? tr('Import the WireGuard configuration from your VPN provider. You can review the settings before saving.')
                     : conn.text}
                   {!blank && conn.peer !== undefined && conn.peer.latest_handshake > 0 && (
                     <Traffic down={conn.peer.rx_bytes} up={conn.peer.tx_bytes} />
@@ -757,14 +779,12 @@ export function VpnClientPage(): ReactElement {
               {!blank && (
                 <div className="grid divide-y border-t md:grid-cols-3 md:divide-x md:divide-y-0">
                   <Cell
-                    title={tr('Goes through the tunnel')}
+                    title={tr('VPN traffic')}
                     status={
-                      <span className="text-sm font-medium">
-                        {saved.enabled ? whoSummary(saved, data) : tr('Nothing while it’s off')}
-                      </span>
+                      <span className="text-sm font-medium">{saved.enabled ? whoSummary(saved, data) : tr('VPN disabled')}</span>
                     }
                   >
-                    <p>{tr('The rest, and the router’s own traffic, go out directly as before.')}</p>
+                    <p>{tr('Other devices and the router connect directly to the internet.')}</p>
                   </Cell>
                   <Cell
                     title="DNS"
@@ -779,7 +799,7 @@ export function VpnClientPage(): ReactElement {
                     <p>
                       {saved.useVpnDns && activeDnsOf(saved).length > 0
                         ? tr(
-                            'Its devices use {0} through the tunnel; other devices keep this router’s DNS.',
+                            'Selected devices use {0} through the VPN. Other devices use the router’s DNS servers.',
                             activeDnsOf(saved).join(', '),
                           )
                         : tr('All devices keep this router’s DNS.')}
@@ -797,8 +817,8 @@ export function VpnClientPage(): ReactElement {
                   >
                     <p>
                       {saved.killSwitch
-                        ? tr('If the tunnel drops, its devices get no internet rather than going out unprotected.')
-                        : tr('If the tunnel drops, its devices go out directly until it’s back.')}
+                        ? tr('If the VPN disconnects, selected devices lose internet access.')
+                        : tr('If the VPN disconnects, selected devices use the normal internet connection.')}
                     </p>
                   </Cell>
                 </div>
@@ -807,22 +827,23 @@ export function VpnClientPage(): ReactElement {
             {fix.length > 0 && (
               <Alert variant="warning">
                 <TriangleAlertIcon />
-                <AlertTitle>{tr('Changed outside this page')}</AlertTitle>
+                <AlertTitle>{tr('VPN settings changed elsewhere')}</AlertTitle>
                 <AlertDescription>
-                  {tr('Some of its parts were changed outside this page or on another page (')}
-                  {[...new Set(fix.map((c) => ('section' in c ? c.section : c.config)))].join(', ')}
-                  {tr('). Saving here puts them back as this page sets them.')}
+                  {tr(
+                    'Changes made elsewhere affect these settings ({0}). Saving here will overwrite those changes.',
+                    [...new Set(fix.map((c) => ('section' in c ? c.section : c.config)))].join(', '),
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
                     className="mt-2"
                     disabled={state.phase === 'applying'}
                     onClick={() => {
-                      void apply(fix, { note: tr('Put its parts back as this page sets them.') });
+                      void apply(fix, { note: tr('VPN settings restored.') });
                     }}
                   >
                     <Undo2Icon />
-                    {tr('Put back')}
+                    {tr('Restore VPN settings')}
                   </Button>
                 </AlertDescription>
               </Alert>
@@ -850,7 +871,7 @@ export function VpnClientPage(): ReactElement {
                     <CardContent className="flex flex-col gap-2">
                       {profiles.profiles.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
-                          {tr('No saved profiles yet — import a config to make one.')}
+                          {tr('Import a WireGuard configuration to create your first profile.')}
                         </p>
                       ) : (
                         <ul className="divide-y border-t">
@@ -920,12 +941,12 @@ export function VpnClientPage(): ReactElement {
 
                 <Card>
                   <CardHeading
-                    title={tr('Who uses it')}
+                    title={tr('Device routing')}
                     description={tr('Other devices and the router continue to use the direct internet connection.')}
                   />
                   <CardContent className="flex flex-col gap-4">
                     <Choice
-                      label={tr('Home-network devices')}
+                      label={tr('Devices on your LAN')}
                       value={form.who}
                       options={whoOptions}
                       columns={2}
@@ -950,7 +971,7 @@ export function VpnClientPage(): ReactElement {
                           <Field
                             key={g.id}
                             id={`vpn-guest-${g.id}`}
-                            label={tr('Everything on {0}', g.label)}
+                            label={tr('All devices on {0}', g.label)}
                             hint={tr('Route every device on this guest network through the VPN.')}
                           >
                             <Switch
@@ -968,7 +989,7 @@ export function VpnClientPage(): ReactElement {
                 </Card>
 
                 <Card>
-                  <CardHeading title={tr('Protection and speed')} />
+                  <CardHeading title={tr('Kill switch, DNS and speed limits')} />
                   <CardContent>
                     <div className="divide-y border-t">
                       <Field
@@ -978,7 +999,7 @@ export function VpnClientPage(): ReactElement {
                         why={
                           <>
                             {trNodes(
-                              'A routing rule ({0}) sends their traffic nowhere when the tunnel’s routes are gone, and a firewall rule per network ({1}…) drops what would leave by the internet port.',
+                              'If the tunnel goes down, routing rule {0} blocks VPN traffic. Firewall rules such as {1} prevent it from using the WAN connection.',
                               opt(`${CLIENT}_kill`),
                               opt(`${CLIENT}_leak_lan`),
                             )}
@@ -1002,7 +1023,7 @@ export function VpnClientPage(): ReactElement {
                         why={
                           <>
                             {trNodes(
-                              'Lookups from marked devices go to a local forwarder ({0}) that asks the provider’s DNS through the tunnel ({1}), while names on your network still come from dnsmasq. Other devices and the router itself keep the DNS page’s servers.',
+                              'The local DNS forwarder ({0}) sends queries from selected devices through the tunnel to {1}. dnsmasq still resolves local names. Other devices use the router’s DNS servers.',
                               opt('milkflint-vpn'),
                               opt(`milkflint.${CLIENT_META}`),
                             )}
@@ -1035,12 +1056,12 @@ export function VpnClientPage(): ReactElement {
                       {data.sqm && (
                         <Field
                           id="vpn-shaper"
-                          label={tr('Smart Queue in the tunnel')}
-                          hint={tr('Keeps the tunnel’s devices apart, so one download doesn’t slow the rest.')}
+                          label={tr('Smart Queue for VPN traffic')}
+                          hint={tr('Share bandwidth between devices so a large download doesn’t slow down other connections.')}
                           why={
                             <>
                               {trNodes(
-                                'The internet port’s queue sees the tunnel as one connection, so it can’t keep its devices apart: this one can. Start {0}% under the internet port’s rates{1}, and lower them if latency still climbs while one device downloads. It’s SQM’s queue {2}.',
+                                'The WAN queue treats the VPN as a single connection. Queue {2} shares bandwidth between devices inside the tunnel. Start {0}% below your WAN speeds{1}. Lower the limits if latency rises during downloads.',
                                 String(Math.round((1 - TUNNEL_SHARE) * 100)),
                                 data.wanRates === undefined ? '' : ` (${String(data.wanRates.down)}/${String(data.wanRates.up)})`,
                                 opt(`sqm.${CLIENT}`),
@@ -1089,7 +1110,7 @@ export function VpnClientPage(): ReactElement {
                       )}
                       <Field
                         id="vpn-bypass"
-                        label={tr('Sites that go direct')}
+                        label={tr('VPN exceptions')}
                         {...explain(tr(BYPASS_EXPLAIN), [
                           `milkflint.${CLIENT_META}.bypass_domain`,
                           `dhcp.${CLIENT_BYPASS_DHCP}`,
@@ -1114,13 +1135,13 @@ export function VpnClientPage(): ReactElement {
                 {!blank && (
                   <Card>
                     <CardHeading
-                      title={tr('The provider’s server')}
+                      title={tr('VPN server settings')}
                       description={tr('Use the settings from the configuration file unless your provider specifies a change.')}
                       action={importButton}
                     />
                     <CardContent className="flex flex-col gap-3">
                       {imported !== undefined && imported.length > 0 && (
-                        <Note tone="info" icon={<InfoIcon />} title={tr('Read in, apart from:')}>
+                        <Note tone="info" icon={<InfoIcon />} title={tr('Import notes')}>
                           <ul className="list-disc pl-4">
                             {imported.map((n) => (
                               <li key={n}>{n}</li>
@@ -1130,7 +1151,7 @@ export function VpnClientPage(): ReactElement {
                       )}
                       <Fold
                         title={tr('Server, keys and addresses')}
-                        summary={serverWrong ? tr('Something to fix here') : serverText(form)}
+                        summary={serverWrong ? tr('Check the highlighted fields') : serverText(form)}
                         mono={!serverWrong && form.endpointHost.trim() !== ''}
                         open={details || serverWrong}
                         onToggle={() => {
@@ -1147,7 +1168,10 @@ export function VpnClientPage(): ReactElement {
               <div className="flex flex-col gap-4">
                 {!blank && (
                   <Card>
-                    <CardHeading title={tr('What this sets up')} status={dirty ? tr('Once saved.') : tr('As saved.')} />
+                    <CardHeading
+                      title={tr('Configuration summary')}
+                      status={dirty ? tr('Pending changes') : tr('Saved settings')}
+                    />
                     <CardContent className="flex flex-col gap-4">
                       <ul className="flex flex-col gap-2">
                         {describe(form, data).map((l) => (
@@ -1158,7 +1182,7 @@ export function VpnClientPage(): ReactElement {
                       </ul>
                       <p className="border-t pt-3 text-xs text-muted-foreground">
                         {trNodes(
-                          'This uses OpenWrt’s standard WireGuard interface ({0}, with the server as its peer, routes in table{1}), routing rules that send marked devices there, firewall zone {2}, the MARK rules, and the kill switch’s block{3}. The {4} labels its rules.',
+                          'WireGuard uses interface {0}, routing table {1} and firewall zone {2}. See the {4} for the traffic marking and kill switch rules{3}.',
                           CLIENT,
                           CLIENT_TABLE,
                           CLIENT,
@@ -1181,7 +1205,7 @@ export function VpnClientPage(): ReactElement {
                     }}
                   >
                     <Trash2Icon />
-                    {tr('Remove the VPN')}
+                    {tr('Remove WireGuard client')}
                   </Button>
                 )}
               </div>
@@ -1266,12 +1290,12 @@ export function VpnClientPage(): ReactElement {
       <Dialog open={confirmRemove} onOpenChange={setConfirmRemove}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{tr('Remove the VPN?')}</DialogTitle>
+            <DialogTitle>{tr('Remove WireGuard client?')}</DialogTitle>
             <DialogDescription>
               {trNodes(
-                'The WireGuard interface and its keys, its routing rules, its firewall zone, marks and kill switch{0} are removed, and every device goes out directly. To only pause it, turn it off instead.{1}',
+                'This deletes the VPN interface, keys, routing and firewall rules, kill switch{0}. All devices will connect directly to the internet. Turn off the client to keep its settings.{1}',
                 data?.sqm === true ? tr(', and its Smart Queue') : '',
-                dirty ? ' ' + tr('Changes you haven’t saved are dropped too.') : '',
+                dirty ? ' ' + tr('Unsaved changes will also be lost.') : '',
               )}
             </DialogDescription>
           </DialogHeader>
@@ -1295,9 +1319,7 @@ export function VpnClientPage(): ReactElement {
                 restartBanip.current =
                   changes.some((change) => change.config === 'banip') && str(banipGlobal, 'ban_enabled') === '1';
                 void apply(changes, {
-                  note: tr(
-                    'Deleted the VPN’s interface and keys, its routing rules, its firewall zone and rules: every device goes out directly.',
-                  ),
+                  note: tr('VPN client removed. All devices now connect directly to the internet.'),
                 });
               }}
             >

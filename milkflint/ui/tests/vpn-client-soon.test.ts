@@ -99,8 +99,8 @@ test('dead tunnel: kill switch blocks; off goes direct; off or fresh is none', (
   assert.equal(deadTunnelEffect(true, false, true), 'direct');
   assert.equal(deadTunnelEffect(true, true, false), 'none');
   assert.equal(deadTunnelEffect(false, true, true), 'none');
-  assert.match(deadTunnelCopy(true).text, /no internet or DNS/);
-  assert.match(deadTunnelCopy(false).text, /go out directly/);
+  assert.match(deadTunnelCopy(true).text, /blocks internet access and DNS/);
+  assert.match(deadTunnelCopy(false).text, /use the normal internet connection/);
 });
 
 test('bypass domains: normalize, parse, reject junk, cap later in validate', () => {

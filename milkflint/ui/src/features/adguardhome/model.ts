@@ -160,7 +160,7 @@ export function networkRows(
     .sort((a, b) => (order(a) !== order(b) ? order(a) - order(b) : a.interface.localeCompare(b.interface)))
     .map((n) => ({
       label:
-        n.zone === 'lan' ? tr('Home network') : n.zone === 'wg_in' ? tr('Remote access') : (guestLabel(n.zone) ?? n.interface),
+        n.zone === 'lan' ? tr('Home network') : n.zone === 'wg_in' ? tr('WireGuard server') : (guestLabel(n.zone) ?? n.interface),
       subnets: [...n.ipv4.map(networkOf), ...n.ipv6],
     }))
     .filter((r) => r.subnets.length > 0);

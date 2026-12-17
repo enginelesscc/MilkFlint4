@@ -241,7 +241,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
           },
           get hint(): string {
             return tr(
-              'Protocols and ports coming in that no list blocks, e.g. “tcp 22 443”. MilkFlint adds Remote access’s WireGuard port itself.',
+              'Allow these incoming protocols and ports regardless of the blocklists, e.g. “tcp 22 443”. MilkFlint adds the WireGuard server port automatically.',
             );
           },
           placeholder: 'tcp udp 443',
@@ -308,7 +308,9 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('New UDP flows');
           },
           get hint(): string {
-            return tr('Off here: it would count Remote access, games and peer-to-peer traffic too. banIP’s default is 100.');
+            return tr(
+              'Disabled by default because this limit also affects WireGuard, gaming and peer-to-peer traffic. The banIP default is 100.',
+            );
           },
           unit: '/s',
         },
@@ -1391,7 +1393,7 @@ export function AdvancedSheet({
                   {t.id === 'firewall' && (c.managed?.wireguard.length ?? 0) > 0 && (
                     <p className="text-xs text-muted-foreground">
                       {trNodes(
-                        'Always let through by MilkFlint: UDP {0} (WireGuard: Remote access), so devices away from home connect whatever the lists say.',
+                        'MilkFlint always allows UDP port {0} for the WireGuard server, even if a blocklist includes it.',
                         c.managed?.wireguard.join(', '),
                       )}
                     </p>

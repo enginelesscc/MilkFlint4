@@ -51,4 +51,4 @@ export function parseBypassDomains(raw: string | readonly string[]): {
 
 /** Tip text for the Sites that go direct field (lead + Why?). */
 export const BYPASS_EXPLAIN =
-  'These sites leave the tunnel for devices sent through the VPN: dnsmasq puts their answers in an nft set, and a firewall rule clears the tunnel mark for those addresses. A CDN often serves the same name from many addresses, and apps that look names up themselves (DoH, private DNS) never ask this router — so some of that traffic can still go through the VPN, or a different address for the same site may not match.';
+  'Enter domains that should bypass the VPN. The router uses DNS replies to identify their IP addresses. Exceptions may fail if an app uses its own DNS or a site changes addresses. Other sites on the same IP address may also bypass the VPN.';

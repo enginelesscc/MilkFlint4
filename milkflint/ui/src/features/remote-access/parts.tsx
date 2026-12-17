@@ -63,7 +63,7 @@ export function NoWireGuard(): ReactElement {
       <AlertDescription>
         <p>
           {tr(
-            'This router’s image has no WireGuard (kmod-wireguard and wireguard-tools), or not the VPN pages’ part of the web interface. MilkFlint’s releases include both: upgrade to get them.',
+            'WireGuard support is missing. Install firmware that includes kmod-wireguard, wireguard-tools and the MilkFlint VPN service.',
           )}
         </p>
         <Button size="sm" className="mt-2" asChild>

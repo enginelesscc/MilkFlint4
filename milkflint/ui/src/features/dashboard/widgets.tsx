@@ -340,9 +340,11 @@ export const widgets = {
     hidden: ({ ap }) => ap,
   },
   vpn: {
-    title: 'VPN',
+    get title(): string {
+      return tr('WireGuard client');
+    },
     get description(): string {
-      return tr('VPN connection status and traffic totals.');
+      return tr('WireGuard client status and traffic totals.');
     },
     icon: RouteIcon,
     group: 'VPN',
@@ -353,7 +355,7 @@ export const widgets = {
   },
   'remote-access': {
     get title(): string {
-      return tr('Remote access');
+      return tr('WireGuard server');
     },
     get description(): string {
       return tr('Devices connected to your home network over WireGuard.');

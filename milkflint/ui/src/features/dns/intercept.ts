@@ -34,7 +34,7 @@ export function interceptOn(firewall: readonly Section[]): boolean {
 export function addIntercept(zone: InterceptZone): Change {
   // Intercept DNS (MilkFlint), Intercept DNS Guest2 (MilkFlint), Intercept DNS Remote access (MilkFlint)…
   const which =
-    zone === 'lan' ? '' : zone === SERVER ? ' ' + tr('Remote access') : ` ${zone.charAt(0).toUpperCase()}${zone.slice(1)}`;
+    zone === 'lan' ? '' : zone === SERVER ? ' ' + tr('WireGuard server') : ` ${zone.charAt(0).toUpperCase()}${zone.slice(1)}`;
   return {
     op: 'add',
     config: 'firewall',

@@ -125,8 +125,8 @@ test('the router’s address: private, not an end of its network, not on another
   assert.notEqual(error({ address: '172.32.0.1' }), undefined);
   assert.notEqual(error({ address: '8.8.8.8' }), undefined);
   assert.notEqual(error({ address: 'nope' }), undefined);
-  assert.match(error({ address: '10.42.17.0' }) ?? '', /first or last/);
-  assert.match(error({ address: '10.42.17.255' }) ?? '', /first or last/);
+  assert.match(error({ address: '10.42.17.0' }) ?? '', /host address within the \/24 subnet/);
+  assert.match(error({ address: '10.42.17.255' }) ?? '', /host address within the \/24 subnet/);
   assert.match(error({ address: '192.168.1.9' }) ?? '', /home network/);
   assert.match(error({ address: '10.64.200.1' }) ?? '', /VPN network/);
 });

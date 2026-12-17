@@ -149,7 +149,7 @@ test('networks by subnet: home, guests by their label, Remote access; the subnet
   assert.deepEqual(rows, [
     { label: 'Home network', subnets: ['192.168.1.0/24', 'fd16:3d2d:bca1::/60'] },
     { label: 'Visitors', subnets: ['192.168.9.0/24'] },
-    { label: 'Remote access', subnets: ['10.7.0.0/24'] },
+    { label: 'WireGuard server', subnets: ['10.7.0.0/24'] },
   ]);
 });
 

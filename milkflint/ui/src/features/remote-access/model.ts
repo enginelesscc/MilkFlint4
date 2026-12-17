@@ -221,11 +221,14 @@ export function validate(f: ServerForm, d: ServerData): Errors {
   if (ip === undefined) e['address'] = tr('An IPv4 address, like 10.42.17.1.');
   else if (!isPrivate(ip)) e['address'] = tr('A private address: 10.x.x.x, 172.16–31.x.x or 192.168.x.x.');
   else if (ip === networkOf(ip, f.prefix) || ip === lastOf(ip, f.prefix))
-    e['address'] = tr('Not the first or last address of its /{0}.', String(f.prefix));
+    e['address'] = tr('Choose a host address within the /{0} subnet.', String(f.prefix));
   else {
     const c = clashes(ip, f.prefix, d);
     if (c !== undefined)
-      e['address'] = tr('It overlaps {0}: pick another.', c === tr('your home network') ? c : tr('the {0} network', c));
+      e['address'] = tr(
+        'The subnet overlaps {0}. Choose a different subnet.',
+        c === tr('your home network') ? c : tr('the {0} network', c),
+      );
   }
   const endpoint = f.endpoint.trim();
   if (endpoint !== '' && ipToInt(endpoint) === undefined && !isIpv6(endpoint) && !HOSTNAME.test(endpoint))
@@ -246,7 +249,7 @@ export function validate(f: ServerForm, d: ServerData): Errors {
       pip === networkOf(ip, f.prefix) ||
       pip === lastOf(ip, f.prefix)
     ) {
-      e[`${at}-ip`] = tr('An address in the tunnel’s network.');
+      e[`${at}-ip`] = tr('Enter an IP address in the tunnel subnet.');
     } else if (ips.has(pip)) e[`${at}-ip`] = tr('Another device has this address.');
     if (pip !== undefined) ips.add(pip);
     if (!isKey(p.publicKey)) e[`${at}-key`] = tr('Its public key isn’t a WireGuard key.');
@@ -367,22 +370,22 @@ export interface Line {
   text: string;
 }
 
-/** What the settings set up, one line per part, for "What this sets up". */
+/** What the settings set up, one line per part, for "Configuration summary". */
 export function describe(f: ServerForm, d: ServerData): Line[] {
-  if (!f.enabled) return [{ ok: false, text: tr('Off: no port is open on the internet side, and no device can connect.') }];
+  if (!f.enabled) return [{ ok: false, text: tr('The WireGuard server is off. Its UDP port is closed.') }];
   return [
     {
       ok: true,
       text: tr(
-        'Opens UDP port {0} on the internet side, to the router only. WireGuard answers nothing without a device’s key, so the router still looks closed to scans.',
+        'The firewall allows incoming WireGuard connections on UDP port {0}. Only devices with a valid key can connect.',
         f.port,
       ),
     },
     {
       ok: f.internet,
       text: f.internet
-        ? tr('Devices that send all their traffic home use the internet through your connection.')
-        : tr('Devices can’t use the internet through home.'),
+        ? tr('Clients can use your home internet connection over the VPN.')
+        : tr('Clients can’t use your home internet connection over the VPN.'),
     },
     { ok: f.lan, text: f.lan ? tr('Devices can reach your home network.') : tr('Devices can’t reach your home network.') },
     {
@@ -395,10 +398,8 @@ export function describe(f: ServerForm, d: ServerData): Line[] {
     {
       ok: true,
       text: d.dnsIntercept
-        ? tr(
-            'Devices ask this router for names (DNS), so the DNS page’s settings cover them, even ones set to use their own DNS.',
-          )
-        : tr('Devices ask this router for names (DNS), so the DNS page’s settings cover them.'),
+        ? tr('The router handles DNS requests from VPN clients, even if they specify a different DNS server.')
+        : tr('VPN clients use the router’s DNS settings.'),
     },
   ];
 }
@@ -411,10 +412,10 @@ export function summary(before: ServerForm | undefined, after: ServerForm): stri
   if (before?.enabled === true && !after.enabled)
     out.push(tr('Closed UDP port {0}: no device can connect until you turn it back on.', before.port));
   if (before?.enabled === true && after.enabled && before.port !== after.port) {
-    out.push(tr('Moved the open port from UDP {0} to {1}: every device needs its config again.', before.port, after.port));
+    out.push(tr('The server port changed from UDP {0} to UDP {1}. Update each device’s profile.', before.port, after.port));
   }
   if (before !== undefined && before.address !== after.address && before.peers.length > 0) {
-    out.push(tr('Moved the tunnel to {0}: every device needs its config again.', subnetOf(after.address, after.prefix)));
+    out.push(tr('The VPN subnet changed to {0}. Update each device’s profile.', subnetOf(after.address, after.prefix)));
   }
   const flag = (key: 'internet' | 'lan' | 'admin' | 'between', yes: string, no: string): void => {
     if (before !== undefined && before[key] !== after[key]) out.push(after[key] ? yes : no);
@@ -433,12 +434,12 @@ export function summary(before: ServerForm | undefined, after: ServerForm): stri
   flag('between', tr('Devices can now reach each other.'), tr('Devices can no longer reach each other.'));
   for (const p of after.peers) {
     const old = before?.peers.find((x) => x.section === p.section);
-    if (old === undefined) out.push(tr('Added {0}: show its QR code to connect it.', peerLabel(p)));
+    if (old === undefined) out.push(tr('Added {0}. Scan the QR code in the WireGuard app to connect.', peerLabel(p)));
     else if (old.enabled !== p.enabled)
-      out.push(p.enabled ? tr('{0} can connect again.', peerLabel(p)) : tr('Paused {0}: it can’t connect.', peerLabel(p)));
+      out.push(p.enabled ? tr('{0} can connect again.', peerLabel(p)) : tr('Connections from {0} are paused.', peerLabel(p)));
   }
   for (const p of before?.peers ?? [])
-    if (!after.peers.some((x) => x.section === p.section)) out.push(tr('Removed {0}: its key no longer works.', peerLabel(p)));
+    if (!after.peers.some((x) => x.section === p.section)) out.push(tr('Removed {0} and revoked its key.', peerLabel(p)));
   if (out.length === 0) out.push(tr('Saved.'));
   return out;
 }

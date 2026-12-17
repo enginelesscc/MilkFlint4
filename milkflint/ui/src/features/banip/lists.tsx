@@ -559,7 +559,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
             <DialogTitle>{tr('Block everything but the allowlist?')}</DialogTitle>
             <DialogDescription>
               {tr(
-                'Every device loses the internet except the addresses in your allowlist (and its lists from the internet), both ways. The router itself, its pages and Remote access keep working.',
+                'Only addresses on your allowlist can exchange internet traffic. You can still access the router and the WireGuard server.',
               )}
             </DialogDescription>
           </DialogHeader>

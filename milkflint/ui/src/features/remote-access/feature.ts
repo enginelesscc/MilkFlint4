@@ -6,10 +6,10 @@ import type { Feature } from '../types';
 export const feature = {
   id: 'remote-access',
   get title(): string {
-    return tr('Remote access');
+    return tr('WireGuard server');
   },
   get description(): string {
-    return tr('Connect to your home network over WireGuard when you’re away.');
+    return tr('Connect to your home network from a phone or laptop when you’re away.');
   },
   icon: SmartphoneIcon,
   group: 'vpn',
