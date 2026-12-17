@@ -245,7 +245,7 @@ function JoinCode({ saved, edited }: { saved: RadioForm; edited: boolean }): Rea
       <Dialog open={large} onOpenChange={setLarge}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{trNodes('Join {0} with a camera', bandLabel(saved.band))}</DialogTitle>
+            <DialogTitle>{trNodes('Scan to join {0}', bandLabel(saved.band))}</DialogTitle>
             <DialogDescription>{trNodes('Scan the code with your phone to join {0}.', saved.ssid)}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center gap-1.5">

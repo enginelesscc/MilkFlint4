@@ -41,7 +41,7 @@ function JoinButton({ label, codes }: { label: string; codes: readonly JoinCode[
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{trNodes('Join {0} with a camera', label)}</DialogTitle>
+            <DialogTitle>{trNodes('Scan to join {0}', label)}</DialogTitle>
             <DialogDescription>{tr('Point a phone’s camera at the code to join without typing the password.')}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap justify-center gap-6">
@@ -65,10 +65,10 @@ function JoinButton({ label, codes }: { label: string; codes: readonly JoinCode[
 }
 
 function devicesText(guests: readonly Guest[] | undefined, on: boolean): string {
-  if (!on) return tr('Off the air');
+  if (!on) return tr('Wi-Fi off');
   if (guests === undefined) return '…';
   return guests.length === 0
-    ? tr('No devices now')
+    ? tr('No connected devices')
     : tr(guests.length === 1 ? '{0} device now' : '{0} devices now', String(guests.length));
 }
 
@@ -97,8 +97,8 @@ export function GuestOverview({
         title={forms.length === 1 ? tr('Your guest network') : tr('Your guest networks')}
         description={
           choosing
-            ? tr('On the air now, with its devices. Pick one for its settings below.')
-            : tr('On the air now, with its devices.')
+            ? tr('Select a network to edit its settings and see connected devices.')
+            : tr('Active networks and connected devices.')
         }
       />
       <ul className="mt-4 divide-y border-t">
@@ -124,7 +124,7 @@ export function GuestOverview({
                 <span className="text-sm break-words text-muted-foreground sm:truncate">{networkSummary(shown, radios)}</span>
               </span>
               <span className="text-sm tabular sm:text-right">
-                {was === undefined ? tr('Saving sets it up') : devicesText(guests?.[f.id], was.enabled)}
+                {was === undefined ? tr('Save to create this network') : devicesText(guests?.[f.id], was.enabled)}
               </span>
             </>
           );

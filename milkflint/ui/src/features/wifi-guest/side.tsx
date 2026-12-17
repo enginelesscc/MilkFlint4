@@ -87,7 +87,7 @@ export function WhatItGets({
   const zones = `${href('firewall')}/zones`;
   return (
     <Card>
-      <CardHeading title={tr('What its devices get')} />
+      <CardHeading title={tr('Network access')} />
       <CardContent className="flex flex-col gap-4">
         <ul className="flex flex-col gap-2">
           <Can yes={access.internet}>
@@ -120,7 +120,7 @@ export function WhatItGets({
         {access.fromLan && (
           <p className="text-xs text-muted-foreground">
             {trNodes(
-              'Your devices may reach these, as set on the {0}.',
+              'Your LAN devices can access this network. Review permissions on the {0}.',
               <a href={zones} className="font-medium link underline-offset-4">
                 {tr('Firewall page')}
               </a>,
@@ -128,11 +128,13 @@ export function WhatItGets({
           </p>
         )}
         <p className="border-t pt-3 text-xs text-muted-foreground">
-          {tr('This guest network uses coordinated network, wireless, firewall, and DHCP settings. Manage its access on the')}{' '}
-          <a href={zones} className="font-medium link underline-offset-4">
-            {tr('Firewall page')}
-          </a>{' '}
-          {tr('it’s zone')} <span className="font-mono">{form.id}</span>.
+          {trNodes(
+            'Manage access to zone {0} on the {1}.',
+            <span className="font-mono">{form.id}</span>,
+            <a href={zones} className="font-medium link underline-offset-4">
+              {tr('Firewall page')}
+            </a>,
+          )}
         </p>
       </CardContent>
     </Card>

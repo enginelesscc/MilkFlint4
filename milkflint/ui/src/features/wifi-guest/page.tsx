@@ -148,11 +148,9 @@ export function GuestWifiPage(): ReactElement {
         {wed.on && (
           <WedNotice title={tr('Speed limits are off: hardware offloading (WED) is on')} turningOff={limitAsked}>
             {limitAsked
-              ? tr(
-                  'A speed limit and WED can’t both run: the connections WED forwards in hardware never reach the limit’s queue.',
-                )
+              ? tr('Hardware offloading (WED) bypasses the queue that enforces the speed limit.')
               : tr(
-                  'The router’s chip forwards established connections by itself, past a guest network’s speed limit, so the limits were turned off for it. They come back as they were when WED is turned off; setting one here turns WED off instead. Guests are still kept apart from your devices.',
+                  'Hardware offloading (WED) bypasses speed limits. Setting a limit here turns off WED. Existing limits then apply again. Guest isolation is unaffected.',
                 )}
           </WedNotice>
         )}
@@ -168,7 +166,7 @@ export function GuestWifiPage(): ReactElement {
               description={tr('Choose a starting configuration. You can edit it before saving and add more networks later.')}
             />
             <CardContent>
-              <KindChoice label={tr('What it’s for')} onPick={add} />
+              <KindChoice label={tr('Network type')} onPick={add} />
             </CardContent>
           </Card>
         ) : (
@@ -239,7 +237,7 @@ export function GuestWifiPage(): ReactElement {
               )}
             </DialogDescription>
           </DialogHeader>
-          <KindChoice label={tr('What it’s for')} onPick={add} />
+          <KindChoice label={tr('Network type')} onPick={add} />
         </DialogContent>
       </Dialog>
       <Dialog
@@ -256,14 +254,14 @@ export function GuestWifiPage(): ReactElement {
             <DialogDescription>
               {trNodes(
                 'This removes the Wi-Fi network, interface, DHCP pool, firewall zone, rules and speed limit. To pause access and keep these settings, turn the network off.{0}',
-                dirty ? ' ' + tr('Changes you haven’t saved are dropped too.') : '',
+                dirty ? ' ' + tr('Unsaved changes will also be lost.') : '',
               )}
             </DialogDescription>
           </DialogHeader>
           {confirmRemove !== undefined && Object.keys(confirmRemove.aps).length > 0 && (
             <Alert variant="warning">
               <TriangleAlertIcon />
-              <AlertDescription>{tr('Its devices are disconnected; your main network keeps running.')}</AlertDescription>
+              <AlertDescription>{tr('Devices on this network will disconnect. Your main Wi-Fi stays on.')}</AlertDescription>
             </Alert>
           )}
           <DialogFooter>

@@ -85,8 +85,8 @@ function PasswordInput({
       <Button
         variant="outline"
         size="icon"
-        aria-label={tr('Make up a new password')}
-        title={tr('Make up a new password')}
+        aria-label={tr('Generate a password')}
+        title={tr('Generate a password')}
         onClick={() => {
           onGenerate();
           setShow(true);
@@ -151,7 +151,7 @@ function CredsFields({
           label={tr('Password')}
           error={keyError}
           {...explain(
-            tr('8 to 63 characters. A new one locks out every device that has the old, until it joins again with the new.'),
+            tr('Use 8 to 63 characters. After a password change, devices must reconnect with the new password.'),
             options(aps, 'key'),
           )}
         >
@@ -280,7 +280,7 @@ export function NetworkSettings({
   const range = ipToInt(form.ipaddr);
   const several = data.radios.length > 1;
   const savedOwn = (radio: string): Creds => net.form.own[radio] ?? net.form.shared;
-  const bandsError = form.enabled ? errors[`${id}-bands`] : undefined;
+  const bandsError = errors[`${id}-bands`];
   const aps = apSections(form, net, data.radios);
   const apOf = (radio: string): string => net.aps[radio]?.['.name'] ?? `${id}_${radio}`;
   const pool = net.dhcp?.['.name'] ?? id;
@@ -290,7 +290,7 @@ export function NetworkSettings({
 
   // why it can't be changed here: shown in every theme
   const addressFixed = net.addressFixed
-    ? tr('Set up differently outside MilkFlint ({0}), so it’s left as it is here.', id)
+    ? tr('Interface {0} uses a custom configuration. Edit the address in LuCI.', id)
     : undefined;
   let addressHint: string | undefined;
   if (range !== undefined && !net.addressFixed)
@@ -306,9 +306,7 @@ export function NetworkSettings({
       label={tr('Bands')}
       error={bandsError}
       {...explain(
-        tr(
-          'Which bands it’s on. Saving restarts its Wi-Fi where it changes: its devices reconnect within a few seconds. Your main network keeps running.',
-        ),
+        tr('Select the bands for this network. Saving changes briefly disconnects devices on the affected bands.'),
         options(
           data.radios.map((r) => apOf(r.name)),
           'disabled',
@@ -380,9 +378,9 @@ export function NetworkSettings({
       </CardHeader>
       {kind !== undefined && (
         <div className="flex flex-col gap-2 px-5 pt-4">
-          <p className="text-sm font-medium">{tr('What it’s for')}</p>
-          <KindChoice label={tr('What it’s for')} value={kind} onPick={onKind} />
-          <p className="text-xs text-muted-foreground">{tr('Switching starts the settings below again for that kind.')}</p>
+          <p className="text-sm font-medium">{tr('Network type')}</p>
+          <KindChoice label={tr('Network type')} value={kind} onPick={onKind} />
+          <p className="text-xs text-muted-foreground">{tr('Changing the network type resets the settings below.')}</p>
         </div>
       )}
       <CardContent className="mt-4">
@@ -424,9 +422,9 @@ export function NetworkSettings({
         <MoreSettings summary={moreSummary(form, data.radios)}>
           <Field
             id={`${id}-label`}
-            label={tr('What it’s for')}
+            label={tr('Local label')}
             error={errors[`${id}-label`]}
-            {...explain(tr('What this page calls it, e.g. Guests or Smart home. Devices see the Wi-Fi name, not this.'), [
+            {...explain(tr('A label for this network in MilkFlint. Devices see the Wi-Fi name instead.'), [
               `milkflint.${id}.label`,
             ])}
           >
@@ -443,10 +441,12 @@ export function NetworkSettings({
           {several && (
             <Field
               id={`${id}-same`}
-              label={data.radios.length === 2 ? tr('Same on both bands') : tr('Same on every band')}
+              label={
+                data.radios.length === 2 ? tr('Share Wi-Fi settings across both bands') : tr('Share Wi-Fi settings across bands')
+              }
               {...explain(
                 tr(
-                  'One Wi-Fi name, security and password everywhere. Turn it off to give each band its own, e.g. a 2.4 GHz name for devices that can’t use 5 GHz.',
+                  'Use the same Wi-Fi name, security mode and password on all bands. Turn this off to configure each band separately.',
                 ),
                 [],
               )}
@@ -476,10 +476,10 @@ export function NetworkSettings({
           )}
           <Field
             id={`${id}-isolate`}
-            label={tr('Keep devices apart')}
+            label={tr('Client isolation')}
             {...explain(
               tr(
-                'Devices on it can’t reach each other, on any band. They never reach yours. Recommended: On for guest and IoT networks; Off only when printers or cast devices on this SSID must talk to each other.',
+                'Prevent devices on this network from connecting to each other, even across bands. Turn this off if they need to share a printer or stream to a TV.',
               ),
               [...options(aps, 'isolate'), ...options(aps, 'bridge_isolate')],
             )}
@@ -563,13 +563,10 @@ export function NetworkSettings({
           </Field>
           <Field
             id={`${id}-lease`}
-            label={tr('Address lease')}
-            {...explain(
-              tr(
-                'How long a device keeps its address before it asks again. Visitors come and go: a short time hands their addresses on sooner.',
-              ),
-              [`dhcp.${pool}.leasetime`],
-            )}
+            label={tr('DHCP lease time')}
+            {...explain(tr('A shorter DHCP lease makes IP addresses available sooner when guests leave.'), [
+              `dhcp.${pool}.leasetime`,
+            ])}
           >
             <Select
               value={form.leasetime}
@@ -602,11 +599,9 @@ export function NetworkSettings({
           onClick={onRemove}
         >
           <Trash2Icon />
-          {setUp ? tr('Remove this network') : tr('Don’t add it')}
+          {setUp ? tr('Remove this network') : tr('Discard network')}
         </Button>
-        {setUp && (
-          <p className="text-xs text-muted-foreground">{tr('To only pause it, turn it off with the switch at the top.')}</p>
-        )}
+        {setUp && <p className="text-xs text-muted-foreground">{tr('Turn off the network to keep its settings.')}</p>}
       </div>
     </Card>
   );

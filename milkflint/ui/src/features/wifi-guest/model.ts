@@ -368,11 +368,11 @@ export function validate(f: NetForm, net: NetData, d: GuestData, others: readonl
     if (ip === undefined) e[`${id}-ip`] = tr('Enter an IPv4 address, e.g. 192.168.9.1.');
     else if (!(first === 10 || (first === 172 && second >= 16 && second <= 31) || (first === 192 && second === 168)))
       e[`${id}-ip`] = tr('Use a private address (10.x, 172.16–31.x or 192.168.x).');
-    else if (host === 0 || host === 255) e[`${id}-ip`] = tr('End it in 1 to 254.');
+    else if (host === 0 || host === 255) e[`${id}-ip`] = tr('The last number must be between 1 and 254.');
     else if (d.lan !== undefined && overlaps(ip, PREFIX, d.lan.ip, d.lan.prefix))
-      e[`${id}-ip`] = tr('That’s inside your main network (LAN): pick another range.');
+      e[`${id}-ip`] = tr('This range overlaps your LAN. Choose a different range.');
     else if (clash !== undefined) e[`${id}-ip`] = tr('This range overlaps {0}. Choose a different range.', clash.name);
-    else if (sibling !== undefined) e[`${id}-ip`] = tr('{0} uses that range: pick another.', labelOf(sibling));
+    else if (sibling !== undefined) e[`${id}-ip`] = tr('This range overlaps {0}. Choose a different range.', labelOf(sibling));
   }
   if (!speedOk(f.downMbit) || !speedOk(f.upMbit))
     e[`${id}-speed`] = tr('Use 0.5 to 10,000 Mbit/s, or leave it empty for no limit.');
@@ -601,11 +601,11 @@ export function removal(net: NetData): Change[] {
   ];
 }
 
-/** "Name on 2.4 and 5 GHz", "A on 2.4 GHz, B on 5 GHz", "On no band" or "Off". */
+/** "Name on 2.4 and 5 GHz", "A on 2.4 GHz, B on 5 GHz", "No band selected" or "Off". */
 export function networkSummary(f: NetForm, radios: readonly Radio[]): string {
   if (!f.enabled) return tr('Off');
   const on = bandCreds(f, radios);
-  if (on.length === 0) return tr('On no band');
+  if (on.length === 0) return tr('No band selected');
   const names = [...new Set(on.map((b) => b.creds.ssid))];
   if (names.length === 1)
     return tr('{0} on {1}', names[0] ?? '', on.map((b) => bandLabel(b.radio.band)).join(' ' + tr('and') + ' '));
@@ -617,8 +617,8 @@ export function moreSummary(f: NetForm, radios: readonly Radio[]): string {
   const down = f.downMbit === '' ? undefined : tr('{0} down', f.downMbit);
   const up = f.upMbit === '' ? undefined : tr('{0} up', f.upMbit);
   return [
-    radios.length > 1 && !f.same ? tr('Each band its own name') : undefined,
-    f.isolate ? tr('Devices kept apart') : tr('Devices can reach each other'),
+    radios.length > 1 && !f.same ? tr('Separate Wi-Fi names') : undefined,
+    f.isolate ? tr('Client isolation on') : tr('Devices can reach each other'),
     down !== undefined || up !== undefined
       ? tr('Limited to {0} Mbit/s', [down, up].filter((x) => x !== undefined).join(', '))
       : undefined,
@@ -676,7 +676,7 @@ export function saveWarnings(forms: readonly NetForm[], saved: readonly NetForm[
     if (before?.enabled !== true) continue;
     const label = labelOf(f);
     if (!f.enabled) {
-      out.push(tr('{0} goes off the air: its devices lose it.', label));
+      out.push(tr('Turning off {0} will disconnect all devices on this network.', label));
       continue;
     }
     const was = new Map(bandCreds(before, radios).map((b) => [b.radio.name, b.creds]));
@@ -692,9 +692,9 @@ export function saveWarnings(forms: readonly NetForm[], saved: readonly NetForm[
       f.isolate !== before.isolate;
     if (renamed || rekeyed) {
       const what = renamed && rekeyed ? tr('name and password') : renamed ? tr('name') : tr('password');
-      out.push(tr('Devices on {0} have to join again with its new {1}.', label, what));
+      out.push(tr('Devices on {0} must reconnect using the new {1}.', label, what));
     } else if (restarted) {
-      out.push(tr('{0}’s Wi-Fi restarts where it changes: its devices reconnect within a few seconds.', label));
+      out.push(tr('Devices on {0} may disconnect briefly while Wi-Fi restarts.', label));
     }
   }
   return out;
