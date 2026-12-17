@@ -1,6 +1,7 @@
 'use strict';
 
 import { append_value, log } from 'wifi.common';
+import { valid_bssid } from 'wifi.bssid';
 import * as fs from 'fs';
 
 const WLAN_CIPHER_SUITE_GCMP_256 = 0x000fac09;
@@ -381,7 +382,19 @@ function macaddr_random() {
 	return join(":", map(addr, (v) => sprintf("%02x", v)));
 }
 
-export function prepare(data) {
+export function prepare(data, ap_phy, radio) {
+	if (ap_phy && data.macaddr && trim(fs.readfile('/tmp/sysinfo/board_name') ?? '') == 'glinet,gl-be14000') {
+		let dir = `/sys/class/ieee80211/${ap_phy}`;
+		let primary = trim(fs.readfile(`${dir}/macaddress`) ?? '');
+		let addresses = split(trim(fs.readfile(`${dir}/addresses`) ?? ''), '\n');
+		let mask = trim(fs.readfile(`${dir}/address_mask`) ?? '');
+
+		if (!valid_bssid(data.macaddr, primary, addresses, mask, radio)) {
+			log(`Ignoring unsupported BSSID ${data.macaddr} on ${data.ifname}. Using the default address for this band.`);
+			delete data.macaddr;
+		}
+	}
+
 	if (!data.macaddr) {
 		data.default_macaddr = true;
 	} else if (data.macaddr == 'random') {

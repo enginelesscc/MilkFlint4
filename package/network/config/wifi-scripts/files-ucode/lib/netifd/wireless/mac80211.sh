@@ -241,7 +241,9 @@ function setup() {
 			if (mode != "ap")
 				data.config.noscan = true;
 			validate('iface', v.config);
-			iface.prepare(v.config);
+			// A Flint 4 has three radios on one phy. Validate AP addresses
+			// against this band before hostapd gets the configuration.
+			iface.prepare(v.config, mode == 'ap' ? data.phy : null, data.config.radio);
 			netifd.set_vif(k, v.config.ifname);
 			break;
 		}

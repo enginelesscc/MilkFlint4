@@ -88,6 +88,7 @@ jobs:
           # against the exact ucode version shipped in this image.
           host_ucode="staging_dir/hostpkg/bin/ucode"
           test -x "$host_ucode"
+          "$host_ucode" -L "${rootfs}/usr/share/ucode/*.uc" milkflint/tests/bssid.uc
           uc_stubs="$(mktemp -d)"
           for mod in fs uci ubus resolv rtnl nl80211 socket math struct uloop log debug digest io zlib; do
             touch "${uc_stubs}/${mod}.so"
