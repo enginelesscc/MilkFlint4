@@ -630,7 +630,7 @@ export function PersonSheet({
             hint={
               data.adguard === 'on'
                 ? tr(
-                    'Google, Bing, DuckDuckGo and YouTube for {0}, through AdGuard Home. Apps with their own encrypted DNS, or a VPN app, can get round it.',
+                    'AdGuard Home enforces SafeSearch for {0} on Google, Bing, DuckDuckGo and YouTube. Apps that use encrypted DNS or a VPN can bypass it.',
                     single ? tr('this device') : tr('these devices'),
                   )
                 : tr(

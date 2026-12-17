@@ -101,7 +101,7 @@ export function SshSettingsPanel(): ReactElement {
               id="ssh-port"
               label="Port"
               error={errors.port}
-              {...explain(tr('TCP port Dropbear listens on. Change it only if you know why; keep 22 for the usual tools.'), [
+              {...explain(tr('Dropbear listens on this TCP port for SSH connections. The default is 22.'), [
                 'dropbear.@dropbear[0].Port',
               ])}
             >

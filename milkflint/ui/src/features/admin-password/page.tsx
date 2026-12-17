@@ -255,7 +255,7 @@ export function RouterAccessPage(): ReactElement {
                 title={tr('Encrypted connection (HTTPS)')}
                 status={<Badge variant="destructive">{tr('Couldn’t check')}</Badge>}
               >
-                {tr('The router didn’t say what its web server does: see the HTTPS tab.')}
+                {tr('Web server status unavailable. Check the HTTPS tab.')}
               </Cell>
             ) : h.data === undefined ? (
               <div className="flex flex-col gap-2 p-5">
