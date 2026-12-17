@@ -118,11 +118,21 @@ export async function loadGuest(): Promise<GuestData> {
       return limited && kbit > 0 ? String(kbit / 1000) : '';
     };
     const fresh: Creds = { ssid: tr('Guest'), encryption: 'sae-mixed', cipher: '', key: generateKey() };
-    const first = guestAps[0];
+    const enabled = guestAps.some((s) => !bool(s, 'disabled'));
+    const excluded = list(meta, 'excluded_bands');
+    const bands = Object.fromEntries(
+      radios.map(({ name }) => [
+        name,
+        aps[name] !== undefined && (enabled ? !bool(aps[name], 'disabled') : !excluded.includes(name)),
+      ]),
+    );
+    const selected = Object.entries(aps)
+      .filter(([name]) => bands[name] === true)
+      .map(([, ap]) => ap);
+    const first = selected[0] ?? guestAps[0];
     const shared = credsOf(first, fresh);
     // a band with no access point yet starts from the others' settings
     const own = Object.fromEntries(radios.map((r) => [r.name, credsOf(aps[r.name], shared)]));
-    const enabled = guestAps.some((s) => !bool(s, 'disabled'));
     const touches = (s: Section): boolean => str(s, 'src') === id || str(s, 'dest') === id;
     return [
       {
@@ -143,11 +153,8 @@ export async function loadGuest(): Promise<GuestData> {
           id,
           label: str(meta, 'label') ?? defaultGuestLabel(id),
           enabled,
-          // while it's off every access point is, so it goes back on the bands it has one on
-          bands: Object.fromEntries(
-            radios.map((r) => [r.name, aps[r.name] !== undefined && (!enabled || !bool(aps[r.name], 'disabled'))]),
-          ),
-          same: Object.values(aps).every((s) => sameCreds(credsOf(s, shared), shared)),
+          bands,
+          same: selected.every((s) => sameCreds(credsOf(s, shared), shared)),
           shared,
           own,
           isolate: first === undefined || bool(first, 'isolate'),

@@ -270,6 +270,48 @@ test('off: its access points stop and everything else stays', () => {
   ]);
 });
 
+test('guest edits while disabled update existing and new APs without bringing them online', () => {
+  const d = data();
+  const saved = form({ bands: { radio0: true, radio1: false } });
+  const net = existing(saved);
+  net.form = { ...saved, enabled: false };
+  const edited = {
+    ...net.form,
+    shared: { ...saved.shared, ssid: 'Visitors only', key: 'new-password' },
+    isolate: false,
+    ipaddr: '192.168.33.1',
+    downMbit: '5',
+    bands: { radio0: true, radio1: true },
+  };
+  assert.deepEqual(validate(edited, net, d, []), {});
+  const changes = toChanges(edited, net, d);
+  const aps =
+    applied(
+      { wireless: Object.values(net.aps) },
+      changes.filter((c) => c.config === 'wireless'),
+    )['wireless'] ?? [];
+  assert.equal(aps.length, 2);
+  for (const ap of aps) {
+    assert.equal(ap['disabled'], '1');
+    assert.equal(ap['ssid'], 'Visitors only');
+    assert.equal(ap['key'], 'new-password');
+    assert.equal(ap['isolate'], '0');
+  }
+  assert.equal(add(changes, 'guest')['upload'], '5000');
+  assert.ok(changes.some((c) => c.config === 'network' && c.op === 'set' && c.values['ipaddr']?.[0] === '192.168.33.1/24'));
+  assert.notEqual(validate({ ...edited, shared: { ...edited.shared, key: 'bad' } }, net, d, [])['guest-key'], undefined);
+});
+
+test('switching a guest network off preserves the choice of bands', () => {
+  const net = existing(form());
+  const f = { ...net.form, enabled: false, bands: { radio0: true, radio1: false } };
+  const changes = toChanges(f, net, data());
+  assert.deepEqual(add(changes, 'guest')['excluded_bands'], ['radio1']);
+  net.meta = section('guest_network', 'guest', { excluded_bands: ['radio1'] });
+  const enable = toChanges({ ...f, enabled: true }, net, data());
+  assert.ok(enable.some((c) => c.op === 'unset' && c.options.includes('excluded_bands')));
+});
+
 test('added and turned off before it was ever saved: nothing to do', () => {
   const f = form({ enabled: false });
   assert.deepEqual(toChanges(f, blankNet(f, data()), data()), []);

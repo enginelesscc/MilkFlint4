@@ -309,6 +309,21 @@ export function speedOk(v: string): boolean {
   return v === '' || (/^\d+(\.\d)?$/.test(v) && Number(v) >= 0.5 && Number(v) <= 10000);
 }
 
+// A simple switch-off must still work with credentials set outside MilkFlint.
+// Validate and save the other settings only when they were edited.
+function disableOnly(f: NetForm, saved: NetForm): boolean {
+  if (f.enabled) return false;
+  const settings = (v: NetForm): string =>
+    JSON.stringify({
+      ...v,
+      enabled: false,
+      label: '',
+      own: v.same ? undefined : v.own,
+      shared: v.same ? v.shared : undefined,
+    });
+  return settings(f) === settings(saved);
+}
+
 function credsErrors(c: Creds, at: string, e: Errors): void {
   const bytes = new TextEncoder().encode(c.ssid).length;
   if (bytes < 1 || bytes > 32) e[`${at}-ssid`] = tr('Use 1 to 32 characters.');
@@ -324,8 +339,7 @@ export function validate(f: NetForm, net: NetData, d: GuestData, others: readonl
   const e: Errors = {};
   const id = f.id;
   if (new TextEncoder().encode(f.label).length > 32) e[`${id}-label`] = tr('Use up to 32 characters.');
-  // Switching the network off writes no credentials or address settings.
-  if (!f.enabled) return e;
+  if (disableOnly(f, net.form)) return e;
   if (f.same) credsErrors(f.shared, id, e);
   else for (const { radio, creds } of bandCreds(f, d.radios)) credsErrors(creds, `${id}-${radio.name}`, e);
   for (const { radio, creds } of bandCreds(f, d.radios)) {
@@ -365,23 +379,36 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
   const bridge = guestBridge(id);
   // one added and turned off again before it was ever saved: nothing to make yet
   if (!f.enabled && net.iface === undefined && Object.keys(net.aps).length === 0) return changes;
-  // its label, where OpenWrt has none; a network's own default isn't written
+  // With every AP disabled, wireless alone cannot tell which bands to restore.
+  // Remember excluded bands only when those APs actually exist.
+  const excluded = f.enabled ? [] : Object.keys(net.aps).filter((name) => f.bands[name] !== true);
+  if (net.meta !== undefined) {
+    const saved = list(net.meta, 'excluded_bands');
+    if (excluded.length > 0 && excluded.join(' ') !== saved.join(' '))
+      changes.push({ op: 'set', config: 'milkflint', section: net.meta['.name'], values: { excluded_bands: excluded } });
+    else if (excluded.length === 0 && saved.length > 0)
+      changes.push({ op: 'unset', config: 'milkflint', section: net.meta['.name'], options: ['excluded_bands'] });
+  }
+  // The default label is implicit.
   const label = f.label.trim();
-  if (label !== (str(net.meta, 'label') ?? '')) {
-    if (net.meta === undefined) {
-      if (label !== '' && label !== defaultGuestLabel(id))
-        changes.push({ op: 'add', config: 'milkflint', type: 'guest_network', name: id, values: { label } });
-    } else if (label === '') {
-      changes.push({ op: 'unset', config: 'milkflint', section: net.meta['.name'], options: ['label'] });
-    } else {
-      changes.push({ op: 'set', config: 'milkflint', section: net.meta['.name'], values: { label } });
-    }
+  if (net.meta === undefined) {
+    const values = {
+      ...(label !== '' && label !== defaultGuestLabel(id) ? { label } : {}),
+      ...(excluded.length > 0 ? { excluded_bands: excluded } : {}),
+    };
+    if (Object.keys(values).length > 0) changes.push({ op: 'add', config: 'milkflint', type: 'guest_network', name: id, values });
+  } else if (label !== (str(net.meta, 'label') ?? '')) {
+    changes.push(
+      label === ''
+        ? { op: 'unset', config: 'milkflint', section: net.meta['.name'], options: ['label'] }
+        : { op: 'set', config: 'milkflint', section: net.meta['.name'], values: { label } },
+    );
   }
 
-  // off: the access points stop, the rest stays (and stays in LuCI) for next time
-  if (!f.enabled) {
-    for (const s of Object.values(net.aps))
+  if (disableOnly(f, net.form)) {
+    for (const s of Object.values(net.aps)) {
       changes.push({ op: 'set', config: 'wireless', section: s['.name'], values: { disabled: '1' } });
+    }
     return changes;
   }
 
@@ -511,6 +538,7 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
       continue;
     }
     const values = {
+      disabled: f.enabled ? '0' : '1',
       ssid: creds.ssid,
       encryption: encryptionOf(creds),
       isolate: f.isolate ? '1' : '0',
@@ -518,7 +546,7 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
       ...(personalKey(creds.encryption) ? { key: creds.key } : {}),
     };
     if (ap !== undefined) {
-      changes.push({ op: 'set', config: 'wireless', section: ap['.name'], values: { ...values, disabled: '0' } });
+      changes.push({ op: 'set', config: 'wireless', section: ap['.name'], values });
       if (passwordless(creds.encryption) && str(ap, 'key') !== undefined)
         changes.push({ op: 'unset', config: 'wireless', section: ap['.name'], options: ['key'] });
     } else {
@@ -533,7 +561,6 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
           network: id,
           ...values,
           ...(d.dtim === undefined ? {} : { dtim_period: d.dtim }),
-          disabled: '0',
         },
       });
     }
