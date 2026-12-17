@@ -584,6 +584,7 @@
   "Android tablet": "Android-Tablet",
   "Another device has this address.": "Ein anderes Gerät hat diese Adresse.",
   "Another device has this name.": "Ein anderes Gerät hat diesen Namen.",
+  "Another network on this band already uses this BSSID.": "Ein anderes Netz auf diesem Frequenzband verwendet bereits diese BSSID.",
   "Another router faces the internet and filters what reaches your network, so banIP stays off here. Run it on that router.": "Ein anderer Router ist dem Internet zugewandt und filtert, was Ihr Netzwerk erreicht, daher bleibt banIP hier deaktiviert. Führen Sie es auf diesem Router aus.",
   "Another router gives your devices their addresses and answers their DNS lookups, so AdGuard Home here would filter nothing: it stays off. Run it on that router, or on another server your devices use.": "Ein anderer Router vergibt Adressen für Ihre Geräte und beantwortet deren DNS-Abfragen, daher würde AdGuard Home hier nichts filtern: Es bleibt deaktiviert. Führen Sie es auf diesem Router aus oder auf einem anderen Server, den Ihre Geräte verwenden.",
   "Another router runs your network. MilkFlint joins it: its Wi-Fi and every port become part of that network.": "Ein anderer Router verwaltet Ihr Netzwerk. MilkFlint schließt sich ihm an: Sein WLAN und jeder Port werden Teil dieses Netzwerks.",

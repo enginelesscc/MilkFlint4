@@ -6,7 +6,7 @@
 // calls a network ("Guests", "Smart home") is MilkFlint's own setting
 // (milkflint.<id>.label): OpenWrt has nowhere for it.
 import { tr } from '@/lib/i18n';
-import { ipToInt } from '@/lib/api/network';
+import { ipToInt, isValidUnicastMac, normalizeMac } from '@/lib/api/network';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { addIntercept, interceptSection } from '../dns/intercept';
 import { keyError, passwordless, personalKey, SIX_GHZ_ERROR, sixGhzSecurity } from '../wifi/security';
@@ -74,6 +74,8 @@ export interface NetForm {
   enabled: boolean;
   /** radio -> the network runs on it */
   bands: Record<string, boolean>;
+  /** Optional access point MAC address per radio. */
+  bssid: Record<string, string>;
   /** One name, security and password on every band (`shared`), or each band its own (`own`). */
   same: boolean;
   shared: Creds;
@@ -271,6 +273,7 @@ export function newForm(id: GuestId, kind: Kind, d: GuestData, others: readonly 
     label,
     enabled: true,
     bands: Object.fromEntries(d.radios.map((r) => [r.name, chosen.includes(r)])),
+    bssid: Object.fromEntries(d.radios.map((r) => [r.name, ''])),
     same: true,
     shared,
     own: Object.fromEntries(d.radios.map((r) => [r.name, { ...shared }])),
@@ -343,6 +346,14 @@ export function validate(f: NetForm, net: NetData, d: GuestData, others: readonl
   if (f.same) credsErrors(f.shared, id, e);
   else for (const { radio, creds } of bandCreds(f, d.radios)) credsErrors(creds, `${id}-${radio.name}`, e);
   for (const { radio, creds } of bandCreds(f, d.radios)) {
+    const mac = (f.bssid[radio.name] ?? '').trim();
+    if (mac !== '' && !isValidUnicastMac(mac))
+      e[`${id}-${radio.name}-bssid`] = tr('Enter a valid unicast MAC address like 02:11:22:33:44:55, or leave blank.');
+    else if (
+      mac !== '' &&
+      others.some((o) => o.bands[radio.name] === true && normalizeMac(o.bssid[radio.name]?.trim() ?? '') === normalizeMac(mac))
+    )
+      e[`${id}-${radio.name}-bssid`] = tr('Another network on this band already uses this BSSID.');
     if (radio.band === '6g' && !sixGhzSecurity(creds.encryption, creds.cipher))
       e[f.same ? `${id}-security` : `${id}-${radio.name}-security`] = tr(SIX_GHZ_ERROR);
   }
@@ -408,6 +419,8 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
   if (disableOnly(f, net.form)) {
     for (const s of Object.values(net.aps)) {
       changes.push({ op: 'set', config: 'wireless', section: s['.name'], values: { disabled: '1' } });
+      if (str(s, 'macaddr') === 'random')
+        changes.push({ op: 'unset', config: 'wireless', section: s['.name'], options: ['macaddr'] });
     }
     return changes;
   }
@@ -537,8 +550,10 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
       if (ap !== undefined) changes.push({ op: 'set', config: 'wireless', section: ap['.name'], values: { disabled: '1' } });
       continue;
     }
+    const mac = normalizeMac((f.bssid[r.name] ?? '').trim());
     const values = {
       disabled: f.enabled ? '0' : '1',
+      ...(mac === undefined ? {} : { macaddr: mac }),
       ssid: creds.ssid,
       encryption: encryptionOf(creds),
       isolate: f.isolate ? '1' : '0',
@@ -547,6 +562,8 @@ export function toChanges(f: NetForm, net: NetData, d: GuestData): Change[] {
     };
     if (ap !== undefined) {
       changes.push({ op: 'set', config: 'wireless', section: ap['.name'], values });
+      if (mac === undefined && str(ap, 'macaddr') !== undefined)
+        changes.push({ op: 'unset', config: 'wireless', section: ap['.name'], options: ['macaddr'] });
       if (passwordless(creds.encryption) && str(ap, 'key') !== undefined)
         changes.push({ op: 'unset', config: 'wireless', section: ap['.name'], options: ['key'] });
     } else {
@@ -671,6 +688,7 @@ export function saveWarnings(forms: readonly NetForm[], saved: readonly NetForm[
       now.length !== was.size ||
       now.some((b) => !was.has(b.radio.name)) ||
       kept.some((b) => b.creds.encryption !== was.get(b.radio.name)?.encryption) ||
+      kept.some(({ radio }) => f.bssid[radio.name] !== before.bssid[radio.name]) ||
       f.isolate !== before.isolate;
     if (renamed || rekeyed) {
       const what = renamed && rekeyed ? tr('name and password') : renamed ? tr('name') : tr('password');

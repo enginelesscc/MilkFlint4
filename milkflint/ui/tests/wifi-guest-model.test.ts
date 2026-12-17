@@ -282,6 +282,7 @@ test('guest edits while disabled update existing and new APs without bringing th
     ipaddr: '192.168.33.1',
     downMbit: '5',
     bands: { radio0: true, radio1: true },
+    bssid: { radio0: '02-11-22-33-44-aa', radio1: '06:11:22:33:44:bb' },
   };
   assert.deepEqual(validate(edited, net, d, []), {});
   const changes = toChanges(edited, net, d);
@@ -290,7 +291,10 @@ test('guest edits while disabled update existing and new APs without bringing th
       { wireless: Object.values(net.aps) },
       changes.filter((c) => c.config === 'wireless'),
     )['wireless'] ?? [];
-  assert.equal(aps.length, 2);
+  assert.deepEqual(
+    aps.map((s) => s['macaddr']),
+    ['02:11:22:33:44:aa', '06:11:22:33:44:bb'],
+  );
   for (const ap of aps) {
     assert.equal(ap['disabled'], '1');
     assert.equal(ap['ssid'], 'Visitors only');
@@ -300,13 +304,34 @@ test('guest edits while disabled update existing and new APs without bringing th
   assert.equal(add(changes, 'guest')['upload'], '5000');
   assert.ok(changes.some((c) => c.config === 'network' && c.op === 'set' && c.values['ipaddr']?.[0] === '192.168.33.1/24'));
   assert.notEqual(validate({ ...edited, shared: { ...edited.shared, key: 'bad' } }, net, d, [])['guest-key'], undefined);
+  assert.notEqual(validate({ ...edited, bssid: { radio0: 'random' } }, net, d, [])['guest-radio0-bssid'], undefined);
 });
 
-test('switching a guest network off preserves the choice of bands', () => {
+test('guest BSSIDs must be unique on a band and can be reset independently', () => {
+  const d = data();
+  const saved = form({ bssid: { radio0: '02:11:22:33:44:55', radio1: '06:11:22:33:44:55' } });
+  const net = existing(saved);
+  const sibling = form({ id: 'guest2', ipaddr: '192.168.44.1', bssid: { radio0: '02-11-22-33-44-55' } });
+  assert.notEqual(validate(saved, net, d, [sibling])['guest-radio0-bssid'], undefined);
+  const cleared = { ...saved, bssid: { ...saved.bssid, radio0: '' } };
+  const changes = toChanges(cleared, net, d).filter((c) => c.config === 'wireless');
+  const aps = applied({ wireless: Object.values(net.aps) }, changes)['wireless'] ?? [];
+  assert.deepEqual(
+    aps.map((s) => s['macaddr']),
+    [undefined, '06:11:22:33:44:55'],
+  );
+  assert.equal(saveWarnings([cleared], [saved], d.radios).length, 1);
+});
+
+test('switching a guest network off preserves the choice of bands and clears legacy random addresses', () => {
   const net = existing(form());
+  const first = net.aps['radio0'];
+  assert.ok(first !== undefined);
+  first['macaddr'] = 'random';
   const f = { ...net.form, enabled: false, bands: { radio0: true, radio1: false } };
   const changes = toChanges(f, net, data());
   assert.deepEqual(add(changes, 'guest')['excluded_bands'], ['radio1']);
+  assert.ok(changes.some((c) => c.op === 'unset' && c.section === 'guest_radio0' && c.options.includes('macaddr')));
   net.meta = section('guest_network', 'guest', { excluded_bands: ['radio1'] });
   const enable = toChanges({ ...f, enabled: true }, net, data());
   assert.ok(enable.some((c) => c.op === 'unset' && c.options.includes('excluded_bands')));

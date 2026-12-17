@@ -2,6 +2,7 @@
 // bands first; what the page calls it, one name per band, isolation, the
 // speed limit, its address and lease time under More settings. Each "Why?"
 // names the UCI options the control writes.
+import { BssidField } from '../wifi/bssid-field';
 import { tr, trNodes } from '@/lib/i18n';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, EyeIcon, EyeOffIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useState } from 'react';
@@ -527,6 +528,21 @@ export function NetworkSettings({
               </div>
             </Field>
           )}
+          {data.radios
+            .filter((r) => form.bands[r.name] === true)
+            .map((r) => (
+              <BssidField
+                key={r.name}
+                id={`${id}-${r.name}-bssid`}
+                band={bandLabel(r.band)}
+                section={`wireless.${apOf(r.name)}`}
+                value={form.bssid[r.name] ?? ''}
+                error={errors[`${id}-${r.name}-bssid`]}
+                onChange={(v) => {
+                  set('bssid', { ...form.bssid, [r.name]: v });
+                }}
+              />
+            ))}
           <Field
             id={`${id}-ip`}
             label={tr('Router address')}

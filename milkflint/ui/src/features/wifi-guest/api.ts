@@ -154,6 +154,12 @@ export async function loadGuest(): Promise<GuestData> {
           label: str(meta, 'label') ?? defaultGuestLabel(id),
           enabled,
           bands,
+          bssid: Object.fromEntries(
+            radios.map((r) => {
+              const mac = str(aps[r.name], 'macaddr');
+              return [r.name, mac === 'random' ? '' : (mac ?? '')];
+            }),
+          ),
           same: selected.every((s) => sameCreds(credsOf(s, shared), shared)),
           shared,
           own,
