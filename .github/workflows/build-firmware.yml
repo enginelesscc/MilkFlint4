@@ -63,7 +63,11 @@ jobs:
         run: |
           cp milkflint/diffconfig .config
           make defconfig
-          for pkg in usteer mesh11sd sqm-scripts tc-full kmod-sched-cake kmod-ifb kmod-mt7996e kmod-mt7996-233-firmware glinet-panel-ui ucode-mod-lvgl milkflint4-lcd-control milkflint-ui burrow burrow-ivpn luci-app-burrow mwan3 gre video-support input-support; do
+          for pkg in usteer mesh11sd sqm-scripts tc-full kmod-sched-cake kmod-ifb \
+            bridger kmod-sched-flower kmod-sched-bpf kmod-sched-act-vlan \
+            kmod-gre6 kmod-mt7996e kmod-mt7996-233-firmware \
+            glinet-panel-ui ucode-mod-lvgl milkflint4-lcd-control milkflint-ui \
+            burrow burrow-ivpn luci-app-burrow mwan3 gre video-support input-support; do
             if ! grep -qx "CONFIG_PACKAGE_${pkg}=y" .config; then
               echo "::error::Missing CONFIG_PACKAGE_${pkg}=y in .config after make defconfig"
               grep -E "CONFIG_PACKAGE_${pkg}(=| )" .config || true
