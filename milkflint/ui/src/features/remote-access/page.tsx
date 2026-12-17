@@ -799,15 +799,15 @@ export function RemoteAccessPage(): ReactElement {
                     <div className="divide-y border-t">
                       <Field
                         id="endpoint"
-                        label={tr('Address devices connect to')}
+                        label={tr('Server address')}
                         {...explain(
                           tr(
-                            'Empty: this router’s internet address{0}. It goes into each device’s config (its file or QR code), so it’s the address devices dial. {1} OpenWrt has no option for this, so MilkFlint saves it in its own settings.',
+                            'Enter a public IP address or hostname for the device profiles. Leave blank to use the router’s WAN address{0}. {1}',
                             data.wan.ipv4 === undefined ? '' : ` (${data.wan.ipv4})`,
                             fixedAddress
-                              ? tr('Your provider gives this router a fixed address, so devices can rely on it.')
+                              ? tr('The WAN address is static.')
                               : tr(
-                                  'Your provider hands this address out and can change it, and devices then stop connecting until they get a new config: until MilkFlint has dynamic DNS (below), remote access is dependable with a static IP from your provider, or a hostname you keep up to date yourself.',
+                                  'If your provider changes your IP address, use a Dynamic DNS hostname to avoid updating each device manually.',
                                 ),
                           ),
                           ['milkflint.remote_access.endpoint'],
@@ -824,23 +824,11 @@ export function RemoteAccessPage(): ReactElement {
                           }}
                         />
                       </Field>
-                      {/* not built yet: said here so the address above is chosen knowing it */}
-                      <div className="@container">
-                        <div className="grid gap-2 py-3.5 @min-[40rem]:grid-cols-[minmax(10rem,15rem)_minmax(0,1fr)] @min-[40rem]:gap-8">
-                          <p className="flex flex-wrap items-center gap-2 text-sm font-medium @min-[40rem]:pt-2">
-                            {tr('Dynamic DNS')}
-                            <Badge variant="outline">{tr('Coming soon')}</Badge>
-                          </p>
-                          <p className="max-w-prose text-sm text-muted-foreground @min-[40rem]:pt-2">
-                            {trNodes(
-                              'Will keep a hostname pointing at your internet address, so devices still find home after your provider changes it. {0}',
-                              fixedAddress
-                                ? tr('Your address is fixed, so you don’t need it.')
-                                : tr('Until then, remote access is dependable with a static IP from your provider.'),
-                            )}
-                          </p>
-                        </div>
-                      </div>
+                      {!fixedAddress && (
+                        <a className="block py-3.5 text-sm font-medium link underline-offset-4" href={href('dynamic-dns')}>
+                          {tr('Configure Dynamic DNS')}
+                        </a>
+                      )}
                       {(
                         [
                           [
