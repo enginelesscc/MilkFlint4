@@ -80,7 +80,7 @@ function StateBadge({ state }: { state: ChannelState }): ReactElement {
     case 'off-limits':
       return <Badge variant="warning">{trNodes('Off limits, {0} min left', state.minutesLeft)}</Badge>;
     case 'checked':
-      return <Badge variant="success">{tr('No radar heard')}</Badge>;
+      return <Badge variant="success">{tr('No radar detected')}</Badge>;
     case 'unchecked':
       return <Badge variant="secondary">{tr('Not checked yet')}</Badge>;
   }
@@ -196,13 +196,13 @@ const statusBadge: Record<
   },
   clear: {
     get label(): string {
-      return tr('No radar heard');
+      return tr('No radar detected');
     },
     variant: 'success',
   },
   radar: {
     get label(): string {
-      return tr('Radar heard');
+      return tr('Radar detected');
     },
     variant: 'warning',
   },
@@ -231,10 +231,10 @@ function BlockRow({ block, seconds }: { block: ScanBlock; seconds: number }): Re
   const elapsed = block.elapsed ?? 0;
   const text =
     block.status === 'clear'
-      ? tr('Listened for {0}: nothing the chip took for radar.', minutes(elapsed))
+      ? tr('No radar detected during the {0} scan.', minutes(elapsed))
       : block.heard_after !== undefined
         ? tr(
-            'Radar heard {0} s in{1}. Listened for {2} in all.',
+            'Radar detected after {0} seconds{1}. Total scan time was {2}.',
             String(block.heard_after),
             (block.off_limits ?? []).length > 0
               ? tr(': {0} off limits for 30 minutes', describeChannels(block.off_limits ?? []))
@@ -242,11 +242,11 @@ function BlockRow({ block, seconds }: { block: ScanBlock; seconds: number }): Re
             minutes(elapsed),
           )
         : block.status === 'stopped'
-          ? tr('Stopped after {0}, no radar heard by then.', minutes(elapsed))
+          ? tr('Scan stopped after {0}. No radar detected.', minutes(elapsed))
           : block.status === 'skipped'
-            ? tr('Not listened to: the scan ended first.')
+            ? tr('The scan ended before reaching this channel.')
             : block.status === 'failed'
-              ? tr('The radio couldn’t be tuned there ({0}).', block.error ?? tr('unknown'))
+              ? tr('The radio couldn’t switch to this channel ({0}).', block.error ?? tr('unknown'))
               : undefined;
   return (
     <li className="flex flex-col gap-2 px-5 py-3.5">
@@ -377,7 +377,7 @@ export function RadarScanPanel(): ReactElement {
                   }}
                 >
                   <CircleStopIcon />
-                  {tr('Stop and bring 5 GHz back')}
+                  {tr('Stop scan and restore 5 GHz')}
                 </Button>
               ),
             }
@@ -394,7 +394,7 @@ export function RadarScanPanel(): ReactElement {
         <div className="px-5 pt-3">
           <Note tone="warning" icon={<TriangleAlertIcon />} title={tr('5 GHz channel changed')}>
             {trNodes(
-              'Radar (or a false detect) put the previous channel off limits for about 30 minutes. The radio was moved to channel {0} so 5 GHz came back. You can pick another channel on Networks & radios when the old one is usable again.',
+              'The router switched to channel {0} after detecting radar. The previous channel is unavailable for about 30 minutes.',
               s.channel_moved.to,
             )}
           </Note>
@@ -450,7 +450,7 @@ export function RadarScanPanel(): ReactElement {
         <Card className="gap-0">
           <CardHeading
             title={tr('5 GHz radar channels')}
-            status={radio === undefined ? tr('Reading the radio…') : radarSummary(radio.radar, options)}
+            status={radio === undefined ? tr('Loading radio status…') : radarSummary(radio.radar, options)}
           />
           {radio === undefined ? (
             <div className="px-5 pt-4">
@@ -459,12 +459,12 @@ export function RadarScanPanel(): ReactElement {
           ) : (
             <>
               {options.length > 0 && (
-                <ul className="mt-4 divide-y border-y" aria-label={tr('Blocks to listen on')}>
+                <ul className="mt-4 divide-y border-y" aria-label={tr('Channel blocks to scan')}>
                   {options.map((o) => (
                     <li key={o.key} className="flex items-center gap-3 px-5 py-3">
                       <Switch
                         id={`block-${o.key}`}
-                        aria-label={tr('Listen on {0}', blockLabel(o))}
+                        aria-label={tr('Scan {0}', blockLabel(o))}
                         checked={picked.has(o.key)}
                         onCheckedChange={(on) => {
                           setPicked((p) => {
@@ -488,7 +488,7 @@ export function RadarScanPanel(): ReactElement {
               )}
               <CardContent className="flex flex-col">
                 <div className="divide-y">
-                  <Field id="scan-duration" label={tr('Listen on each for')}>
+                  <Field id="scan-duration" label={tr('Scan duration per block')}>
                     <Select value={duration} onValueChange={setDuration}>
                       <SelectTrigger id="scan-duration">
                         <SelectValue />
@@ -523,7 +523,7 @@ export function RadarScanPanel(): ReactElement {
                   {plan.ok ? (
                     <Note tone="warning" icon={<WifiOffIcon />} title={plan.text}>
                       {tr(
-                        'Its devices lose it until the scan ends, then reconnect (or use 2.4 GHz meanwhile). The router only listens there, sending nothing, so it keeps to the radar rules. If the chip takes noise for radar, those channels stay off limits for about 30 minutes — the scan may then move 5 GHz to channel 36 so the band comes back.',
+                        'Devices on 5 GHz disconnect during the scan. Use another band to stay connected. A radar detection blocks the affected channels for about 30 minutes. The router may switch to channel 36 to restore 5 GHz service.',
                       )}
                     </Note>
                   ) : (
@@ -545,9 +545,7 @@ export function RadarScanPanel(): ReactElement {
                       {tr('Start scan')}
                     </Button>
                     <p className="text-xs text-muted-foreground">
-                      {tr(
-                        'Radar near homes is rare, and Wi-Fi radar detectors sometimes take noise for radar: the chip’s reports help tell.',
-                      )}
+                      {tr('Interference can trigger false radar alerts. Check the pulse measurements for details.')}
                     </p>
                   </div>
                 </div>
@@ -561,20 +559,16 @@ export function RadarScanPanel(): ReactElement {
 
       <Card className="gap-0">
         <CardHeading
-          title={tr('The chip’s radar reports')}
+          title={tr('Radar detection history')}
           description={tr(
-            'Each time the Wi-Fi chip heard radar, in scans and in normal use: which of its radar patterns matched, and the pulses it measured, in its own units.',
+            'Radar detections during scans and normal operation. Each entry shows the matching radar pattern and pulse measurements reported by the radio.',
           )}
         />
         <CardContent className="flex flex-col gap-3 pt-4">
           {reports.data === undefined ? (
-            <p className="text-sm text-muted-foreground">{tr('Reading them…')}</p>
+            <p className="text-sm text-muted-foreground">{tr('Loading radar reports…')}</p>
           ) : reports.data === null ? (
-            <p className="text-sm text-muted-foreground">
-              {tr(
-                'This Wi-Fi driver doesn’t keep them (MilkFlint’s own driver does): radar is still detected and logged, without the details.',
-              )}
-            </p>
+            <p className="text-sm text-muted-foreground">{tr('This driver logs radar detections without pulse measurements.')}</p>
           ) : reports.data.length === 0 ? (
             <p className="text-sm text-muted-foreground">{tr('None since the driver last started.')}</p>
           ) : (
@@ -598,7 +592,7 @@ export function RadarScanPanel(): ReactElement {
             <DialogTitle>{trNodes('Turn 5 GHz off for about {0}?', minutes(plan.total))}</DialogTitle>
             <DialogDescription>
               {trNodes(
-                'The router listens for radar on {0}, {1} each, with the 5 GHz network off. Devices on it lose it until the scan ends; if this browser is one of them, the page catches up afterwards. You can stop the scan early. Hearing radar (or a false detect) puts those channels off limits for about 30 minutes; if that includes your home channel, MilkFlint moves 5 GHz to channel 36 so the band returns.',
+                'The router scans {0} for {1} each. The 5 GHz network goes offline during the scan. This page updates when you reconnect. You can stop the scan early. If the router detects radar, it must avoid the affected channels for about 30 minutes and may switch to channel 36.',
                 chosen.length === 1 ? tr('one block') : tr('{0} blocks', String(chosen.length)),
                 minutes(plan.ok ? seconds : 0),
               )}

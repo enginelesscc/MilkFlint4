@@ -57,7 +57,7 @@ test('the radar channels in a line', () => {
   ]);
   assert.equal(
     radarSummary(r, blocksOf(gb)),
-    '5 blocks: 1 checked with no radar heard, 1 off limits after radar and 3 not checked yet.',
+    '5 blocks: 1 scanned without detecting radar, 1 off limits after radar and 3 not checked yet.',
   );
   assert.equal(radarSummary(gb, []), 'This radio has no radar channels in this country.');
 });

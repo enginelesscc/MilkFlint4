@@ -9,7 +9,7 @@ export const feature = {
     return tr('Radar scan');
   },
   get description(): string {
-    return tr('Listen for radar on the 5 GHz radar channels, and see what the Wi-Fi chip makes of it.');
+    return tr('Scan 5 GHz channels for radar and review detections.');
   },
   icon: SatelliteDishIcon,
   group: 'wifi',

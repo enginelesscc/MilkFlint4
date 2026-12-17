@@ -631,9 +631,7 @@ function RadioPanel({ radio, now }: { radio: AirtimeRadio; now: number }): React
         )}
         {state === 'unsupported' && (
           <p className="text-xs text-muted-foreground">
-            {tr(
-              'The policy is on for this band, but this radio’s driver doesn’t share the air by weight, so there is nothing for it to set. Each device’s class is what the policy makes of its link.',
-            )}
+            {tr('This driver can’t allocate airtime by weight. Device classes show how the policy would group connections.')}
           </p>
         )}
       </div>
@@ -718,7 +716,7 @@ export function AirtimeLive(): ReactElement {
         <p className="text-sm text-muted-foreground">{tr('Reading the air…')}</p>
       ) : !data.running ? (
         <p className="text-sm text-muted-foreground">
-          {tr('Nothing to show yet: the measuring has only just started, or the airtime service isn’t running.')}
+          {tr('No airtime data yet. Measurements may have just started, or the airtime service may be offline.')}
         </p>
       ) : radios.length === 0 ? (
         <p className="text-sm text-muted-foreground">{tr('No band is on air.')}</p>

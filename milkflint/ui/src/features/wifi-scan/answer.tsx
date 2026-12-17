@@ -259,9 +259,7 @@ export function ScanAnswer({
           </Note>
         )}
         <p className="text-xs text-muted-foreground">
-          {tr(
-            'Bands scan one after another. While a band scans, its devices can’t send or receive: a second or a few, as it listens on every channel.',
-          )}
+          {tr('The router scans one band at a time. Devices on that band may lose their connection for a few seconds.')}
         </p>
       </div>
     </Card>

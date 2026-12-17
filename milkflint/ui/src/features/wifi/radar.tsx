@@ -262,7 +262,7 @@ function Status({ radar }: { radar: Radar }): ReactElement {
         <Note
           tone="success"
           icon={<CheckCircle2Icon />}
-          title={heard === undefined ? tr('No radar heard') : tr('Last radar heard {0}', time(heard.ms))}
+          title={heard === undefined ? tr('No radar detected') : tr('Last radar heard {0}', time(heard.ms))}
         >
           {heard === undefined
             ? first === undefined

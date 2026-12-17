@@ -129,7 +129,7 @@ export function radarSummary(radar: Radar | undefined, options: readonly BlockOp
   const states = options.map((o) => channelState(radar, o.channels).kind);
   const count = (kind: ChannelState['kind']): number => states.filter((k) => k === kind).length;
   const parts = [
-    count('checked') > 0 ? tr('{0} checked with no radar heard', String(count('checked'))) : undefined,
+    count('checked') > 0 ? tr('{0} scanned without detecting radar', String(count('checked'))) : undefined,
     count('off-limits') > 0 ? tr('{0} off limits after radar', String(count('off-limits'))) : undefined,
     count('unchecked') > 0 ? tr('{0} not checked yet', String(count('unchecked'))) : undefined,
   ].filter((p) => p !== undefined);
