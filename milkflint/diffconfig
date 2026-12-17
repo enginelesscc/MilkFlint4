@@ -57,6 +57,8 @@ CONFIG_PACKAGE_kmod-sched-act-vlan=y
 # Touchscreen & LCD setup (glinet-panel-ui + Monokai milk LVGL theme)
 CONFIG_DISPLAY_SUPPORT=y
 CONFIG_PACKAGE_glinet-panel-ui=y
+# The panel uses dhcpsnoop to show connected Wi-Fi devices.
+CONFIG_PACKAGE_udhcpsnoop=y
 CONFIG_PACKAGE_milkflint4-lcd-control=y
 
 # Persistent AdGuard Home (/srv/adguardhome) & DNS

@@ -79,7 +79,7 @@ export const PANEL_PAGES: readonly { id: PanelPageId; label: string; help: strin
       return tr('Connected devices');
     },
     get help(): string {
-      return tr('Devices currently connected to the router.');
+      return tr('Show connected Wi-Fi devices and their DHCP names. This page requires the dhcpsnoop service.');
     },
   },
   {
