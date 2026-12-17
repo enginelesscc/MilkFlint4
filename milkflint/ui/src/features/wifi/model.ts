@@ -216,9 +216,9 @@ export interface RadioForm {
   cipher: string;
   key: string;
   hidden: boolean;
-  /** A new random BSSID each time the network starts (macaddr 'random'). */
+  /** Legacy macaddr=random is removed the next time this network is saved. */
   randomBssid: boolean;
-  /** Optional custom BSSID / MAC address when not randomized (`''` for hardware default). */
+  /** An empty BSSID lets netifd choose the address. */
   customBssid?: string | undefined;
   /** Beamforming aimed at one device at a time (su_beamformer, he_su_beamformer); OpenWrt's default is on. */
   beamforming: boolean;
@@ -260,7 +260,6 @@ export const NETWORK_FIELDS = [
   'cipher',
   'key',
   'hidden',
-  'randomBssid',
   'customBssid',
   'beamforming',
   'muMimo',
@@ -477,7 +476,7 @@ export function validateNetwork(f: RadioForm): NetworkErrors {
   const keyBad = f.iface === undefined || !f.enabled ? undefined : keyError(f.encryption, f.key);
   if (keyBad !== undefined) errors.key = keyBad;
   const bssid = (f.customBssid ?? '').trim();
-  if (f.iface !== undefined && !f.randomBssid && bssid !== '' && !isValidUnicastMac(bssid)) {
+  if (f.iface !== undefined && bssid !== '' && !isValidUnicastMac(bssid)) {
     errors.customBssid = tr('Enter a valid unicast MAC address like 02:11:22:33:44:55, or leave blank.');
   }
   return errors;
@@ -602,14 +601,12 @@ export function networkChanges(f: RadioForm, before: RadioForm, radioNeeded = fa
     const beforeMac = (before.customBssid ?? '').trim();
     const macNorm = mac === '' ? '' : (normalizeMac(mac) ?? mac);
     const beforeMacNorm = beforeMac === '' ? '' : (normalizeMac(beforeMac) ?? beforeMac);
-    if (f.randomBssid !== before.randomBssid || (!f.randomBssid && macNorm !== beforeMacNorm)) {
-      if (f.randomBssid) {
-        changes.push({ op: 'set', config: 'wireless', section: f.iface, values: { macaddr: 'random' } });
-      } else if (macNorm !== '') {
-        changes.push({ op: 'set', config: 'wireless', section: f.iface, values: { macaddr: macNorm } });
-      } else if (before.randomBssid || beforeMacNorm !== '') {
-        changes.push({ op: 'unset', config: 'wireless', section: f.iface, options: ['macaddr'] });
-      }
+    if (before.randomBssid || macNorm !== beforeMacNorm) {
+      changes.push(
+        macNorm === ''
+          ? { op: 'unset', config: 'wireless', section: f.iface, options: ['macaddr'] }
+          : { op: 'set', config: 'wireless', section: f.iface, values: { macaddr: macNorm } },
+      );
     }
   }
   return changes;

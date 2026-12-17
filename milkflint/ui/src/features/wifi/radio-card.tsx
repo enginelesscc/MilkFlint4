@@ -1,16 +1,14 @@
 // A band's radio, in the band's card under its network's fields: its Wi-Fi
 // mode, width, channel and power, then the rarely changed (a hidden name, a
-// random address, a forced cipher, beamforming), all shown; the card's foot
+// custom address, a forced cipher, beamforming), all shown; the card's foot
 // points to the Wi-Fi driver page for the rest.
 import { tr, trNodes } from '@/lib/i18n';
 import { TriangleAlertIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Field } from '@/components/field';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { randomLocalMac } from '@/lib/api/network';
+import { BssidField } from './bssid-field';
 import type { RegRule } from '@/lib/api/wireless';
 import { href } from '@/lib/router';
 import { blockOf, describeBlock, isPsc6g } from './channels';
@@ -283,69 +281,15 @@ export function RadioFields({
                 }}
               />
             </Field>
-            <Field
-              id={id('random-bssid')}
-              label={tr('Randomise BSSID at startup')}
-              {...explain(tr('Generate a new access point address each time Wi-Fi starts. The network name stays the same.'), [
-                `${iface}.macaddr`,
-              ])}
-            >
-              <Switch
-                id={id('random-bssid')}
-                checked={form.randomBssid}
-                onCheckedChange={(v) => {
-                  set('randomBssid', v);
-                }}
-              />
-            </Field>
-            {!form.randomBssid && (
-              <Field
-                id={id('custom-bssid')}
-                label={tr('Custom BSSID (MAC)')}
-                {...explain(
-                  tr('Leave this blank to use the radio’s default address, or enter a fixed MAC address for this network.'),
-                  [`${iface}.macaddr`],
-                )}
-                error={bssidError}
-              >
-                <div className="flex flex-wrap gap-2">
-                  <Input
-                    id={id('custom-bssid')}
-                    className="max-w-52 font-mono"
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder={tr('Hardware default')}
-                    value={form.customBssid ?? ''}
-                    aria-invalid={bssidError !== undefined}
-                    onChange={(e) => {
-                      set('customBssid', e.target.value);
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      set('customBssid', randomLocalMac());
-                    }}
-                  >
-                    {tr('Random')}
-                  </Button>
-                  {(form.customBssid ?? '') !== '' && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        set('customBssid', '');
-                      }}
-                    >
-                      {tr('Reset')}
-                    </Button>
-                  )}
-                </div>
-              </Field>
-            )}
+            <BssidField
+              id={id('custom-bssid')}
+              section={iface}
+              value={form.customBssid ?? ''}
+              error={bssidError}
+              onChange={(v) => {
+                set('customBssid', v);
+              }}
+            />
           </>
         )}
         {iface !== undefined && ciphers.length > 0 && (

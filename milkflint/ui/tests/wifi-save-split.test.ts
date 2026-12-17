@@ -83,7 +83,7 @@ test('a network save writes the band’s network and radio, never a driver optio
     key: 'another password',
     channel: '6',
     hidden: true,
-    randomBssid: true,
+    customBssid: '02:22:33:44:55:66',
     beamforming: false,
     muMimo: false,
   };
@@ -258,6 +258,17 @@ test('a driver save restarts only bands whose wireless config it changes', () =>
   assert.deepEqual(driverImpacts(atOnce, saved, options), []);
   const restart = saved.map((f) => (f.band === '2g' ? { ...f, holdBack: 'openwrt' as const } : f));
   assert.deepEqual(driverImpacts(restart, saved, options), [{ band: '2g', kind: 'restart', changed: [], radarS: 0 }]);
+});
+
+test('saving a network clears a legacy random BSSID or replaces it with a validated address', () => {
+  const [first] = two();
+  assert.ok(first !== undefined);
+  const before = { ...first, randomBssid: true };
+  const changes = networkChanges({ ...before, ssid: 'Renamed' }, before);
+  assert.ok(changes.some((c) => c.op === 'unset' && c.section === before.iface && c.options.includes('macaddr')));
+  assert.notEqual(validateNetwork({ ...before, customBssid: 'random' }).customBssid, undefined);
+  const custom = networkChanges({ ...before, customBssid: '02:22:33:44:55:66' }, before);
+  assert.ok(custom.some((c) => c.op === 'set' && c.values['macaddr'] === '02:22:33:44:55:66'));
 });
 
 test('custom BSSID validates unicast MACs and writes wireless.<iface>.macaddr', () => {
