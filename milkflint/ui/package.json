@@ -17,7 +17,7 @@
     "format:check": "prettier --check .",
     "test": "node ./tests/run-unit-tests.mjs",
     "test:browser": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm test:browser && vite build",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm test:browser && vite build && node scripts/verify-startup.mjs",
     "package": "pnpm check && node scripts/package.ts"
   },
   "dependencies": {

@@ -94,7 +94,8 @@ define Package/milkflint-ui/install
 		$(1)/etc/uci-defaults $(1)/etc/init.d $(1)/usr/libexec/milkflint \
 		$(1)/etc/hotplug.d/ieee80211 $(1)/etc/hotplug.d/iface $(1)/etc/hotplug.d/net $(1)/lib/preinit
 	$(CP) ./htdocs/* $(1)/www/milkflint/
-	$(INSTALL_DATA) ./files/milkflint.html $(1)/www/milkflint.html
+	# Serve the same themed entry at / and /milkflint/ without a redirect page.
+	$(INSTALL_DATA) ./htdocs/index.html $(1)/www/milkflint.html
 	# Install the redirect under a unique path, then replace luci-base's owned
 	# handler in postinst to avoid an opkg file ownership collision.
 	$(INSTALL_DIR) $(1)/usr/share/milkflint
