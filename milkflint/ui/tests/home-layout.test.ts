@@ -26,6 +26,7 @@ import {
   sizeClass,
   sizeLabel,
 } from '@/features/dashboard/layout';
+import { homeReply } from '@/features/dashboard/api';
 import { definition, GROUPS, parseHome, WIDGET_IDS, widgets } from '@/features/dashboard/widgets';
 import { themes } from '@/theme/themes';
 
@@ -284,4 +285,11 @@ test('a widget with nothing to show on this router: temperatures without sensors
     JSON.parse(JSON.stringify({ d: { stats: { temperatures } }, live: {}, ap: false })) as Parameters<typeof hidden>[0];
   assert.equal(hidden(data([])), true);
   assert.equal(hidden(data([{ name: 'cpu', c: 50 }])), false);
+});
+
+test('Home uses the default layout until the first save', () => {
+  assert.equal(homeReply.parse({})?.widgets, undefined);
+  assert.equal(homeReply.parse(undefined), undefined);
+  const widgets = [{ id: 'ports', size: { w: 2, h: 1 } }];
+  assert.deepEqual(homeReply.parse({ widgets })?.widgets, widgets);
 });

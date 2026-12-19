@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { call } from '@/lib/ubus';
 import type { Entry } from './layout';
 
-// The dashboard feature's rpcd plugin (source/feed/milkflint-ui/files/features/dashboard/).
+// Sensor history comes from the dashboard rpcd plugin.
 const sensorSample = z.object({
   /** epoch seconds */
   t: z.number(),
@@ -28,10 +28,8 @@ export function getSensorHistory(): Promise<SensorHistory> {
   return call('milkflint.sensors', 'history', { since: 0 }, sensorHistory);
 }
 
-// Home's layout, the same for every device. The reply is data from outside:
-// the page reads it only through parseLayout (layout.ts), never as it is.
-// With none saved the router answers {}, which reaches the page as no data at all.
-const homeReply = z.object({ widgets: z.unknown() }).nullish();
+// The router returns an empty object until someone saves a layout.
+export const homeReply = z.object({ widgets: z.unknown().optional() }).nullish();
 
 /** The layout the user saved, as the router keeps it; undefined while Home follows the theme's. */
 export async function getHomeLayout(): Promise<unknown> {
