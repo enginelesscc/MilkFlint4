@@ -1,8 +1,6 @@
-// rpcd plugin for the VPN pages (Remote access, VPN client): WireGuard's
-// live state, new keys, the public key of a private one, the UDP ports
-// in use, and named VPN-client profiles. Keys only travel through pipes,
-// never on a command line, and the state it returns has no private or
-// preshared keys. ubus object "milkflint.vpn".
+// The VPN pages use these methods to manage peers, keys and saved
+// profiles. Pass private keys to command-line tools through pipes.
+// Live WireGuard status excludes private and preshared keys.
 'use strict';
 
 import { access, popen, readfile, writefile, rename, mkdir, unlink } from 'fs';
@@ -136,18 +134,22 @@ function profile_ok(p) {
 }
 
 function load_profiles() {
+	// Only a missing file is a new installation. A partial read must not start
+	// a migration that overwrites the saved profiles.
+	if (!access(PROFILES))
+		return { active: null, profiles: [] };
 	const data = read_json(PROFILES);
-	const raw = (type(data) == 'object' && type(data.profiles) == 'array') ? data.profiles : [];
+	if (type(data) != 'object' || type(data.profiles) != 'array' || length(data.profiles) > MAX_PROFILES)
+		return { error: 'read' };
+	const raw = data.profiles;
 	const profiles = [];
 	const seen = {};
 	for (let p in raw) {
 		const ok = profile_ok(p);
 		if (ok == null || seen[ok.id])
-			continue;
+			return { error: 'read' };
 		seen[ok.id] = true;
 		push(profiles, ok);
-		if (length(profiles) >= MAX_PROFILES)
-			break;
 	}
 	let active = (type(data) == 'object' && type(data.active) == 'string') ? data.active : null;
 	if (active != null && !seen[active])
@@ -276,13 +278,15 @@ return {
 		},
 		profiles: {
 			call: function() {
-				const store = load_profiles();
-				return { active: store.active, profiles: store.profiles };
+				return load_profiles();
 			}
 		},
 		set_profiles: {
 			args: { active: '', profiles: [] },
 			call: function(req) {
+				const current = load_profiles();
+				if (current.error != null)
+					return current;
 				const raw = req.args?.profiles;
 				if (type(raw) != 'array' || length(raw) > MAX_PROFILES)
 					return { error: 'profiles' };

@@ -1,7 +1,5 @@
-// What the VPN client page reads: OpenWrt's config for the WireGuard
-// interface, its peer, its routing rules, its firewall sections and its
-// Smart Queue; the guest networks there are; and the devices the router
-// knows, to pick from.
+// Load the WireGuard interface, peer, routing rules, firewall and queue
+// together with the devices and guest networks that can use the tunnel.
 import { getHostHints, getInterfaces, getLeases, ipToInt, type NetworkInterface, prefixLength } from '@/lib/api/network';
 import { bool, getConfig, list, type Section, str } from '@/lib/api/uci';
 import { getWgStatus } from '@/lib/api/wireguard';
@@ -151,6 +149,6 @@ export async function loadClient(): Promise<ClientPageData> {
       bypassDomains: bypassFromMeta.length > 0 ? bypassFromMeta : bypassFromDhcp,
     };
   }
-  const profiles = await ensureMigrated(data.form).catch((): ProfileStore => ({ active: undefined, profiles: [] }));
+  const profiles = await ensureMigrated(data.form);
   return { ...data, profiles };
 }

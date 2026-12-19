@@ -144,3 +144,26 @@ assert(to_router() == 'save failed');
 UCODE
 ucode "$tmp/mode.uc"
 echo "Client history, LAN, mesh and mode switch checks passed"
+
+# A damaged store must never be treated as a fresh installation.
+cat > "$tmp/profiles.uc" <<'UCODE'
+let file = null;
+const PROFILES = 'test.json', MAX_PROFILES = 32;
+function access(path) { return file != null; }
+function readfile(path) { return file; }
+UCODE
+sed -n '/^function is_key(/,/^}/p; /^function read_json(/,/^function save_profiles(/p' vpn/rpcd.uc |
+	sed '/^function save_profiles(/d' >> "$tmp/profiles.uc"
+cat >> "$tmp/profiles.uc" <<'UCODE'
+assert(length(load_profiles().profiles) == 0);
+file = '{';
+assert(load_profiles().error == 'read');
+file = '{"profiles":[{"id":"one","name":"Server"}]}';
+assert(load_profiles().active == 'one');
+file = '{"profiles":[{"id":"one","name":"Server"},{"id":"one","name":"Duplicate"}]}';
+assert(load_profiles().error == 'read');
+file = '{"profiles":[{}]}';
+assert(load_profiles().error == 'read');
+UCODE
+ucode "$tmp/profiles.uc"
+echo "VPN profile store checks passed"

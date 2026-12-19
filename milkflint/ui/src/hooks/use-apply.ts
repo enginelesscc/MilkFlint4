@@ -1,10 +1,7 @@
-// The save flow every settings page uses: stage the changes and apply them
-// at once, as LuCI's "Apply unchecked" does: no timer that undoes a change
-// the browser can't confirm, so a new Wi-Fi name or password stays however
-// long devices take to rejoin. A firewall change is the exception: it's
-// applied with rollback armed, and undone at once if nft won't load it,
-// rather than kept for the next reload or boot to fail on; otherwise it's
-// kept straight away.
+// Apply ordinary changes without a confirmation timer so a Wi-Fi
+// disconnect cannot undo a new password. For firewall changes, keep
+// rollback available until nft checks the rules. Revert invalid rules
+// before a reload or reboot can make the router unreachable.
 import { tr } from '@/lib/i18n';
 import { useCallback, useState } from 'react';
 import { applyUnchecked, applyWithRollback, type Change, confirm, firewallError, rollback, stage } from '@/lib/api/uci';
@@ -30,9 +27,10 @@ async function firewallFault(): Promise<string | undefined> {
   }
 }
 
-/** For a change with something worth saying once it's applied (a radar check that keeps a network off for a while). */
 export interface ApplyOptions {
   note?: string;
+  /** Save data kept outside UCI first. If that fails, leave the form and router settings alone. */
+  saveFirst?: () => Promise<unknown>;
 }
 
 export function useApply(onApplied?: () => void): {
@@ -47,12 +45,22 @@ export function useApply(onApplied?: () => void): {
     async (changes: readonly Change[], options?: ApplyOptions): Promise<void> => {
       setState({ phase: 'applying' });
       try {
-        // a firewall that already fails its check isn't this change's doing: then it's applied like the rest
+        if (options?.saveFirst !== undefined) {
+          await options.saveFirst();
+          if (changes.length === 0) {
+            setState({ phase: 'done', nothingChanged: false, note: options.note });
+            onApplied?.();
+            return;
+          }
+        }
+        // Only roll back a firewall error introduced by this change.
         const checkFirewall = changes.some((c) => c.config === 'firewall') && (await firewallFault()) === undefined;
         await stage(changes);
         const applied = checkFirewall ? await applyWithRollback(FIREWALL_ROLLBACK_SECONDS) : await applyUnchecked();
         if (!applied) {
-          setState({ phase: 'done', nothingChanged: true });
+          const saved = options?.saveFirst !== undefined;
+          setState({ phase: 'done', nothingChanged: !saved, note: saved ? options.note : undefined });
+          if (saved) onApplied?.();
           return;
         }
         if (checkFirewall) {

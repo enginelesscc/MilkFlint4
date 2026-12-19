@@ -595,16 +595,15 @@ export function VpnClientPage(): ReactElement {
         .finally(refresh);
     else refresh();
   }, [reload]);
-  const { state, apply } = useApply(onApplied);
+  const { state, apply, reset } = useApply(onApplied);
   const status = usePoll(getWgStatus, 5000).data;
 
   const saved = data?.form;
   const form = edit ?? saved;
   const profiles = profilesEdit ?? data?.profiles;
   const errors: Errors = form === undefined || data === undefined ? {} : validate(form, data);
-  const dirty =
-    (edit !== undefined && JSON.stringify(edit) !== JSON.stringify(saved)) ||
-    (profilesEdit !== undefined && JSON.stringify(profilesEdit) !== JSON.stringify(data?.profiles));
+  const formChanged = edit !== undefined && JSON.stringify(edit) !== JSON.stringify(saved);
+  const dirty = formChanged || (profilesEdit !== undefined && JSON.stringify(profilesEdit) !== JSON.stringify(data?.profiles));
   const invalid = Object.keys(errors).length > 0;
   const fix = data === undefined || dirty ? [] : drift(data);
   const running = status?.interfaces.find((i) => i.name === CLIENT);
@@ -1174,22 +1173,19 @@ export function VpnClientPage(): ReactElement {
         invalid={invalid}
         onSave={() => {
           if (data === undefined || form === undefined || profiles === undefined) return;
-          const synced = syncActiveProfile(profiles, form);
-          const applied = summary(data.exists ? data.form : undefined, form, data);
-          const changes = toChanges(form, data);
+          const synced = formChanged ? syncActiveProfile(profiles, form) : profiles;
+          const saveStore = JSON.stringify(synced) !== JSON.stringify(data.profiles);
+          const changes = formChanged ? toChanges(form, data) : [];
           renew.current =
             form.enabled && changes.some((c) => c.config === 'network' && 'section' in c && c.section === data.peerSection);
-          void (async () => {
-            try {
-              await saveProfiles(synced);
-              setProfilesEdit(synced);
-            } catch {
-              // apply still runs; profiles stay dirty for another try
-            }
-            void apply(changes, { note: applied.join(' ') });
-          })();
+          void apply(changes, {
+            note: formChanged ? summary(data.exists ? data.form : undefined, form, data).join(' ') : tr('VPN profiles saved.'),
+            ...(saveStore ? { saveFirst: () => saveProfiles(synced) } : {}),
+          });
         }}
         onRevert={() => {
+          reset();
+          if (state.phase === 'failed') reload();
           setEdit(undefined);
           setProfilesEdit(undefined);
           setImported(undefined);

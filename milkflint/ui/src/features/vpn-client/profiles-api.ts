@@ -19,11 +19,11 @@ const profileSchema = z.object({
   dns: z.array(z.string()),
 });
 
-const storeSchema = z.object({
-  active: z.string().nullable().optional(),
-  profiles: z.array(profileSchema).optional(),
-  error: z.string().optional(),
+const profilesSchema = z.object({
+  active: z.string().nullish(),
+  profiles: z.array(profileSchema),
 });
+const storeSchema = z.union([z.object({ error: z.string() }), profilesSchema]);
 
 function fromWire(p: z.output<typeof profileSchema>): VpnProfile {
   return {
@@ -57,36 +57,32 @@ function toWire(p: VpnProfile): z.input<typeof profileSchema> {
   };
 }
 
-function fromReply(r: z.output<typeof storeSchema>): ProfileStore {
+function fromReply(r: z.output<typeof profilesSchema>): ProfileStore {
   return {
     active: r.active ?? undefined,
-    profiles: (r.profiles ?? []).map(fromWire),
+    profiles: r.profiles.map(fromWire),
   };
 }
 
-/** Load profiles; empty store when the plugin isn't there yet. */
 export async function loadProfiles(): Promise<ProfileStore> {
-  try {
-    const r = await call('milkflint.vpn', 'profiles', {}, storeSchema);
-    if (r.error !== undefined) return { active: undefined, profiles: [] };
-    return fromReply(r);
-  } catch {
-    return { active: undefined, profiles: [] };
-  }
+  const r = await call('milkflint.vpn', 'profiles', {}, storeSchema);
+  if ('error' in r) throw new Error(tr('The router could not read the saved VPN profiles.'));
+  return fromReply(r);
 }
 
-/** Persist the whole store (after migrate / rename / activate / sync). */
 export async function saveProfiles(store: ProfileStore): Promise<ProfileStore> {
   const r = await call(
     'milkflint.vpn',
     'set_profiles',
-    {
-      active: store.active ?? null,
-      profiles: store.profiles.map(toWire),
-    },
+    { active: store.active ?? '', profiles: store.profiles.map(toWire) },
     storeSchema,
   );
-  if (r.error !== undefined) throw new Error(tr('Couldn’t save VPN profiles ({0}).', r.error));
+  if ('error' in r) {
+    if (r.error === 'profiles' && store.profiles.length > 32)
+      throw new Error(tr('You can save up to 32 VPN profiles. Remove a profile and try again.'));
+    if (r.error === 'read') throw new Error(tr('The router could not read the saved VPN profiles.'));
+    throw new Error(tr('The router could not save the VPN profiles. Try again.'));
+  }
   return fromReply(r);
 }
 

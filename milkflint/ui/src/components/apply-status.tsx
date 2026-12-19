@@ -54,11 +54,7 @@ function Toast({
   );
 }
 
-/**
- * What happened to the last save, as a toast at the bottom of the screen,
- * beside where Save was pressed, however long the page. A page renders it
- * anywhere; it places itself.
- */
+// A persistent error must leave the save bar available for another attempt.
 export function ApplyStatus({ state }: { state: ApplyState }): ReactElement | null {
   const [hidden, setHidden] = useState<ApplyState | undefined>(undefined);
   useEffect(() => {
@@ -112,5 +108,14 @@ export function ApplyStatus({ state }: { state: ApplyState }): ReactElement | nu
       );
       break;
   }
-  return <div className="pointer-events-none fixed inset-x-4 bottom-4 z-40 flex justify-end sm:inset-x-6">{toast}</div>;
+  return (
+    <div
+      className={cn(
+        'pointer-events-none fixed inset-x-4 z-40 flex justify-end sm:inset-x-6',
+        state.phase === 'failed' ? 'top-4' : 'bottom-4',
+      )}
+    >
+      {toast}
+    </div>
+  );
 }
