@@ -2,23 +2,21 @@
   <img src="milkflint/logo.svg" width="104" alt="MilkFlint4">
 </p>
 
-# MilkFlint4 2.2.7
+# MilkFlint4 2.3
 
 This is my fork of [REFFIXX/MilkFlint4](https://github.com/REFFIXX/MilkFlint4), based on version **2.0.0**. It runs on the **GL.iNet Flint 4 (GL-BE14000)** and uses OpenWrt `main` with Linux 6.18.
 
-[Download firmware](https://github.com/enginelesscc/MilkFlint4/releases) · [Release notes](docs/RELEASE-2.2.7.md) · [Report an issue](https://github.com/enginelesscc/MilkFlint4/issues)
+[Download firmware](https://github.com/enginelesscc/MilkFlint4/releases) · [Release notes](docs/RELEASE-2.3.md) · [Report an issue](https://github.com/enginelesscc/MilkFlint4/issues)
 
-## What changed in 2.2.7
+## What changed in 2.3
 
-- **Home** shows all ten Flint 4 ports in the order printed on the router and identifies the port used for your internet connection.
-- **Internet** keeps your cloned MAC address, MTU and Smart Queue settings when you change the WAN VLAN.
-- **Operating mode** saves your router settings before switching to access point mode. If the switch fails, MilkFlint tries to restore them and reports the result.
-- **WireGuard** lets you edit each device’s preshared key. Editing an inactive client profile leaves the active tunnel connected.
-- **Content filtering** keeps the lists and rules you added directly in AdGuard Home.
+- **OpenWrt** has been updated to the December 19 snapshot with Linux 6.18.68 and a newer MediaTek Wi-Fi driver.
+- **Wi-Fi** can now switch to or from 160 MHz without restarting the radio in more cases.
+- **Wireless uplinks** stay connected when the access point on the same radio requests a wider channel than the uplink supports.
 
 ## Upgrading from an earlier build
 
-**banIP now applies its blocklists to WireGuard by default.** If you rely on WireGuard for remote access, upgrade while you have local access to the router. After upgrading, you can restore the exception under **banIP → Protection → Allow WireGuard from blocked addresses**. The [release notes](docs/RELEASE-2.2.7.md) explain which ports this affects.
+**banIP applies its blocklists to WireGuard by default.** If you rely on WireGuard for remote access, upgrade while you have local access to the router. After upgrading, you can restore the exception under **banIP → Protection → Allow WireGuard from blocked addresses**. The [release notes](docs/RELEASE-2.3.md) explain which ports this affects.
 
 ## Installation
 
