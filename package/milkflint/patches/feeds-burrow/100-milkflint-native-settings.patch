@@ -1,8 +1,9 @@
 diff --git a/burrow/files/usr/share/rpcd/ucode/burrow.uc b/burrow/files/usr/share/rpcd/ucode/burrow.uc
-index cab859e..fa3caf4 100644
+index e5d5334..3be2caa 100644
 --- a/burrow/files/usr/share/rpcd/ucode/burrow.uc
 +++ b/burrow/files/usr/share/rpcd/ucode/burrow.uc
-@@ -98,6 +98,50 @@ methods.instances = {
+@@ -101,8 +101,52 @@ methods.instances = {
+ 		return { instances: out };
  	}
  };
  
@@ -53,7 +54,9 @@ index cab859e..fa3caf4 100644
  // The account a request is about, and its provider: `account` when given;
  // else the account of `instance`; else `provider`, standing
  // for that provider's account while it has exactly one — so a page that
-@@ -736,6 +780,141 @@ methods.set_provider_options = {
+ // still names providers keeps working, and is told to name the account as
+@@ -754,8 +798,143 @@ methods.set_provider_options = {
+ 		return out;
  	}
  };
  
@@ -195,7 +198,9 @@ index cab859e..fa3caf4 100644
  methods.delete_instance = {
  	args: { instance: '' },
  	call: function(request) {
-@@ -794,7 +973,7 @@ methods.refresh_status = {
+ 		let name = named_instance(request);
+@@ -812,9 +991,9 @@ methods.refresh_status = {
+ // anything back; the removal waits for that lock. The reads are untouched.
  const WRITE_METHODS = [ 'login', 'refresh_session', 'logout', 'remove_device', 'provider_rpc_write', 'key_renew',
  	'apply', 'apply_start', 'disconnect', 'clear_credentials', 'refresh_locations', 'rotate_now', 'create_instance',
  	'delete_instance', 'create_account', 'rename_account', 'delete_account', 'set_instance_account',
@@ -204,3 +209,4 @@ index cab859e..fa3caf4 100644
  for (let name in WRITE_METHODS) {
  	let inner = methods[name].call;
  	methods[name].call = function(request) {
+ 		let removing = { error: 'burrow is being removed; nothing more is changed', code: 'busy' };

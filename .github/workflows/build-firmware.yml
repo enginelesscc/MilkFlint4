@@ -45,10 +45,7 @@ jobs:
       - name: Feeds (packages / luci / …)
         run: |
           ./scripts/feeds update -a
-          # Apply the settings API and Proton client updates to the pinned feed.
-          for patch in "$GITHUB_WORKSPACE"/package/milkflint/patches/feeds-burrow/*.patch; do
-            git -C feeds/burrow apply "$patch"
-          done
+          ./milkflint/patch-burrow.sh
           # Keep the upstream Flint 4 LCD controller, but expose a safe lock
           # action to MilkFlint schedules and carry the Monokai milk palette.
           mkdir -p feeds/packages/utils/glinet-panel-ui/patches

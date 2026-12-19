@@ -87,7 +87,9 @@ The [upstream demo](https://milkflint.dk/demo/) shows the original interface. So
 
 ## Source and support
 
-The [build workflow](.github/workflows/build-firmware.yml) uses the [Flint 4 configuration](milkflint/diffconfig). For issues with this fork, include the firmware version and the steps that reproduce the problem. Remove passwords, private keys and account details from any logs you share.
+The [build workflow](.github/workflows/build-firmware.yml) uses the [Flint 4 configuration](milkflint/diffconfig). For local builds, run [`./milkflint/patch-burrow.sh`](milkflint/patch-burrow.sh) after `./scripts/feeds update -a`. It skips Burrow patches that are already present and stops if a patch conflicts.
+
+For issues with this fork, include the firmware version and the steps that reproduce the problem. Remove passwords, private keys and account details from any logs you share.
 
 Thanks to [REFFIXX](https://github.com/REFFIXX/MilkFlint4) and the [OpenWrt project](https://openwrt.org/). The [OpenWrt forum](https://forum.openwrt.org/) covers general setup and troubleshooting.
 
