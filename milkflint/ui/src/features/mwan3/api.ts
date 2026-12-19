@@ -106,6 +106,9 @@ async function readMwan3Status(): Promise<Mwan3StatusReply | undefined> {
     ) {
       return undefined;
     }
+    // Keep the configuration editable when a different mwan3 version
+    // returns status fields this page does not recognise.
+    if (err instanceof z.ZodError) return undefined;
     throw err;
   }
 }
