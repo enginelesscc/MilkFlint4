@@ -165,7 +165,7 @@ export const CURATED_BLOCKLISTS: readonly CuratedListSpec[] = [
       return tr('Adult & NSFW domains');
     },
     get hint(): string {
-      return tr('HaGeZi NSFW blocklist — deep domain coverage beyond standard parental DNS.');
+      return tr('HaGeZi NSFW blocks sites with adult content.');
     },
   },
   {
@@ -174,7 +174,7 @@ export const CURATED_BLOCKLISTS: readonly CuratedListSpec[] = [
       return tr('Gambling domains');
     },
     get hint(): string {
-      return tr('HaGeZi Gambling Mini — blocks casinos, betting sites and sportsbooks.');
+      return tr('HaGeZi Gambling Mini blocks online casinos and betting sites.');
     },
   },
   {
@@ -183,7 +183,7 @@ export const CURATED_BLOCKLISTS: readonly CuratedListSpec[] = [
       return tr('Malware & phishing');
     },
     get hint(): string {
-      return tr('HaGeZi Threat Intelligence Mini — blocks active malware and phishing hosts.');
+      return tr('HaGeZi Threat Intelligence Mini blocks known malware and phishing sites.');
     },
   },
   {
@@ -192,7 +192,7 @@ export const CURATED_BLOCKLISTS: readonly CuratedListSpec[] = [
       return tr('Ads, trackers & telemetry');
     },
     get hint(): string {
-      return tr('HaGeZi Pro Mini — blocks advertising, trackers and device telemetry.');
+      return tr('HaGeZi Pro Mini blocks ads, trackers and device telemetry.');
     },
   },
   {
@@ -201,7 +201,7 @@ export const CURATED_BLOCKLISTS: readonly CuratedListSpec[] = [
       return tr('Public DoH & proxy bypass');
     },
     get hint(): string {
-      return tr('HaGeZi DoH/VPN/Proxy Bypass — closes encrypted DNS endpoints by domain name.');
+      return tr('HaGeZi DoH/VPN/Proxy Bypass blocks domains used by encrypted DNS services, VPNs and proxies.');
     },
   },
 ] as const;
@@ -256,7 +256,7 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalFilterConfig = {
   preset: 'off',
   adult: false,
   malware: true,
-  ads: true,
+  ads: false,
   safeSearch: false,
   safeSearchEngines: [],
   categories: [],
@@ -314,7 +314,9 @@ export const PRESET_DESCRIPTIONS: Record<
       return tr('Family');
     },
     get hint(): string {
-      return tr('Adds adult-content filtering, SafeSearch, YouTube Restricted Mode and gambling + dating blocks.');
+      return tr(
+        'Adds adult and dating filters, SafeSearch and YouTube Restricted Mode. Also limits encrypted DNS and Private Relay.',
+      );
     },
   },
   strict: {
@@ -322,12 +324,16 @@ export const PRESET_DESCRIPTIONS: Record<
       return tr('Strict');
     },
     get hint(): string {
-      return tr(
-        'Family protection plus Social media, curated Adult/Malware/Bypass blocklists, and DoT + Private Relay anti-bypass.',
-      );
+      return tr('Also blocks social media, known DNS over HTTPS servers and common proxy services.');
     },
   },
 };
+
+// The ad filter has a shortcut on the network tab and a switch in the list.
+export function setBlocklist(cur: GlobalFilterConfig, id: string, on: boolean): GlobalFilterConfig {
+  const lists = on ? [...new Set([...cur.lists, id])] : cur.lists.filter((item) => item !== id);
+  return { ...cur, enabled: true, preset: 'custom', lists, ads: lists.includes('ads') };
+}
 
 export function applyPresetToGlobal(cur: GlobalFilterConfig, preset: Exclude<ProtectionPreset, 'custom'>): GlobalFilterConfig {
   switch (preset) {
@@ -507,20 +513,22 @@ function parseSchedule(s: Section | undefined, fallback: AllowSchedule): AllowSc
 export function parseGlobalConfig(milkflint: readonly Section[]): GlobalFilterConfig {
   const s = milkflint.find((x) => x['.name'] === CF_SECTION && x['.type'] === CF_SECTION_TYPE);
   if (s === undefined) return { ...DEFAULT_GLOBAL_CONFIG, schedule: { ...DEFAULT_GLOBAL_CONFIG.schedule } };
-  const enabled = bool(s, 'enabled');
+  const lists = new Set(list(s, 'list'));
+  // Older versions saved the ads switch separately from the list picker.
+  if (bool(s, 'ads')) lists.add('ads');
   return {
-    enabled,
+    enabled: bool(s, 'enabled'),
     preset: parsePreset(str(s, 'preset')),
     adult: bool(s, 'adult'),
     malware: bool(s, 'malware'),
-    ads: bool(s, 'ads'),
+    ads: lists.has('ads'),
     safeSearch: bool(s, 'safesearch'),
     safeSearchEngines: list(s, 'safesearch_engine'),
     categories: list(s, 'category'),
     services: list(s, 'service'),
     blockDomains: list(s, 'block_domain'),
     allowDomains: list(s, 'allow_domain'),
-    lists: list(s, 'list'),
+    lists: [...lists],
     schedule: parseSchedule(s, DEFAULT_GLOBAL_CONFIG.schedule),
     blockDot: bool(s, 'block_dot'),
     blockDoh: bool(s, 'block_doh'),
@@ -596,7 +604,7 @@ export function globalConfigChanges(next: GlobalFilterConfig, existingMilkflint:
     preset: next.preset,
     adult: next.adult ? '1' : '0',
     malware: next.malware ? '1' : '0',
-    ads: next.ads ? '1' : '0',
+    ads: next.lists.includes('ads') ? '1' : '0',
     safesearch: next.safeSearch ? '1' : '0',
     safesearch_engine: next.safeSearchEngines,
     category: next.categories,

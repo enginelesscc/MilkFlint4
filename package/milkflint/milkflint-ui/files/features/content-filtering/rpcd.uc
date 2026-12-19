@@ -1,7 +1,5 @@
-// rpcd plugin for the "content-filtering" feature (ubus milkflint.contentfilter):
-// Exposes live filter readiness, AdGuard Home's grouped service catalog,
-// domain testing (/control/filtering/check_host), filtered blocked-activity logs,
-// quick allow/block UCI mutations, list refresh, and monitor SIGHUP sync.
+// Report AdGuard Home status and blocked requests. Save profile and
+// list changes in UCI, then signal the monitor to apply them.
 'use strict';
 
 import { readfile, writefile, mkdir, stat } from 'fs';
@@ -240,13 +238,13 @@ const methods = {
 
 			const readiness = adguard_readiness();
 			if (!readiness.enabled || readiness.state != 'active')
-				return { ok: true, items: [], note: 'AdGuard Home is not active.' };
+				return { ok: false, error: 'AdGuard Home is not active.' };
 
 			const people = person_ip_map(cursor());
 			const filter_ips = pid ? (people.by_person[pid] ?? []) : null;
 			const raw = agh.api('GET', '/control/querylog?limit=250', null, API_S);
 			if (type(raw?.data) != 'array')
-				return { ok: true, items: [] };
+				return { ok: false, error: 'AdGuard Home did not return a query log.' };
 
 			const items = [];
 			for (let e in raw.data) {
@@ -328,6 +326,7 @@ const methods = {
 			const r = agh.api('POST', '/control/filtering/refresh', { whitelist: false }, 8);
 			if (r == null)
 				return { ok: false, error: 'Filter list refresh did not complete in time.' };
+			signal_monitor();
 			return { ok: true, updated: r.updated ?? 0 };
 		}
 	},

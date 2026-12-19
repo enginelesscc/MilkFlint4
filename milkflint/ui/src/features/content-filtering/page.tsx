@@ -1,7 +1,6 @@
 import { tr, trNodes } from '@/lib/i18n';
 import {
   ActivityIcon,
-  CheckCircle2Icon,
   GlobeLockIcon,
   InfoIcon,
   ListFilterIcon,
@@ -12,7 +11,7 @@ import {
   UserCheckIcon,
   UsersIcon,
 } from 'lucide-react';
-import { type ReactElement, useCallback, useId, useMemo, useState } from 'react';
+import { type ReactElement, useCallback, useId, useMemo, useRef, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
 import { explain } from '@/components/explain';
@@ -36,6 +35,7 @@ import type { Person } from '../device-control/model';
 import { SwitchRow } from '../firewall/parts';
 import {
   type BlockedLogItem,
+  type ContentFilteringData,
   checkHost,
   type CheckHostResult,
   enableDnsIntercept,
@@ -54,15 +54,39 @@ import {
   type GlobalFilterConfig,
   globalConfigChanges,
   normalizeDomain,
+  PRESET_DESCRIPTIONS,
   type ProfileFilterConfig,
   profileChanges,
   type ProtectionPreset,
+  setBlocklist,
   summarizeContentFilter,
   validateAllowSchedule,
   validateDomain,
 } from './model';
 import { AllowScheduleEditor, CategoryAppPicker, DomainListEditor, PresetPicker, SafeSearchEnginesPicker } from './parts';
 import { ProfileSheet } from './profile-sheet';
+
+function filteringStatus(ready: ContentFilteringData['ready']): string {
+  if (ready.state === 'unavailable') return tr('AdGuard Home status is unavailable.');
+  if (!ready.installed) return tr('AdGuard Home is not installed.');
+  if (!ready.enabled) return tr('AdGuard Home is off.');
+  switch (ready.state) {
+    case 'active':
+      if (ready.sync?.ok === false) return tr('AdGuard Home could not apply all the rules. The router will try again.');
+      if ((ready.sync?.disabled_lists ?? 0) > 0)
+        return tr('Some selected lists are disabled in AdGuard Home. Enable them there, then refresh the lists here.');
+      return tr('AdGuard Home is running.');
+    case 'starting':
+      return tr('AdGuard Home is starting.');
+    case 'fallback':
+      return tr('The router is answering DNS requests without filtering.');
+    case 'blocking':
+      return tr('DNS requests are blocked until AdGuard Home responds.');
+    case null:
+    default:
+      return tr('AdGuard Home status is unavailable.');
+  }
+}
 
 type CfTab = 'network' | 'profiles' | 'activity' | 'enforcement';
 
@@ -128,7 +152,8 @@ export function ContentFilteringPage(): ReactElement {
   const [testBusy, setTestBusy] = useState(false);
   const [testResult, setTestResult] = useState<CheckHostResult | undefined>(undefined);
 
-  // Blocked activity log state
+  const logRequest = useRef(0);
+  const [logFailed, setLogFailed] = useState(false);
   const [logItems, setLogItems] = useState<BlockedLogItem[]>([]);
   const [logLoading, setLogLoading] = useState(false);
   const [logSearch, setLogSearch] = useState('');
@@ -145,6 +170,7 @@ export function ContentFilteringPage(): ReactElement {
   };
 
   const loadLog = useCallback(async (search: string, personId: string): Promise<void> => {
+    const request = ++logRequest.current;
     setLogLoading(true);
     try {
       const items = await fetchBlockedLog({
@@ -152,9 +178,14 @@ export function ContentFilteringPage(): ReactElement {
         ...(personId !== 'all' ? { personId } : {}),
         limit: 60,
       });
-      setLogItems(items);
+      if (request === logRequest.current) {
+        setLogItems(items);
+        setLogFailed(false);
+      }
+    } catch {
+      if (request === logRequest.current) setLogFailed(true);
     } finally {
-      setLogLoading(false);
+      if (request === logRequest.current) setLogLoading(false);
     }
   }, []);
 
@@ -168,10 +199,7 @@ export function ContentFilteringPage(): ReactElement {
   const dirty = useMemo(() => (data !== undefined && form !== undefined ? !globalEqual(data.global, form) : false), [data, form]);
   const scheduleErr = form === undefined ? undefined : validateAllowSchedule(form.schedule);
 
-  const summary = useMemo(
-    () => (data === undefined ? undefined : summarizeContentFilter(form ?? data.global, data.profiles)),
-    [data, form],
-  );
+  const summary = useMemo(() => (data === undefined ? undefined : summarizeContentFilter(data.global, data.profiles)), [data]);
 
   const handleSaveGlobal = async (): Promise<void> => {
     if (data === undefined || form === undefined || scheduleErr !== undefined) return;
@@ -181,7 +209,7 @@ export function ContentFilteringPage(): ReactElement {
       const changes = globalConfigChanges(form, data.milkflint);
       await saveChangesAndSync(changes);
       setDraft(undefined);
-      setSaveMsg({ kind: 'ok', text: tr('Content filtering policy applied.') });
+      setSaveMsg({ kind: 'ok', text: tr('Network filtering settings saved.') });
       reload();
     } catch (e) {
       setSaveMsg({ kind: 'err', text: errorMessage(e) });
@@ -198,7 +226,7 @@ export function ContentFilteringPage(): ReactElement {
       const changes = profileChanges(next, data.milkflint);
       await saveChangesAndSync(changes);
       setEditingPerson(undefined);
-      setSaveMsg({ kind: 'ok', text: tr('Profile content filtering updated.') });
+      setSaveMsg({ kind: 'ok', text: tr('Profile settings saved.') });
       reload();
     } catch (e) {
       setSaveMsg({ kind: 'err', text: errorMessage(e) });
@@ -299,17 +327,27 @@ export function ContentFilteringPage(): ReactElement {
             <>
               <Answer columns={4} label={tr('Content filtering summary')}>
                 <AnswerCell
-                  title={tr('Filtering')}
+                  title={tr('Network-wide rules')}
                   value={
                     <div className="flex items-center gap-2">
-                      <Figure>{form.enabled ? tr('Active') : tr('Off')}</Figure>
-                      <Badge variant={form.enabled ? 'success' : 'secondary'}>
-                        {form.enabled ? (form.preset === 'custom' ? tr('Custom') : form.preset.toUpperCase()) : tr('Off')}
-                      </Badge>
+                      <Figure>
+                        {!data.global.enabled
+                          ? tr('Off')
+                          : data.ready.state === 'unavailable'
+                            ? tr('Unknown')
+                            : data.ready.enabled && data.ready.state === 'active'
+                              ? tr('Enabled')
+                              : tr('Paused')}
+                      </Figure>
+                      {data.global.enabled && (
+                        <Badge variant="secondary">
+                          {data.global.preset === 'custom' ? tr('Custom') : PRESET_DESCRIPTIONS[data.global.preset].label}
+                        </Badge>
+                      )}
                     </div>
                   }
                 >
-                  {data.ready.enabled ? tr('Hardware flow & WED offload stay on') : tr('Needs AdGuard Home enabled')}
+                  {filteringStatus(data.ready)}
                 </AnswerCell>
                 <AnswerCell title={tr('Per-person profiles')} value={<Figure>{String(summary?.activeProfiles ?? 0)}</Figure>}>
                   {tr(
@@ -317,16 +355,13 @@ export function ContentFilteringPage(): ReactElement {
                     String(data.people.length),
                   )}
                 </AnswerCell>
-                <AnswerCell
-                  title={tr('Network app blocks')}
-                  value={<Figure>{String(summary?.networkServicesCount ?? 0)}</Figure>}
-                >
-                  {form.lists.length > 0 && form.enabled
+                <AnswerCell title={tr('Blocked apps')} value={<Figure>{String(summary?.networkServicesCount ?? 0)}</Figure>}>
+                  {data.global.lists.length > 0 && data.global.enabled
                     ? tr(
-                        form.lists.length === 1 ? '{0} curated blocklist active' : '{0} curated blocklists active',
-                        String(form.lists.length),
+                        data.global.lists.length === 1 ? '{0} blocklist selected' : '{0} blocklists selected',
+                        String(data.global.lists.length),
                       )
-                    : tr('Category & per-app DNS blocks')}
+                    : tr('Apps blocked by name or category')}
                 </AnswerCell>
                 <AnswerCell
                   title={tr('Blocked today')}
@@ -338,16 +373,12 @@ export function ContentFilteringPage(): ReactElement {
                 </AnswerCell>
               </Answer>
 
-              {(!data.ready.installed || !data.ready.enabled) && (
+              {data.ready.state !== 'unavailable' && (!data.ready.installed || !data.ready.enabled) && (
                 <Alert variant="warning">
                   <ShieldAlertIcon />
                   <AlertTitle>{tr('AdGuard Home is required for DNS content filtering')}</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center gap-3">
-                    <span>
-                      {tr(
-                        'MilkFlint filters adult sites, SafeSearch, categories, apps and domain rules through the built-in AdGuard Home engine while keeping hardware acceleration active.',
-                      )}
-                    </span>
+                    <span>{tr('You can save rules now. Turn on AdGuard Home to apply them to DNS requests.')}</span>
                     <GoLink href={href('adguardhome')}>{tr('Open AdGuard Home')}</GoLink>
                   </AlertDescription>
                 </Alert>
@@ -356,11 +387,11 @@ export function ContentFilteringPage(): ReactElement {
               {data.ready.enabled && data.interceptMissingZones.length > 0 && (
                 <Alert variant="warning">
                   <InfoIcon />
-                  <AlertTitle>{tr('Transparent DNS intercept is off on some zones')}</AlertTitle>
+                  <AlertTitle>{tr('Some networks allow devices to use other DNS servers')}</AlertTitle>
                   <AlertDescription className="flex flex-wrap items-center gap-3">
                     <span>
                       {tr(
-                        'Devices configured with their own manual DNS server can skip filtering unless port 53 traffic is redirected through the router.',
+                        'Redirect DNS requests on port 53 to the router to include devices that use a different DNS server. This does not redirect encrypted DNS.',
                       )}
                     </span>
                     <Button
@@ -406,7 +437,7 @@ export function ContentFilteringPage(): ReactElement {
                       title={tr('Enable network-wide content filtering')}
                       {...explain(
                         tr(
-                          'Applies your chosen preset, category blocks, curated lists and custom domain rules across the network. Unlike Netify DPI on stock firmware, MilkFlint’s DNS and firewall approach keeps MT7988A and WED 10G hardware offload running at full wire speed.',
+                          'Apply these rules to all devices that use the router for DNS. Turning this off leaves individual profiles and your own AdGuard Home lists in place.',
                         ),
                         ['milkflint.contentfilter.enabled'],
                       )}
@@ -443,12 +474,12 @@ export function ContentFilteringPage(): ReactElement {
                       />
                       <SwitchRow
                         id={`${id}-ads`}
-                        checked={form.ads}
+                        checked={form.lists.includes('ads')}
                         onChange={(ads) => {
-                          updateForm((f) => ({ ...f, enabled: true, preset: 'custom', ads }));
+                          updateForm((f) => setBlocklist(f, 'ads', ads));
                         }}
                         title={tr('Block ads & trackers')}
-                        hint={tr('Applies enabled blocklists across the network.')}
+                        hint={tr('Use the ads and trackers list under Enforcement & lists.')}
                       />
                       <div className="grid gap-2">
                         <SwitchRow
@@ -458,7 +489,7 @@ export function ContentFilteringPage(): ReactElement {
                             updateForm((f) => ({ ...f, enabled: true, preset: 'custom', safeSearch }));
                           }}
                           title={tr('SafeSearch & YouTube Restricted Mode')}
-                          hint={tr('Forces strict search filtering on Google, YouTube, Bing, DuckDuckGo, Pixabay and Yandex.')}
+                          hint={tr('Use SafeSearch on the selected services and Restricted Mode on YouTube.')}
                         />
                         <SafeSearchEnginesPicker
                           enabled={form.safeSearch}
@@ -518,7 +549,7 @@ export function ContentFilteringPage(): ReactElement {
                       />
                       <DomainListEditor
                         label={tr('Always allow')}
-                        hint={tr('Unblocks domains matched by a category, app or curated blocklist.')}
+                        hint={tr('Allow these domains even if a rule or blocklist blocks them.')}
                         placeholder={tr('e.g. khanacademy.org')}
                         domains={form.allowDomains}
                         onChange={(allowDomains) => {
@@ -620,9 +651,7 @@ export function ContentFilteringPage(): ReactElement {
                     {data.people.length === 0 ? (
                       <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">
                         <p className="text-sm text-muted-foreground">
-                          {tr(
-                            'No people or device groups exist yet. Create a group (for example “Kids iPads” or “Sam”) in Device control to assign custom categories, SafeSearch, or app schedules here.',
-                          )}
+                          {tr('Create a group in Device control to set rules for a person or a group of devices.')}
                         </p>
                         <GoLink href={href('device-control')}>{tr('Add a person in Device control')}</GoLink>
                       </div>
@@ -763,14 +792,23 @@ export function ContentFilteringPage(): ReactElement {
                       )}
                     </div>
 
-                    {logItems.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        {logLoading
-                          ? tr('Loading recent blocked lookups…')
-                          : data.ready.enabled
-                            ? tr('No blocked requests match that filter.')
-                            : tr('Turn on AdGuard Home to see blocked DNS activity.')}
+                    {logFailed && (
+                      <p role="alert" className="text-sm text-destructive">
+                        {logItems.length > 0
+                          ? tr('Could not refresh the log. The entries below are from the last successful request.')
+                          : tr('Could not load the log. Check that AdGuard Home is running and try again.')}
                       </p>
+                    )}
+                    {logItems.length === 0 ? (
+                      logFailed ? null : (
+                        <p className="text-sm text-muted-foreground">
+                          {logLoading
+                            ? tr('Loading recent blocked lookups…')
+                            : data.ready.enabled
+                              ? tr('No blocked requests match that filter.')
+                              : tr('Turn on AdGuard Home to see blocked DNS activity.')}
+                        </p>
+                      )
                     ) : (
                       <Table>
                         <TableHeader>
@@ -833,21 +871,11 @@ export function ContentFilteringPage(): ReactElement {
                   <CardContent className="grid gap-4 pt-6">
                     <CardHeading
                       icon={ShieldCheckIcon}
-                      title={tr('Anti-bypass enforcement')}
+                      title={tr('Encrypted DNS and Private Relay')}
                       description={tr(
-                        'Limit filtering bypasses that use encrypted DNS or Private Relay. Hardware acceleration stays enabled.',
+                        'These settings limit how devices can bypass DNS filtering. Apps that require encrypted DNS may stop working.',
                       )}
                     />
-
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
-                      <CheckCircle2Icon className="size-4 text-primary" />
-                      <span>
-                        {trNodes(
-                          '{0} port-853 and known DoH IP blocks run ahead of flow offload cleanly, leaving normal traffic offloaded.',
-                          <strong>{tr('Hardware acceleration stays on:')}</strong>,
-                        )}
-                      </span>
-                    </div>
 
                     <div className="grid gap-3 rounded-lg border p-4">
                       <SwitchRow
@@ -856,10 +884,10 @@ export function ContentFilteringPage(): ReactElement {
                         onChange={(blockDot) => {
                           updateForm((f) => ({ ...f, enabled: true, preset: 'custom', blockDot }));
                         }}
-                        title={tr('Block encrypted DNS bypass (DoT / DoQ on port 853)')}
+                        title={tr('Block encrypted DNS on port 853')}
                         {...explain(
                           tr(
-                            'Rejects direct DNS-over-TLS and DNS-over-QUIC lookups so Android Private DNS and apps fall back to the router. Many phones and smart TVs connect directly on TCP/UDP port 853 to bypass local filtering.',
+                            'Block TCP and UDP connections on port 853 for DNS over TLS and DNS over QUIC. Some devices switch to the router’s DNS server. Others may lose DNS access.',
                           ),
                           ['milkflint.contentfilter.block_dot'],
                         )}
@@ -871,10 +899,10 @@ export function ContentFilteringPage(): ReactElement {
                         onChange={(blockPrivateRelay) => {
                           updateForm((f) => ({ ...f, enabled: true, preset: 'custom', blockPrivateRelay }));
                         }}
-                        title={tr('Disable browser auto-DoH & Apple Private Relay')}
+                        title={tr('Limit automatic DNS over HTTPS in Firefox and iCloud Private Relay')}
                         {...explain(
                           tr(
-                            'Blocks the domains Firefox and iCloud Private Relay check before they bypass the router’s DNS settings.',
+                            'Block the domains Firefox and Apple use to check network policy. This applies to everyone using the router for DNS. It cannot stop a manually configured DNS server.',
                           ),
                           ['milkflint.contentfilter.block_private_relay'],
                         )}
@@ -886,10 +914,10 @@ export function ContentFilteringPage(): ReactElement {
                         onChange={(blockDoh) => {
                           updateForm((f) => ({ ...f, enabled: true, preset: 'custom', blockDoh }));
                         }}
-                        title={tr('Block major public DoH servers (port 443)')}
+                        title={tr('Block known DNS over HTTPS servers')}
                         {...explain(
                           tr(
-                            'Rejects direct HTTPS traffic to well-known public DNS resolvers (Cloudflare, Google, Quad9, AdGuard, NextDNS, Mullvad). Useful for kids’ profiles or strict networks because apps pinning 1.1.1.1 or 8.8.8.8 fall back to router DNS.',
+                            'Block TCP and UDP traffic on port 443 to known DNS servers. Other services at the same addresses may also stop working.',
                           ),
                           ['milkflint.contentfilter.block_doh'],
                         )}
@@ -897,7 +925,7 @@ export function ContentFilteringPage(): ReactElement {
                     </div>
 
                     <ChoiceCards
-                      label={tr('Anti-bypass firewall scope')}
+                      label={tr('Which devices should the port rules cover?')}
                       value={form.enforceScope}
                       onChange={(enforceScope: EnforceScope) => {
                         updateForm((f) => ({ ...f, enforceScope }));
@@ -906,15 +934,13 @@ export function ContentFilteringPage(): ReactElement {
                       options={[
                         {
                           value: 'all',
-                          label: tr('All home & guest devices'),
-                          hint: tr('Applies DoT/DoQ and DoH blocks across every inside network.'),
+                          label: tr('Home and guest devices'),
+                          hint: tr('Apply the port rules to all local networks.'),
                         },
                         {
                           value: 'profiles',
-                          label: tr('Only filtered person profiles'),
-                          hint: tr(
-                            'Restricts port-853 and DoH IP blocks to devices inside an enabled Content filtering profile.',
-                          ),
+                          label: tr('Devices with a filtering profile'),
+                          hint: tr('Apply the port rules only to devices in an active profile.'),
                         },
                       ]}
                     />
@@ -926,8 +952,8 @@ export function ContentFilteringPage(): ReactElement {
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <CardHeading
                         icon={ListFilterIcon}
-                        title={tr('Curated category blocklists')}
-                        description={tr('Manage filter lists alongside your custom AdGuard Home lists.')}
+                        title={tr('Blocklists by category')}
+                        description={tr('AdGuard Home uses these lists alongside the ones you added yourself.')}
                       />
                       <Button
                         type="button"
@@ -950,10 +976,7 @@ export function ContentFilteringPage(): ReactElement {
                               id={`${id}-list-${spec.id}`}
                               checked={checked}
                               onChange={(on) => {
-                                updateForm((f) => {
-                                  const lists = on ? [...new Set([...f.lists, spec.id])] : f.lists.filter((x) => x !== spec.id);
-                                  return { ...f, enabled: true, preset: 'custom', lists };
-                                });
+                                updateForm((f) => setBlocklist(f, spec.id, on));
                               }}
                               title={spec.label}
                               hint={spec.hint}

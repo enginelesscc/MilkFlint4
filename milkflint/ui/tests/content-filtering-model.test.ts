@@ -13,6 +13,7 @@ import {
   parseGlobalConfig,
   parseProfiles,
   profileChanges,
+  setBlocklist,
   summarizeContentFilter,
   validateAllowSchedule,
   validateDomain,
@@ -132,4 +133,28 @@ test('deleting a Device control person also removes any linked cf_<id> content f
   });
   assert.ok(changes.some((c) => c.op === 'delete' && c.config === 'milkflint' && c.section === 'devctl_ab12'));
   assert.ok(changes.some((c) => c.op === 'delete' && c.config === 'milkflint' && c.section === 'cf_devctl_ab12'));
+});
+
+test('the ads shortcut and the list picker change the same setting', () => {
+  const family = applyPresetToGlobal(DEFAULT_GLOBAL_CONFIG, 'family');
+  const off = setBlocklist(family, 'ads', false);
+  assert.equal(off.ads, false);
+  assert.ok(!off.lists.includes('ads'));
+  assert.ok(off.lists.includes('adult'));
+  const on = setBlocklist(setBlocklist(off, 'ads', true), 'ads', true);
+  assert.equal(on.ads, true);
+  assert.equal(on.lists.filter((id) => id === 'ads').length, 1);
+});
+
+test('old ads switches and list entries stay in sync after a save', () => {
+  for (const saved of [{ ads: '1' }, { ads: '1', list: ['ads'] }, { ads: '0', list: ['ads'] }]) {
+    const cfg = parseGlobalConfig([section('contentfilter', 'contentfilter', saved)]);
+    assert.equal(cfg.ads, true);
+    assert.deepEqual(cfg.lists, ['ads']);
+    const [change] = globalConfigChanges(setBlocklist(cfg, 'ads', false), []);
+    assert.equal(change?.op, 'add');
+    assert.equal(change.values['ads'], '0');
+    assert.equal(change.values['list'], undefined);
+  }
+  assert.equal(parseGlobalConfig([]).ads, false);
 });

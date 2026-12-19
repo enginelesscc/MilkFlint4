@@ -12,6 +12,7 @@ const readySchema = z.object({
   state: z.string().nullable().optional(),
   answered: z.boolean().optional(),
   intercept: z.boolean().optional(),
+  sync: z.object({ ok: z.boolean().optional(), disabled_lists: z.number().optional() }).nullish(),
 });
 
 const statusSchema = z.object({
@@ -112,6 +113,7 @@ export interface ContentFilteringData {
     state: string | null;
     answered: boolean;
     intercept: boolean;
+    sync?: z.output<typeof readySchema>['sync'];
   };
   statsToday: { queries: number; blocked: number } | null;
   personIps: Record<string, string[]>;
@@ -153,7 +155,8 @@ export async function loadContentFiltering(): Promise<ContentFilteringData> {
     ready: {
       installed: st?.ready?.installed ?? true,
       enabled: st?.ready?.enabled ?? false,
-      state: st?.ready?.state ?? null,
+      state: st?.ready === undefined ? 'unavailable' : (st.ready.state ?? null),
+      sync: st?.ready?.sync,
       answered: st?.ready?.answered ?? false,
       intercept: st?.ready?.intercept ?? interceptZones.length === 0,
     },
@@ -228,7 +231,7 @@ export async function fetchBlockedLog(params?: {
     },
     queryLogSchema,
   );
-  if (parsed.items === undefined) return [];
+  if (parsed.ok === false || parsed.items === undefined) throw new Error('No query log');
   return parsed.items.map((x) => ({
     time: x.time,
     domain: x.domain,

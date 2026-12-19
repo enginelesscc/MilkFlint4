@@ -3,7 +3,7 @@ import '@/styles.css';
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import type * as Api from '@/features/content-filtering/api';
+import * as Api from '@/features/content-filtering/api';
 import { DEFAULT_GLOBAL_CONFIG, defaultProfileConfig } from '@/features/content-filtering/model';
 import { ContentFilteringPage } from '@/features/content-filtering/page';
 
@@ -85,7 +85,7 @@ test('ContentFilteringPage applies presets, checks hosts, edits profiles, and en
     </TooltipProvider>,
   );
 
-  await expect.element(screen.getByText('Hardware flow & WED offload stay on')).toBeVisible();
+  await expect.element(screen.getByText('AdGuard Home is running.')).toBeVisible();
   await expect.element(screen.getByText('87')).toBeVisible();
 
   // Select Family preset and save
@@ -119,8 +119,57 @@ test('ContentFilteringPage applies presets, checks hosts, edits profiles, and en
     expect(apiMocks.quickAllow).toHaveBeenCalledWith('tiktok.com', 'devctl_ab12');
   });
 
-  // Enforcement & lists tab (Phase 2)
+  // Enforcement and lists
   await screen.getByRole('tab', { name: 'Enforcement & lists' }).click();
-  await expect.element(screen.getByText(/Block encrypted DNS bypass/)).toBeVisible();
+  await expect.element(screen.getByText(/Block encrypted DNS on port 853/)).toBeVisible();
   await expect.element(screen.getByText('Public DoH & proxy bypass')).toBeVisible();
+});
+
+test.each([
+  { state: 'fallback', sync: undefined, message: 'The router is answering DNS requests without filtering.' },
+  { state: 'blocking', sync: undefined, message: 'DNS requests are blocked until AdGuard Home responds.' },
+  { state: 'unavailable', sync: undefined, message: 'AdGuard Home status is unavailable.' },
+  { state: 'active', sync: { ok: false }, message: 'AdGuard Home could not apply all the rules. The router will try again.' },
+  {
+    state: 'active',
+    sync: { ok: true, disabled_lists: 1 },
+    message: 'Some selected lists are disabled in AdGuard Home. Enable them there, then refresh the lists here.',
+  },
+])('report the filtering state when $message', async ({ state, sync, message }) => {
+  vi.mocked(Api.loadContentFiltering).mockResolvedValueOnce({
+    ...baseData,
+    global: { ...baseData.global, enabled: true, lists: ['ads'] },
+    ready: { ...baseData.ready, enabled: state !== 'unavailable', state, sync },
+  });
+  const screen = await render(
+    <TooltipProvider>
+      <ContentFilteringPage />
+    </TooltipProvider>,
+  );
+  await expect.element(screen.getByText(message)).toBeVisible();
+  await expect.element(screen.getByText('1 blocklist selected')).toBeVisible();
+  if (state === 'unavailable') {
+    expect(screen.container.textContent).not.toContain('Turn on AdGuard Home to apply');
+  } else if (state !== 'active') {
+    await expect.element(screen.getByText('Paused', { exact: true })).toBeVisible();
+  }
+});
+
+test('a failed log refresh keeps the last results and explains why they may be stale', async () => {
+  const screen = await render(
+    <TooltipProvider>
+      <ContentFilteringPage />
+    </TooltipProvider>,
+  );
+  await screen.getByRole('tab', { name: 'Blocked activity' }).click();
+  const entry = screen.getByRole('cell', { name: 'tiktok.com' });
+  await expect.element(entry).toBeVisible();
+  apiMocks.fetchBlockedLog.mockRejectedValueOnce(new Error('offline'));
+  const refresh = screen.getByRole('button', { name: 'Refresh log' });
+  await refresh.click();
+  const warning = screen.getByText(/Could not refresh the log/);
+  await expect.element(warning).toBeVisible();
+  await expect.element(entry).toBeVisible();
+  await refresh.click();
+  await expect.element(warning).not.toBeInTheDocument();
 });
