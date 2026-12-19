@@ -64,6 +64,7 @@ jobs:
           cp milkflint/diffconfig .config
           make defconfig
           for pkg in usteer mesh11sd sqm-scripts tc-full kmod-sched-cake kmod-ifb \
+            kmod-sched kmod-sched-core kmod-sched-ctinfo \
             bridger kmod-sched-flower kmod-sched-bpf kmod-sched-act-vlan \
             kmod-inet-diag kmod-netlink-diag kmod-gre6 kmod-mt7996e kmod-mt7996-233-firmware \
             glinet-panel-ui udhcpsnoop ucode-mod-lvgl milkflint4-lcd-control milkflint-ui \
