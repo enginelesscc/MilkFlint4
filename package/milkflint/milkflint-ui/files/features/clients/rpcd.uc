@@ -1,7 +1,6 @@
-// rpcd plugin for All devices: first-seen / last-seen per MAC, kept in one
-// small JSON file that an upgrade and a backup keep (the package's conffiles).
-// `sync` refreshes last-seen for devices that are online now, records first-seen
-// the first time a MAC appears, and forgets anyone not seen for 30 days.
+// Store the first and last time the router saw each MAC address.
+// The file survives upgrades. Batch updates to limit flash writes and
+// remove records after 30 days of inactivity.
 'use strict';
 
 import { readfile, writefile, rename, mkdir, access } from 'fs';
@@ -63,26 +62,35 @@ function sync(req) {
 	if (type(seen) != 'array' || length(seen) > MAX_DEVICES)
 		return { error: 'seen' };
 	const devices = load_store();
+	let dirty = false;
 	for (let mac in seen) {
 		if (!mac_ok(mac))
 			return { error: 'mac' };
 		const key = lc(mac);
 		const held = devices[key];
-		if (held == null)
+		if (held == null) {
 			devices[key] = { first_seen: now, last_seen: now };
-		else
-			devices[key] = { first_seen: held.first_seen, last_seen: now };
+			dirty = true;
+		} else if (now < held.last_seen || now - held.last_seen >= 60) {
+			// Limit flash writes and handle a clock correction after boot.
+			devices[key] = { first_seen: held.first_seen > now ? now : held.first_seen, last_seen: now };
+			dirty = true;
+		}
 	}
 	const kept = {};
 	for (let mac in devices) {
 		if (now - devices[mac].last_seen <= RETAIN)
 			kept[mac] = devices[mac];
+		else
+			dirty = true;
 	}
 	if (length(keys(kept)) > MAX_DEVICES)
 		return { error: 'size' };
-	const err = save_store(kept);
-	if (err != null)
-		return err;
+	if (dirty) {
+		const err = save_store(kept);
+		if (err != null)
+			return err;
+	}
 	return { now, retain: RETAIN, devices: list_of(kept) };
 }
 
