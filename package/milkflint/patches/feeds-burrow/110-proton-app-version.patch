@@ -1,0 +1,16 @@
+Subject: [PATCH] proton: use the API client version for Proton VPN 7.0.0
+
+Keep the per-account override. The default comes from versions.yml in
+ProtonVPN/python-proton-vpn-api-core.
+
+--- a/providers/proton/files/usr/share/ucode/burrow/provider/proton/api.uc
++++ b/providers/proton/files/usr/share/ucode/burrow/provider/proton/api.uc
+@@ -23,7 +23,7 @@ const API_BASE = 'https://api.protonvpn.ch';
+ // ProtonVPN/python-proton-vpn-api-core), not the GTK app's own version, which
+ // Proton stopped accepting once the two diverged. The proton_app_version
+ // option overrides it without a package update.
+-const PM_APPVERSION = 'linux-vpn-gui@6.3.0';
++const PM_APPVERSION = 'linux-vpn-gui@7.0.0';
+ const APP_VERSION_RE = /^linux-vpn-[a-z0-9-]+@[0-9]+\.[0-9]+\.[0-9]+$/;
+ 
+ const SESSION_KEY = 'session';
