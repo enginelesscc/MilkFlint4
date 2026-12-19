@@ -1,0 +1,82 @@
+Subject: [PATCH] wifi: mt76: mt7996: handle short or split TX free events
+
+The driver already finishes TX cleanup if a notification ends early.
+Check the header and process only complete words, including the extra
+pair word in version 7. Reassemble split DMA notifications before
+reading them, falling back to the linear part if the copy fails.
+
+diff --git a/mt7996/mac.c b/mt7996/mac.c
+index 84ae212f4596..1c99a3c84ec1 100644
+--- a/mt7996/mac.c
++++ b/mt7996/mac.c
+@@ -1552,11 +1552,15 @@ mt7996_mac_tx_free(struct mt7996_dev *dev, void *data, int len)
+ 	struct mt76_wcid *wcid = NULL;
+ 	LIST_HEAD(free_list);
+ 	struct sk_buff *skb, *tmp;
+-	void *end = data + len;
++	__le32 *end;
+ 	bool wake = false;
+ 	u16 total, count = 0;
+ 	u8 ver;
+ 
++	if (WARN_ON_ONCE(len < 2 * (int)sizeof(*tx_free)))
++		return;
++	end = tx_free + len / sizeof(*tx_free);
++
+ 	/* clean DMA queues and unmap buffers first */
+ 	mt76_queue_tx_cleanup(dev, dev->mphy.q_tx[MT_TXQ_PSD], false);
+ 	mt76_queue_tx_cleanup(dev, dev->mphy.q_tx[MT_TXQ_BE], false);
+@@ -1578,7 +1582,7 @@ mt7996_mac_tx_free(struct mt7996_dev *dev, void *data, int len)
+ 		u32 msdu, info;
+ 		u8 i;
+ 
+-		if (WARN_ON_ONCE((void *)cur_info >= end))
++		if (WARN_ON_ONCE(cur_info >= end))
+ 			break;
+ 		/* 1'b1: new wcid pair.
+ 		 * 1'b0: msdu_id with the same 'wcid pair' as above.
+@@ -1624,7 +1628,7 @@ mt7996_mac_tx_free(struct mt7996_dev *dev, void *data, int len)
+ 			}
+ next:
+ 			/* ver 7 has a new DW with pair = 1, skip it */
+-			if (ver == 7 && ((void *)(cur_info + 1) < end) &&
++			if (ver == 7 && cur_info + 1 < end &&
+ 			    (le32_to_cpu(*(cur_info + 1)) & MT_TXFREE_INFO_PAIR))
+ 				cur_info++;
+ 			continue;
+@@ -1823,6 +1827,9 @@ bool mt7996_rx_check(struct mt76_dev *mdev, void *data, int len)
+ 	__le32 *end = (__le32 *)&rxd[len / 4];
+ 	enum rx_pkt_type type;
+ 
++	if (unlikely(len < (int)sizeof(*rxd)))
++		return false;
++
+ 	type = le32_get_bits(rxd[0], MT_RXD0_PKT_TYPE);
+ 	if (type != PKT_TYPE_NORMAL) {
+ 		u32 sw_type = le32_get_bits(rxd[0], MT_RXD0_SW_PKT_TYPE_MASK);
+@@ -1855,6 +1862,12 @@ void mt7996_queue_rx_skb(struct mt76_dev *mdev, enum mt76_rxq_id q,
+ 	__le32 *rxd = (__le32 *)skb->data;
+ 	__le32 *end = (__le32 *)&skb->data[skb_headlen(skb)];
+ 	enum rx_pkt_type type;
++	int txfree_len;
++
++	if (unlikely(skb_headlen(skb) < sizeof(*rxd))) {
++		dev_kfree_skb(skb);
++		return;
++	}
+ 
+ 	type = le32_get_bits(rxd[0], MT_RXD0_PKT_TYPE);
+ 	if (type != PKT_TYPE_NORMAL) {
+@@ -1873,7 +1886,11 @@ void mt7996_queue_rx_skb(struct mt76_dev *mdev, enum mt76_rxq_id q,
+ 			break;
+ 		}
+ 
+-		mt7996_mac_tx_free(dev, skb->data, skb->len);
++		/* DMA can split a notification across buffers. If the copy
++		 * fails, finish the entries available in the linear part.
++		 */
++		txfree_len = skb_linearize(skb) ? skb_headlen(skb) : skb->len;
++		mt7996_mac_tx_free(dev, skb->data, txfree_len);
+ 		napi_consume_skb(skb, 1);
+ 		break;
+ 	case PKT_TYPE_RX_EVENT:
