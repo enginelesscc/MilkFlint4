@@ -12,6 +12,7 @@ function save_store(next) { writes++; devices = next; }
 UCODE
 {
 	sed -n '/^const RETAIN =/,/^const MAX_BYTES =/p; /^const mac_ok =/p; /^function list_of(/,/^}/p; /^function sync(/,/^}/p' clients/rpcd.uc
+	sed -n '/^function num(/,/^}/p' lan/rpcd.uc
 } >> "$tmp/status.uc"
 cat >> "$tmp/status.uc" <<'UCODE'
 const mac = '00:11:22:33:44:55';
@@ -24,5 +25,6 @@ devices[mac] = { first_seen: time() + 120, last_seen: time() + 120 };
 assert(sync(req).devices[0].first_seen <= time() && writes == 3);
 devices[mac].last_seen = time() - RETAIN - 1;
 assert(!length(sync({ args: { seen: [] } }).devices) && writes == 4);
+assert(num(null) === null && num('  ') === null && num('0') === 0 && num(' 123\n') === 123);
 UCODE
 ucode "$tmp/status.uc"

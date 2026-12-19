@@ -9,7 +9,10 @@ const TOP = 80;
 const HOST_TOP = 40;
 
 function num(v) {
-	const n = +v;
+	const s = trim(v ?? '');
+	if (s == '')
+		return null;
+	const n = +s;
 	return (n == n) ? n : null;
 }
 
