@@ -33,11 +33,11 @@ test('the field shows a whole number a second, or what’s set when it’s in ot
   assert.equal(synRateText('100/minute'), '100/minute');
 });
 
-test('the zones table names the rule per address, fw4’s own when unset', () => {
-  assert.equal(synRateLabel('200/second'), '200/s per address');
-  assert.equal(synRateLabel('12000/minute'), '200/s per address');
-  assert.equal(synRateLabel(undefined), '25/s per address');
-  assert.equal(synRateLabel('100/minute'), '100/minute per address');
+test('the zones table shows the shared rate and uses the fw4 default when unset', () => {
+  assert.equal(synRateLabel('200/second'), '200/s');
+  assert.equal(synRateLabel('12000/minute'), '200/s');
+  assert.equal(synRateLabel(undefined), '25/s');
+  assert.equal(synRateLabel('100/minute'), '100/minute');
 });
 
 test('only a whole number from 1 to 10000, or nothing, can be saved', () => {

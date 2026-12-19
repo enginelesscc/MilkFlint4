@@ -1,11 +1,7 @@
-// The firewall's configuration (fw4, /etc/config/firewall) as the Firewall
-// page shows it: zones and what may go between them, port forwards, traffic
-// rules and NAT, each read from its UCI section. Edits set or unset only the
-// options the page shows, so anything else in a section (set in LuCI or by
-// hand) stays as it was, and sections the page doesn't show (IP sets,
-// includes, helpers) are never touched. fw4's own defaults are mirrored
-// here: a zone's policies fall back to the global ones, which fall back to
-// drop; rules and port forwards are TCP and UDP unless they say otherwise.
+// Edit only the firewall options shown on this page. Preserve other
+// settings, including custom sections added in LuCI or by hand.
+// For missing policies, fw4 uses the zone default, then the global
+// default, then DROP. Rules and redirects default to TCP and UDP.
 import { tr } from '@/lib/i18n';
 import { devctlPart } from '../device-control/names';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
@@ -627,13 +623,10 @@ export function moveTo(current: readonly string[], section: string, target: stri
   return { op: 'order', config: 'firewall', sections: order };
 }
 
-// SYN flood protection's rate: new TCP connections each address may open to
-// the router itself a second (our fw4 counts every source address on its
-// own), with twice that at once, fw4's own ratio.
-// Connections through the router aren't counted.
-/** fw4's rate when synflood_rate is unset (25/second, 50 at once). */
+// fw4 limits incoming TCP SYN packets to the router across all sources.
+// Its defaults are 25 packets per second, with a burst of 50.
 export const SYN_RATE_FW4 = 25;
-/** what MilkFlint sets (its uci-defaults): 200/second, 400 at once */
+/** The initial rate on a new MilkFlint installation. */
 export const SYN_RATE_MILKFLINT = 200;
 export const SYN_RATE_MAX = 10_000;
 const SYN_UNITS = [
@@ -658,18 +651,17 @@ export function synRateText(value: string | undefined): string {
   return value === undefined ? '' : n !== undefined && Number.isInteger(n) ? String(n) : value;
 }
 
-/** The rule in a few words for the zones table: "200/s per address", or what's set if it's in other units. */
 export function synRateLabel(value: string | undefined): string {
   const n = synRatePerSecond(value ?? String(SYN_RATE_FW4));
-  return n !== undefined && Number.isInteger(n) ? tr('{0}/s per address', String(n)) : tr('{0} per address', value ?? '');
+  return n !== undefined && Number.isInteger(n) ? `${String(n)}/s` : (value ?? '');
 }
 
 /** Why the field's text isn't a rate the page can set; '' (fw4's own) is one. */
 export function synRateError(text: string): string | undefined {
   if (text === '') return undefined;
-  if (!/^\d+$/.test(text)) return tr('A whole number of new connections a second.');
+  if (!/^\d+$/.test(text)) return tr('Enter a whole number of connections per second.');
   const n = Number(text);
-  return n < 1 || n > SYN_RATE_MAX ? tr('From 1 to {0} a second.', String(SYN_RATE_MAX)) : undefined;
+  return n < 1 || n > SYN_RATE_MAX ? tr('Enter a value between 1 and {0}.', String(SYN_RATE_MAX)) : undefined;
 }
 
 /** The options for the field's text: N a second and 2N at once, or both unset (fw4's own). */

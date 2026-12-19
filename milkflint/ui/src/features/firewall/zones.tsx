@@ -644,11 +644,11 @@ function DefaultsSheet({
               tr('SYN flood protection'),
               d.synFloodOption,
               tr(
-                'Limits how fast each address may open new connections to the router itself. Connections through the router to the internet aren’t counted.',
+                'All devices share this limit for new TCP connections to the router. It does not apply to traffic the router forwards.',
               ),
             )}
             <div className="grid gap-1.5">
-              <FieldLabel htmlFor={`${id}-synrate`} label={tr('New connections a second, per address')} opt="synflood_rate" />
+              <FieldLabel htmlFor={`${id}-synrate`} label={tr('New TCP connections per second')} opt="synflood_rate" />
               <Input
                 id={`${id}-synrate`}
                 inputMode="numeric"
@@ -664,7 +664,7 @@ function DefaultsSheet({
               <p className={cn('text-xs', rateError === undefined ? 'text-muted-foreground' : 'text-destructive')}>
                 {rateError ??
                   tr(
-                    'Each device, and each address on the internet, may open this many to the router (its pages, SSH, DNS over TCP), and twice as many at once (synflood_burst); more wait a second to be sent again. Empty is OpenWrt’s {0}; MilkFlint sets {1}.',
+                    'MilkFlint starts at {1} per second. Leave this blank to use the OpenWrt default of {0}. The firewall allows short bursts of up to twice the rate and drops excess requests.',
                     String(SYN_RATE_FW4),
                     String(SYN_RATE_MILKFLINT),
                   )}
