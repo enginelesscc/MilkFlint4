@@ -11,6 +11,7 @@ const instanceSchema = z
     state: z.string(),
     enabled: z.boolean().optional(),
     configured: z.boolean().optional(),
+    runnable: z.boolean().optional(),
     gateway: z.string().nullable().optional(),
     endpoint: z.string().nullable().optional(),
     latest_handshake_seconds: z.number().nullable().optional(),

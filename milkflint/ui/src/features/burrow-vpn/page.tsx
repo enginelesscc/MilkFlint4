@@ -20,6 +20,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { usePoll } from '@/hooks/use-poll';
+import { formatDuration } from '@/lib/format';
 import { errorMessage } from '@/lib/utils';
 import {
   burrowError,
@@ -44,6 +45,7 @@ import {
   type BurrowProvider,
   type BurrowSettings,
 } from './api';
+import { connectionIssue } from './connect';
 import { beginProtonLogin, finishProtonSecondFactor } from './proton-srp';
 
 interface BurrowPageData {
@@ -105,7 +107,7 @@ function loginField(provider: BurrowProvider | undefined): { key: string; label:
   }
 }
 
-function stateLabel(state: string): string {
+function stateLabel(state: string, issue: string | undefined): string {
   switch (state) {
     case 'connected':
       return tr('Connected');
@@ -114,7 +116,7 @@ function stateLabel(state: string): string {
     case 'degraded':
       return tr('Degraded');
     case 'not_configured':
-      return tr('Needs setup');
+      return issue === undefined ? tr('Ready to connect') : tr('Needs setup');
     default:
       return tr('Disconnected');
   }
@@ -558,8 +560,8 @@ export function BurrowVpnPage(): ReactElement {
             data?.instances.map((tunnel) => {
               const isBusy = busy === tunnel.instance;
               const connected = tunnel.state === 'connected' || tunnel.state === 'degraded';
-              const canConnect =
-                tunnel.configured !== false && tunnel.action_required !== 'login' && tunnel.action_required !== 'set_account';
+              const issue = connectionIssue(tunnel);
+              const connecting = tunnel.state === 'connecting';
               const route = tunnel.routing;
               const settings = settingsDrafts[tunnel.instance] ?? data.settings[tunnel.instance];
               const details = [tunnel.provider, tunnel.account_label ?? tunnel.account, tunnel.gateway ?? tunnel.endpoint].filter(
@@ -574,13 +576,15 @@ export function BurrowVpnPage(): ReactElement {
                         {details.length > 0 ? details.join(' · ') : tr('Provider details unavailable')}
                       </p>
                     </div>
-                    <span className="rounded-full border px-2.5 py-1 text-xs font-medium">{stateLabel(tunnel.state)}</span>
+                    <span className="rounded-full border px-2.5 py-1 text-xs font-medium">{stateLabel(tunnel.state, issue)}</span>
                   </div>
-                  {tunnel.action_required !== undefined && tunnel.action_required !== null && tunnel.action_required !== '' && (
-                    <p className="mt-3 text-sm text-warning">
-                      {trNodes('Action needed: {0}', tunnel.action_required.replaceAll('_', ' '))}
+                  {issue !== undefined ? (
+                    <p className="mt-3 text-sm text-warning">{issue}</p>
+                  ) : tunnel.state === 'not_configured' ? (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      {tr('Burrow registers the tunnel key with your VPN provider the first time you connect.')}
                     </p>
-                  )}
+                  ) : null}
                   {route !== undefined && (
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span>{trNodes('Routing: {0}', route.mode ?? tr('unknown'))}</span>
@@ -595,10 +599,7 @@ export function BurrowVpnPage(): ReactElement {
                       <span>{trNodes('Kill switch: {0}', route.killswitch === true ? tr('On') : tr('Off'))}</span>
                       <span>{trNodes('IPv6 block: {0}', route.ipv6_block === true ? tr('On') : tr('Off'))}</span>
                       {tunnel.latest_handshake_seconds !== undefined && tunnel.latest_handshake_seconds !== null && (
-                        <span>
-                          Handshake: {String(tunnel.latest_handshake_seconds)}
-                          {tr('s ago')}
-                        </span>
+                        <span>{tr('Last handshake {0} ago.', formatDuration(tunnel.latest_handshake_seconds))}</span>
                       )}
                     </div>
                   )}
@@ -1092,12 +1093,12 @@ export function BurrowVpnPage(): ReactElement {
                       </Button>
                     ) : (
                       <Button
-                        disabled={busy !== undefined || !canConnect}
+                        disabled={busy !== undefined || connecting || issue !== undefined}
                         onClick={() =>
                           void run(
                             tunnel.instance,
                             () => connectBurrowInstance(tunnel.instance),
-                            tr('Tunnel connection requested.'),
+                            tr('Burrow is connecting to the VPN.'),
                           )
                         }
                       >
@@ -1118,7 +1119,11 @@ export function BurrowVpnPage(): ReactElement {
                         variant="outline"
                         disabled={busy !== undefined}
                         onClick={() =>
-                          void run(tunnel.instance, () => renewBurrowKey(tunnel.instance), tr('Tunnel key renewal requested.'))
+                          void run(
+                            tunnel.instance,
+                            () => renewBurrowKey(tunnel.instance),
+                            tr('Burrow is requesting a new tunnel key.'),
+                          )
                         }
                       >
                         {trNodes('{0} Renew key', isBusy ? <LoaderCircleIcon className="animate-spin" /> : <ShieldCheckIcon />)}
@@ -1126,7 +1131,7 @@ export function BurrowVpnPage(): ReactElement {
                     )}
                     <Button
                       variant="ghost"
-                      disabled={busy !== undefined || connected}
+                      disabled={busy !== undefined || connected || connecting}
                       onClick={() => {
                         setRemoveTarget({ kind: 'instance', id: tunnel.instance });
                       }}
@@ -1176,7 +1181,7 @@ export function BurrowVpnPage(): ReactElement {
                 void run(
                   target.id,
                   () => (target.kind === 'account' ? deleteBurrowAccount(target.id) : deleteBurrowInstance(target.id)),
-                  tr('{0} removed.', target.kind === 'account' ? tr('Account') : 'Tunnel'),
+                  tr('{0} removed.', target.kind === 'account' ? tr('Account') : tr('Tunnel')),
                 );
               }}
             >
