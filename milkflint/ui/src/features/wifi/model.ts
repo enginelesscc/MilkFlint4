@@ -1,8 +1,5 @@
-// The Wi-Fi settings both Wi-Fi pages edit, as one form per band: what's read
-// from the wireless config (and milkflint.wifi), what each choice may be, and
-// what a save writes. Networks & radios (page.tsx) edits a band's network and
-// radio; the Wi-Fi driver page (features/wifi-driver) its driver settings.
-// Each page writes only its own part, so one never rewrites the other's.
+// Both Wi-Fi pages use the same per-band form. Each saves only the
+// settings it owns so it cannot overwrite edits made on the other page.
 import { tr } from '@/lib/i18n';
 import { isValidUnicastMac, normalizeMac } from '@/lib/api/network';
 import type { Change, Section } from '@/lib/api/uci';
@@ -17,7 +14,7 @@ import {
 } from './airtime';
 import { blockOf } from './channels';
 import { type HoldBack, holdBackValues } from './hold-back';
-import { type MuruSetting, muruDriverOptions } from './muru';
+import { type MuruSetting, muruDriverOptions, muruOption } from './muru';
 import type { MloForm } from './mlo';
 import { keyError, passwordless, personalKey, SIX_GHZ_ERROR, sixGhzSecurity } from './security';
 import { type SprSetting, sprDriverMode, sprOption, sprRadioOptions } from './spatial-reuse';
@@ -649,6 +646,22 @@ export function driverChanges(f: RadioForm, before: RadioForm): Change[] {
     }
   }
   return changes;
+}
+
+// The network switch also controls downlink MU-MIMO on supported radios.
+// Leave the other driver settings, including OFDMA, alone.
+export function networkDriverSection(
+  forms: readonly RadioForm[],
+  saved: readonly RadioForm[],
+  options: Readonly<Record<string, Pick<RadioOptions, 'muru'>>>,
+): Record<string, string | undefined> {
+  const values: Record<string, string | undefined> = {};
+  for (const f of forms) {
+    const before = saved.find((s) => s.radio === f.radio);
+    if (before === undefined || before.muMimo === f.muMimo || options[f.radio]?.muru?.supported !== true) continue;
+    values[muruOption(f.band, 'mimo_dl')] = f.muMimo ? undefined : '0';
+  }
+  return values;
 }
 
 // Only include settings the operator changed and this driver supports.

@@ -1,7 +1,5 @@
-// Reads the Wi-Fi settings for both Wi-Fi pages. Each asks the radios only
-// for what it shows: Networks & radios their channels, powers and countries,
-// the Wi-Fi driver page spatial reuse and TWT now (queries to the Wi-Fi
-// firmware); both what a radar check would take, for the warning beside Save.
+// Both Wi-Fi pages need the per-band MU-MIMO capabilities and radar wait time.
+// Only the driver page reads spatial reuse and TWT limits.
 import { bool, getConfig, type Section, str } from '@/lib/api/uci';
 import {
   type Country,
@@ -152,7 +150,7 @@ export async function loadWifi(part: WifiPart): Promise<WifiData> {
         f.band === '5g' ? getRadar(device).catch(() => undefined) : undefined,
         networks ? undefined : getSpatialReuse(device, status[f.radio]?.config?.radio).catch(() => undefined),
         networks ? undefined : getTwt(device, status[f.radio]?.config?.radio).catch(() => undefined),
-        networks ? undefined : getMuru(device, status[f.radio]?.config?.radio).catch(() => undefined),
+        getMuru(device, status[f.radio]?.config?.radio).catch(() => undefined),
       ]);
       options[f.radio] = {
         // all of them: which may be used goes by the country's rules (see usable)

@@ -1,10 +1,6 @@
-// Networks & radios: the country first (it decides what every band may do),
-// then one card per band with its network (on air now, name, password,
-// security, QR code) and its radio together, the Multi-Link (MLO) network
-// across several bands, and the radar log that explains a 5 GHz band
-// waiting to start. The driver's knobs (airtime, wake times,
-// spatial reuse…) are on the Wi-Fi driver page under Advanced, which each
-// band's card links to.
+// The country setting applies to every band. Each card combines the
+// network and radio settings for one band. Multi-Link settings span
+// several bands. Driver options are on the Wi-Fi driver page.
 import { tr } from '@/lib/i18n';
 import { WifiIcon, WifiOffIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useMemo, useState } from 'react';
@@ -16,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { usePoll } from '@/hooks/use-poll';
+import { sectionChanges } from '@/lib/api/uci';
 import { getRegulatory } from '@/lib/api/wireless';
 import { cn } from '@/lib/utils';
 import { sixGhzSecurity } from './security';
@@ -31,6 +28,7 @@ import {
   impactLines,
   networkChanged,
   networkChanges,
+  networkDriverSection,
   networkImpacts,
   radarCheckSeconds,
   radarNote,
@@ -157,6 +155,7 @@ export function WifiPage(): ReactElement {
       const before = saved[i];
       return before === undefined || !networkChanged(f, before) ? [] : networkChanges(f, before, needed.includes(f.radio));
     });
+    changes.push(...sectionChanges('milkflint', data.milkflint, 'wifi', networkDriverSection(forms, saved, data.options)));
     if (countryDirty && country !== '') {
       for (const radio of data.radios) changes.push({ op: 'set', config: 'wireless', section: radio, values: { country } });
     }

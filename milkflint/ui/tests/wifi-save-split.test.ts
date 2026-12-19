@@ -1,7 +1,5 @@
-// The two Wi-Fi pages share one form per band: Networks & radios writes the
-// band's network and radio, the Wi-Fi driver page its driver settings, and
-// neither writes the other's. Before a save, each says which band's devices
-// will drop (and this browser's device with them, if it's on that band).
+// The network and driver pages share a form. Only the MU-MIMO switch needs
+// matching updates to the wireless and driver settings.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { airtimeBandDefaults } from '../src/features/wifi/airtime.ts';
@@ -14,6 +12,7 @@ import {
   impactLines,
   networkChanged,
   networkChanges,
+  networkDriverSection,
   networkImpacts,
   type RadioForm,
   radarNote,
@@ -23,7 +22,8 @@ import {
 } from '../src/features/wifi/model.ts';
 import { radioChoices } from '../src/features/wifi/radio-limits.ts';
 import { twtOf } from '../src/features/wifi/twt.ts';
-import type { Change } from '../src/lib/api/uci.ts';
+import { type Change, sectionChanges } from '../src/lib/api/uci.ts';
+import { section } from './uci-fixture.ts';
 
 function band(radio: string, b: string, more: Partial<RadioForm> = {}): RadioForm {
   return {
@@ -74,7 +74,7 @@ function touched(changes: readonly Change[]): string[] {
 
 const DRIVER_OPTIONS = /he_spr_|he_mu_edca_|he_twt_responder|multicast_to_unicast|qos_map_set/;
 
-test('a network save writes the band’s network and radio, never a driver option', () => {
+test('network changes leave unrelated wireless driver options alone', () => {
   const [before] = two();
   assert.ok(before !== undefined);
   const after = {
@@ -318,4 +318,30 @@ test('reject a forbidden channel, unsupported width and power after a country ch
   const off = radioChoices({ ...f, band: '6g', channel: 'auto' }, undefined, [lower]);
   assert.notEqual(off.errors.channel, undefined);
   assert.deepEqual(off.channels, []);
+});
+
+test('MU-MIMO changes only the matching downlink setting and respects driver defaults', () => {
+  const saved = two();
+  const off = saved.map((f) => ({ ...f, muMimo: false }));
+  const muru = { supported: true, running: true, mimo_dl: true, mimo_ul: false, ofdma_dl: true, ofdma_ul: false };
+  const caps = { radio0: { muru: { ...muru, supported: false } }, radio1: { muru } };
+  const disabled = networkDriverSection(off, saved, caps);
+  assert.deepEqual(disabled, { muru_5g_mimo_dl: '0' });
+  assert.deepEqual(sectionChanges('milkflint', [], 'wifi', disabled), [
+    { op: 'add', config: 'milkflint', type: 'wifi', name: 'wifi', values: { muru_5g_mimo_dl: '0' } },
+  ]);
+  const enabled = networkDriverSection(saved, off, caps);
+  const old = section('wifi', 'wifi', { muru_5g_mimo_dl: '0', muru_5g_ofdma_dl: '0' });
+  assert.deepEqual(sectionChanges('milkflint', [old], 'wifi', enabled), [
+    { op: 'unset', config: 'milkflint', section: 'wifi', options: ['muru_5g_mimo_dl'] },
+  ]);
+  assert.deepEqual(
+    networkDriverSection(
+      saved.map((f) => ({ ...f, ssid: 'New' })),
+      saved,
+      caps,
+    ),
+    {},
+  );
+  assert.deepEqual(networkDriverSection(off, saved, {}), {});
 });
