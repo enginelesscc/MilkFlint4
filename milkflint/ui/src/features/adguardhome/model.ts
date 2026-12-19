@@ -1,8 +1,5 @@
-// The AdGuard Home page's model: what its state means in words, the sign-in
-// form's checks, the updates' choices and the networks it can tell apart.
-// AdGuard Home does the filtering, set in its own web interface; MilkFlint
-// turns it on and off and keeps the DNS chain around it (the router's
-// adguardhome feature).
+// AdGuard Home filters DNS. MilkFlint manages the service, redirects
+// requests to it and reports whether it is answering.
 import { tr } from '@/lib/i18n';
 import { intToIp, ipToInt } from '@/lib/api/network';
 import { compareVersions } from '@/lib/apk-version';
@@ -22,14 +19,14 @@ export interface Credentials {
 
 export function validateCredentials(c: Credentials): Partial<Record<keyof Credentials, string>> {
   const e: Partial<Record<keyof Credentials, string>> = {};
-  if (!USER.test(c.user)) e.user = tr('Letters, digits and . _ @ -, up to 64.');
-  else if (c.user === API_USER) e.user = tr('That one is MilkFlint’s own: choose another.');
+  if (!USER.test(c.user)) e.user = tr('Use up to 64 letters, digits or these characters: . _ @ -');
+  else if (c.user === API_USER) e.user = tr('MilkFlint reserves this user name. Choose another.');
   // bcrypt uses 72 bytes of a password; golang's refuses longer ones
   const bytes = new TextEncoder().encode(c.password).length;
   if (c.password.length < 8) e.password = tr('At least 8 characters.');
   else if (bytes > 72) e.password = tr('At most 72 bytes (fewer characters with accents or emoji).');
-  else if (/[\r\n]/.test(c.password)) e.password = tr('On one line.');
-  if (c.again !== c.password) e.again = tr('The two don’t match.');
+  else if (/[\r\n]/.test(c.password)) e.password = tr('Remove line breaks from the password.');
+  if (c.again !== c.password) e.again = tr('The passwords do not match.');
   return e;
 }
 
@@ -49,13 +46,15 @@ export function describeState(s: AdGuardStatus): { tone: Tone; label: string; te
       return {
         tone: 'success',
         label: tr('Filtering'),
-        text: tr('Your devices’ lookups go through AdGuard Home, then to the DNS page’s servers.'),
+        text: tr('AdGuard Home filters requests before forwarding them to the DNS servers you selected.'),
       };
     case 'starting':
       return {
         tone: 'info',
         label: tr('Starting'),
-        text: tr('It’s loading its lists. Until it answers, the router answers your devices’ lookups itself, unfiltered.'),
+        text: tr(
+          'AdGuard Home is loading its lists. The router answers DNS requests without filtering until the service is ready.',
+        ),
       };
     case 'fallback':
       return {
@@ -64,11 +63,9 @@ export function describeState(s: AdGuardStatus): { tone: Tone; label: string; te
         text:
           s.reason === 'stopped'
             ? tr(
-                'AdGuard Home stopped. Your devices still get answers, unfiltered, from the router itself; it’s started again every few minutes.',
+                'AdGuard Home stopped. The router answers DNS requests without filtering and tries to restart the service every five minutes.',
               )
-            : tr(
-                'AdGuard Home isn’t answering. Your devices still get answers, unfiltered, from the router itself, until it does again.',
-              ),
+            : tr('AdGuard Home is not responding. The router is answering DNS requests without filtering.'),
       };
     case 'blocking':
       return {
@@ -76,18 +73,14 @@ export function describeState(s: AdGuardStatus): { tone: Tone; label: string; te
         label: s.reason === 'stopped' ? tr('Stopped') : tr('Not answering'),
         text:
           s.reason === 'stopped'
-            ? tr(
-                'AdGuard Home stopped. Your devices’ lookups fail until it’s back, so nothing gets through unfiltered; it’s started again every 30 seconds.',
-              )
-            : tr(
-                'AdGuard Home isn’t answering. Your devices’ lookups fail until it does again, so nothing gets through unfiltered.',
-              ),
+            ? tr('AdGuard Home stopped. DNS requests are blocked. The router tries to restart the service every 30 seconds.')
+            : tr('AdGuard Home is not responding. DNS requests are blocked until it recovers.'),
       };
     case 'off':
       return {
         tone: 'muted',
         label: tr('Off'),
-        text: tr('Your devices’ lookups go straight to the DNS page’s servers, unfiltered.'),
+        text: tr('The router uses the servers selected on the DNS page without AdGuard Home filtering.'),
       };
   }
 }
@@ -117,10 +110,7 @@ export function shareOf(blocked: number, queries: number): string | undefined {
   return `${p < 10 ? p.toFixed(1) : p.toFixed(0)}%`;
 }
 
-/**
- * Feed update/rollback choice (safe stub). Used when a MilkFlint4 package
- * feed exists; the UI card stays release-based while PACKAGE_FEED_READY is false.
- */
+// Package choices for installations with a custom update repository.
 export interface UpdateChoice {
   installed: string | undefined;
   latest: string | undefined;

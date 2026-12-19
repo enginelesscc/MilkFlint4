@@ -190,7 +190,7 @@ test('opened at another address than AdGuard Home’s (Remote access, IPv6), it 
   const screen = await drawPage();
   const link = screen.getByRole('link', { name: 'Open this page at 192.168.1.1' });
   await expect.element(link).toHaveAttribute('href', 'http://192.168.1.1/#/adguardhome');
-  await expect.element(screen.getByText(/the router login carries over only from the router’s home address/)).toBeVisible();
+  await expect.element(screen.getByText(/To use your router login, sign in at/)).toBeVisible();
   // no handoff from here: its cookie couldn't reach AdGuard Home
   await expect.element(screen.getByRole('button', { name: /Open AdGuard Home/ })).not.toBeInTheDocument();
   expect(open).not.toHaveBeenCalled();

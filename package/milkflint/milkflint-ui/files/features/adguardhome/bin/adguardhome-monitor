@@ -1,34 +1,18 @@
 #!/usr/bin/ucode
-// AdGuard Home's monitor (ui feature "adguardhome", /etc/init.d/milkflint-
-// adguardhome): while AdGuard Home answers, its nftables table sends the
-// devices' DNS lookups to it. While it starts (it hasn't answered yet), the
-// table is gone and dnsmasq answers them, unfiltered. Once it has answered,
-// a check with no answer either takes the table out too (the page's "answer
-// unfiltered" setting, milkflint.adguardhome.fallback '1': the household
-// keeps DNS) or leaves it in (the default): devices' lookups fail until
-// AdGuard Home is back, and nothing gets through unfiltered.
+// The monitor checks AdGuard Home locally every TICK_MS. While lists load,
+// dnsmasq answers requests without filtering. Once AdGuard Home responds,
+// the monitor redirects DNS to it. If it later fails, DNS stays blocked
+// unless the user enabled milkflint.adguardhome.fallback.
 //
-// Every TICK_MS it asks AdGuard Home its health-check name (answered by
-// AdGuard Home itself, nothing upstream), asked twice unless nothing listens
-// on its port, as after a crash. The redirect (table
-// inet milkflint_adguardhome, before fw4's own port forwards):
-// - a lookup to the router's own address on port 53, from any interface of
-//   a zone that isn't an internet one (no masquerading: the home network,
-//   the guest networks, Remote access, any other inside zone);
-// - any lookup on port 53 from the zones where the DNS page catches devices
-//   with their own DNS (its milkflint_dns_intercept redirects), which would
-//   otherwise go to dnsmasq;
-// both to port DNS_PORT, keeping the device's own address. fw4's input
-// chain lets them in (its chain-pre include, 30-milkflint-adguardhome.nft).
+// The redirect covers DNS requests to the router from internal networks
+// and port 53 traffic from zones that intercept DNS. The nftables rule runs
+// before fw4 port forwards and keeps the client's address. The matching
+// input rule is in 30-milkflint-adguardhome.nft.
 //
-// If AdGuard Home has stopped (procd gave up restarting it), it's started
-// again after RETRY_S, or BLOCK_RETRY_S while devices' lookups fail. If the router's home address changed, AdGuard Home's
-// web interface follows it (its http.address), with AdGuard Home stopped
-// meanwhile. The state goes in STATE for the page and the Dashboard:
-//   { state: "starting" | "active" | "fallback" | "blocking", since, reason,
-//     checked, home: [devices], intercept: [devices], restarts, answered }
-// (answered: since it last started; kept over the monitor's own restarts,
-// gone with the state file once AdGuard Home is turned off)
+// If procd stops trying to restart the service, retry after RETRY_S or,
+// when DNS is blocked, BLOCK_RETRY_S. Keep the web interface on the LAN
+// address. Save the last check and whether the service has answered in
+// agh.STATE so a monitor restart preserves the current DNS policy.
 'use strict';
 
 import { readfile, writefile, mkdir, access } from 'fs';
@@ -65,8 +49,7 @@ let saved = null;
 state.answered = agh.read_state()?.answered == true;
 let fall_back = agh.falls_back();
 
-// to the system log, as milkflint-adguardhome (the Logs page's DNS and debug
-// logs copy these lines)
+// The DNS and debug logs on the Logs page include these messages.
 function log(msg) {
 	system(`logger -t milkflint-adguardhome ${agh.sh_quote(msg)}`);
 }
@@ -88,11 +71,11 @@ function set_state(s, reason) {
 		state.reason = reason;
 		state.since = time();
 		if (s == 'fallback')
-			log(`AdGuard Home isn't answering (${reason}): devices get dnsmasq's answers, unfiltered`);
+			log(`AdGuard Home is unavailable (${reason}). dnsmasq is answering DNS requests without filtering.`);
 		else if (s == 'blocking')
-			log(`AdGuard Home isn't answering (${reason}): devices' lookups fail until it does`);
+			log(`AdGuard Home is unavailable (${reason}). DNS requests are blocked until it recovers.`);
 		else if (s == 'active')
-			log('AdGuard Home answers: devices\' lookups go to it');
+			log('AdGuard Home is answering DNS requests.');
 	}
 }
 
@@ -455,18 +438,27 @@ function vpn_sync() {
 		cf_ips = dc_res.enforced_ips ?? [];
 		state.devctl = { people: dc_res.people, skipped: dc_res.skipped };
 	}
-	const want_hash = sprintf('%J', { g: cf_parsed.global, p: cf_parsed.profiles, ips: dc_res?.person_ips ?? {} });
-	if (cf_hash != want_hash) {
-		const r = cf.sync_global_and_lists(agh, cf_parsed.global, cf_parsed.profiles, dc_res?.person_ips ?? {}, API_S);
-		if (r.ok) {
-			cf_hash = want_hash;
+	// A failed client lookup doesn't mean that a profile lost all its devices.
+	// Keep the previous rules until we have a fresh list of addresses.
+	if (dc_res != null) {
+		const ips = dc_res.person_ips;
+		const want_hash = sprintf('%J', { g: cf_parsed.global, p: cf_parsed.profiles, ips });
+		if (cf_hash != want_hash) {
+			const r = cf.sync_global_and_lists(agh, cf_cfg, cf_parsed.profiles, ips, API_S);
 			state.contentfilter = {
-				enabled: cf_parsed.global.enabled,
+				enabled: cf_cfg.enabled,
+				ok: r.ok,
 				active_lists: r.active_lists,
-				managed_rules: r.managed_rules,
-				synced_at: time()
+				disabled_lists: r.disabled_lists ?? 0,
+				managed_rules: r.managed_rules ?? 0,
+				synced_at: r.ok ? time() : null
 			};
+			cf_hash = r.ok ? want_hash : null;
 		}
+	}
+	else {
+		cf_hash = null;
+		state.contentfilter = { enabled: cf_cfg.enabled, ok: false };
 	}
 	if (vpn_clients(w)) {
 		state.vpn = w;
@@ -528,7 +520,7 @@ function follow_lan_address() {
 	// only MilkFlint's own setting, at an address the router no longer has
 	if (!m || +m[2] != agh.WEB_PORT || index(agh.cmd('ip -4 -o addr show') ?? '', ` ${m[1]}/`) >= 0)
 		return;
-	log(`the router's address changed: AdGuard Home's web interface moves to ${want}`);
+	log(`The LAN address changed. Moving the AdGuard Home web interface to ${want}.`);
 	system('/etc/init.d/adguardhome stop');
 	const fixed = agh.yaml_set(text, 'http.address', want);
 	if (fixed)
@@ -597,7 +589,7 @@ for (;;) {
 				if (stopped_at == null)
 					stopped_at = time();
 				if (time() - stopped_at >= (block ? BLOCK_RETRY_S : RETRY_S)) {
-					log('starting AdGuard Home again');
+					log('Restarting AdGuard Home.');
 					state.restarts++;
 					stopped_at = time();
 					system('/etc/init.d/adguardhome start');

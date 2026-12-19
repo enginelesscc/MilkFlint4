@@ -3,12 +3,12 @@ import { z } from 'zod';
 import { sharedCall } from '@/lib/shared-call';
 import { call } from '@/lib/ubus';
 
-/** A setting the DNS chain needs that's not as MilkFlint wrote it (changed in AdGuard Home's own web interface, or by hand). */
+/** An AdGuard Home setting that differs from the value MilkFlint expects. */
 const settingSchema = z.object({
   key: z.string(),
   have: z.unknown(),
   want: z.unknown(),
-  /** Lookups or the router suffer (else it's only a note). */
+  /** True if this difference can disrupt DNS or router operation. */
   breaks: z.boolean(),
   what: z.string(),
 });
@@ -223,11 +223,8 @@ export async function repairAdGuard(): Promise<string[]> {
   return (await act('repair', {})).left ?? [];
 }
 
-/**
- * Feed check/install stubs (rpcd `update_check` / `update`). Kept for when
- * MilkFlint4 publishes its own @milkflint index (`PACKAGE_FEED_READY`); the
- * Updates card does not call these until then — no foreign/empty feed upgrades.
- */
+// These RPCs require a separately configured package repository.
+// The standard Updates card points to firmware releases.
 export async function checkUpdates(): Promise<void> {
   await act('update_check', {});
 }

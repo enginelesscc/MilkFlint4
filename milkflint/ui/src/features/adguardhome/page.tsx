@@ -1,10 +1,5 @@
-// AdGuard Home: ad and tracker blocking for every device, set up in its own
-// web interface. MilkFlint turns it on and off, keeps the DNS chain around it
-// (the router side's monitor sends devices' lookups to it while it answers).
-// Package bumps ship with MilkFlint4 firmware releases until this tree has
-// its own apk feed. The page opens on the answer (on or off, what it's doing
-// now: lookups and the share blocked), then what's wrong if anything, its
-// sign-in and updates, and how it fits with the rest of the router.
+// The router manages DNS routing and the service. Filter lists and
+// per-device rules are shared with the Content filtering page.
 import { tr, trNodes } from '@/lib/i18n';
 import {
   ChevronRightIcon,
@@ -227,20 +222,22 @@ function FallbackCard({
   return (
     <Card>
       <CardHeading
-        title={tr('If it stops answering')}
+        title={tr('If AdGuard Home stops responding')}
         description={tr(
           'Choose how the router handles DNS if AdGuard Home stops responding. During startup, the router answers DNS requests without filtering.',
         )}
         action={
           <Switch
-            aria-label={tr('Answer them unfiltered')}
+            aria-label={tr('Allow unfiltered DNS')}
             checked={on}
             disabled={busy !== undefined}
             onCheckedChange={(v) => {
               run(
                 'fallback',
                 () => setFallback(v),
-                v ? tr('Saved: the router answers lookups itself while it’s down.') : tr('Saved: lookups fail while it’s down.'),
+                v
+                  ? tr('The router will answer DNS requests without filtering during outages.')
+                  : tr('The router will block DNS requests during outages.'),
               );
             }}
           />
@@ -250,16 +247,16 @@ function FallbackCard({
         <p className="max-w-prose text-sm">
           {on ? (
             <>
-              <span className="font-medium">{tr('Answer them unfiltered.')}</span>{' '}
+              <span className="font-medium">{tr('Allow unfiltered DNS during outages.')}</span>{' '}
               {tr(
-                'The router answers your devices’ lookups itself until AdGuard Home is back: the internet keeps working, but ads and trackers get through meanwhile.',
+                'Devices can still look up websites during an outage. AdGuard Home will resume filtering when it responds again.',
               )}
             </>
           ) : (
             <>
-              <span className="font-medium">{tr('Let them fail.')}</span>{' '}
+              <span className="font-medium">{tr('Block DNS during outages.')}</span>{' '}
               {tr(
-                'Your devices’ lookups keep going to AdGuard Home and fail until it’s back, so nothing gets through unfiltered, but nothing new loads either. A stopped AdGuard Home is started again every 30 seconds. Turn this on to have the router answer them meanwhile.',
+                'Devices may be unable to open new websites until AdGuard Home responds. If the service stops, the router tries to restart it every 30 seconds.',
               )}
             </>
           )}
@@ -294,15 +291,11 @@ function SignInCard({
             <p className="max-w-prose text-xs text-muted-foreground">
               {switchOn
                 ? tr(
-                    'Opening AdGuard Home from this page signs you in for an hour, and signing out here signs you out there too. Direct sign-in at its address stays locked, so there’s no second password to keep.',
+                    'Your router login gives you access to AdGuard Home for an hour. Signing out of the router ends both sessions. Direct sign-in to AdGuard Home is disabled.',
                   )
                 : routerLogin
-                  ? tr(
-                      'Still on until you save a separate user name and password below. Switch back on to keep using your router login.',
-                    )
-                  : tr(
-                      'Turn on to sign straight in from this page with your router login instead of keeping a separate password. Direct sign-in at its address will be locked.',
-                    )}
+                  ? tr('Router login stays active until you save a separate user name and password.')
+                  : tr('Open AdGuard Home here without a separate password. This disables direct sign-in to AdGuard Home.')}
             </p>
           </div>
           <Switch
@@ -315,11 +308,7 @@ function SignInCard({
               } else if (routerLogin) {
                 setWantSeparate(false);
               } else {
-                run(
-                  'router_login',
-                  enableRouterLogin,
-                  tr('Saved: open AdGuard Home from this page to sign in with your router login.'),
-                );
+                run('router_login', enableRouterLogin, tr('You can now open AdGuard Home here with your router login.'));
               }
             }}
           />
@@ -331,10 +320,10 @@ function SignInCard({
             <p className="max-w-prose text-sm text-muted-foreground">
               {routerLogin
                 ? tr(
-                    'Set a user name and password for AdGuard Home’s web interface and third-party apps. Saving turns off router login and restarts AdGuard Home; the router answers DNS meanwhile.',
+                    'Set a separate user name and password for AdGuard Home and connected apps. Saving turns off router login and restarts the service. DNS requests are unfiltered during the restart.',
                   )
                 : tr(
-                    'Change the user name or password for AdGuard Home’s web interface and third-party apps. Saving restarts AdGuard Home; the router answers DNS meanwhile.',
+                    'Change the credentials for AdGuard Home and connected apps. Saving restarts the service. DNS requests are unfiltered during the restart.',
                   )}
             </p>
             <CredentialsForm
@@ -346,7 +335,7 @@ function SignInCard({
                 run(
                   'credentials',
                   () => setCredentials(c.user, c.password),
-                  tr('Saved: sign in to AdGuard Home with the new password.'),
+                  tr('Use your new password to sign in to AdGuard Home.'),
                 );
               }}
             />
@@ -367,12 +356,12 @@ function SetupSection({
   run: (what: string, fn: () => Promise<unknown>, done?: string) => void;
 }): ReactElement {
   const [routerLogin, setRouterLogin] = useState(defaultRouterLogin);
-  const doneNote = tr('AdGuard Home is on. It answers once it has started; choose its lists in its web interface.');
+  const doneNote = tr('AdGuard Home is starting. Choose your rules under Content filtering.');
   return (
     <div className="flex flex-col gap-4 border-t px-5 pt-4 pb-5">
       <p className="max-w-prose text-sm">
         {tr(
-          'AdGuard Home starts with an empty filter list. Open its web interface to choose filters. The router sends device lookups through AdGuard Home to the servers on the DNS page. If AdGuard Home stops responding, lookups fail by default. You can enable unfiltered fallback after setup.',
+          'AdGuard Home handles DNS requests. Choose rules under Content filtering or add lists in AdGuard Home. If the service stops responding, the router blocks DNS requests by default. After setup you can allow unfiltered DNS during outages.',
         )}
       </p>
       <div className="flex items-start justify-between gap-4 border-t pt-4">
@@ -380,9 +369,7 @@ function SetupSection({
           <Label htmlFor="agh-setup-router-login">{tr('Use router login')}</Label>
           <p className="max-w-prose text-xs text-muted-foreground">
             {routerLogin
-              ? tr(
-                  'Opening AdGuard Home from this page signs you straight in using your router session. Direct sign-in at its address stays locked.',
-                )
+              ? tr('Open AdGuard Home from this page with your router login. Direct sign-in to AdGuard Home is disabled.')
               : tr('Set a separate user name and password for AdGuard Home’s web interface and third-party apps.')}
           </p>
         </div>
@@ -498,7 +485,7 @@ function Answer({
             className="py-0"
             {...explain(
               tr(
-                'AdGuard Home handles DNS requests. Choose what to block under Content filtering. Turning off AdGuard Home pauses filtering and keeps your settings.',
+                'Turn on the DNS service here. Choose what to block under Content filtering. Turning off AdGuard Home pauses filtering but keeps your rules.',
               ),
               ['adguardhome.config.enabled'],
             )}
@@ -565,23 +552,20 @@ function Answer({
             </Button>
           )}
           <p className="min-w-0 text-sm text-muted-foreground">
-            {tr('Its lists and rules are set there:')}{' '}
-            <span className="font-mono text-xs whitespace-nowrap text-foreground">{s.url}</span>
-            {tr(', from your home network')}
-            {around?.remoteAdmin === true ? ' ' + tr('and WireGuard clients') : ''}.{' '}
+            {trNodes(
+              around?.remoteAdmin === true
+                ? 'Open {0} from your home network or over WireGuard.'
+                : 'Open {0} from your home network.',
+              <span className="font-mono text-xs whitespace-nowrap text-foreground">{s.url}</span>,
+            )}{' '}
             {routerLogin ? (
               <>
-                {offHost === undefined ? (
-                  tr('Open it from here to sign straight in with your router login.')
-                ) : (
-                  <>
-                    {tr(
-                      'Opened from here, its sign-in can’t reach it: the router login carries over only from the router’s home address. Open this page at',
-                    )}{' '}
-                    <span className="font-mono text-xs text-foreground">http://{offHost}/</span>{' '}
-                    {tr('(signing in there), then open AdGuard Home from it.')}
-                  </>
-                )}
+                {offHost === undefined
+                  ? tr('Use the button above to sign in with your router account.')
+                  : trNodes(
+                      'To use your router login, sign in at {0} and open AdGuard Home from there.',
+                      <span className="font-mono text-xs text-foreground">http://{offHost}/</span>,
+                    )}
               </>
             ) : (
               <>{trNodes('Sign in as {0}.', s.user ?? tr('your user'))}</>
@@ -620,7 +604,7 @@ export function AdGuardHomePage(): ReactElement {
   const header = (
     <PageHeader
       title="AdGuard Home"
-      description={tr('Manage ad and tracker blocking for all devices. Choose filter lists and rules in AdGuard Home.')}
+      description={tr('Manage the DNS service and sign in to AdGuard Home. Choose blocking rules under Content filtering.')}
     />
   );
   if (s === undefined) {
@@ -641,7 +625,7 @@ export function AdGuardHomePage(): ReactElement {
           <AlertDescription>
             <p>
               {tr(
-                'AdGuard Home’s package isn’t installed on this router. MilkFlint’s releases include it, off until you turn it on: upgrade to get it. Until then, the DNS page can send lookups to a filtering DNS service instead.',
+                'This firmware does not include AdGuard Home. Install a MilkFlint release that includes it, or select a filtering DNS provider on the DNS page.',
               )}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -675,10 +659,13 @@ export function AdGuardHomePage(): ReactElement {
       className="mt-2 w-fit"
       disabled={busy !== undefined}
       onClick={() => {
-        run('repair', repairAdGuard, tr('Put back. AdGuard Home restarted; the router answered DNS itself meanwhile.'));
+        run('repair', repairAdGuard, tr('DNS settings restored. AdGuard Home restarted.'));
       }}
     >
-      {trNodes('{0} Put back', busy?.what === 'repair' ? <LoaderCircleIcon className="animate-spin" /> : <WrenchIcon />)}
+      {trNodes(
+        '{0} Restore DNS settings',
+        busy?.what === 'repair' ? <LoaderCircleIcon className="animate-spin" /> : <WrenchIcon />,
+      )}
     </Button>
   );
 
@@ -695,7 +682,7 @@ export function AdGuardHomePage(): ReactElement {
             <AlertDescription>
               <p>
                 {tr(
-                  'Another router gives your devices their addresses and answers their DNS lookups, so AdGuard Home here would filter nothing: it stays off. Run it on that router, or on another server your devices use.',
+                  'In access point mode, your main router handles DNS. Set up filtering there or on the DNS server your devices use.',
                 )}
               </p>
               <a href={href('mode')} className={`mt-1 inline-flex items-center gap-0.5 ${link}`}>
@@ -708,13 +695,13 @@ export function AdGuardHomePage(): ReactElement {
           <Problem
             title={
               s.reason === 'stopped'
-                ? tr('AdGuard Home has stopped: lookups aren’t filtered')
-                : tr('AdGuard Home isn’t answering: lookups aren’t filtered')
+                ? tr('AdGuard Home stopped. DNS filtering is off.')
+                : tr('AdGuard Home is not responding. DNS filtering is off.')
             }
           >
             {trNodes(
-              'Your devices still get answers, from the router itself, with the DNS page’s servers. MilkFlint sends their lookups back to AdGuard Home once it answers{0}. Its messages are on the {1}.',
-              s.reason === 'stopped' ? tr(', and starts it again every few minutes') : '',
+              'The router is answering DNS requests without filtering. Filtering resumes when AdGuard Home responds.{0} See the {1} for details.',
+              s.reason === 'stopped' ? tr(' The router retries every five minutes.') : '',
               <a href={href('logs')} className={link}>
                 {tr('Logs page')}
               </a>,
@@ -725,13 +712,13 @@ export function AdGuardHomePage(): ReactElement {
           <Problem
             title={
               s.reason === 'stopped'
-                ? tr('AdGuard Home has stopped: your devices’ lookups fail')
-                : tr('AdGuard Home isn’t answering: your devices’ lookups fail')
+                ? tr('AdGuard Home stopped. DNS requests are blocked.')
+                : tr('AdGuard Home is not responding. DNS requests are blocked.')
             }
           >
             {trNodes(
-              'Nothing gets through unfiltered: their lookups keep going to AdGuard Home{0}, and work again once it answers. To keep DNS working meanwhile, turn on “Answer them unfiltered” below. Its messages are on the {1}.',
-              s.reason === 'stopped' ? tr(', which is started again every 30 seconds') : '',
+              'DNS requests are blocked until AdGuard Home responds.{0} To keep DNS working during outages, turn on “Allow unfiltered DNS” below. See the {1} for details.',
+              s.reason === 'stopped' ? tr(' The router retries every 30 seconds.') : '',
               <a href={href('logs')} className={link}>
                 {tr('Logs page')}
               </a>,
@@ -739,7 +726,7 @@ export function AdGuardHomePage(): ReactElement {
           </Problem>
         )}
         {!ap && on && broken.length > 0 && (
-          <Problem title={tr('A setting changed in AdGuard Home breaks the DNS chain')} action={repair}>
+          <Problem title={tr('AdGuard Home settings are interrupting DNS service')} action={repair}>
             <ul className="mt-1 list-disc pl-4">
               {broken.map((b) => (
                 <li key={b.key}>{b.what}</li>
@@ -796,7 +783,7 @@ export function AdGuardHomePage(): ReactElement {
             <ul className="flex max-w-4xl list-disc flex-col gap-2 pl-4 text-sm text-muted-foreground">
               <li>
                 {trNodes(
-                  'Your devices keep asking the router (its own address, port 53): it hands their lookups to AdGuard Home with their own address, and AdGuard Home sends what it doesn’t block to the router’s DNS, which uses the {0}’s servers, cache and rebinding protection. Change those there, not in AdGuard Home.',
+                  'Devices send DNS requests to the router on port 53. AdGuard Home filters them and forwards allowed requests to the router’s DNS service. Configure upstream servers, caching and DNS rebinding protection on the {0}.',
                   <a href={href('dns')} className={link}>
                     {tr('DNS page')}
                   </a>,
@@ -804,12 +791,12 @@ export function AdGuardHomePage(): ReactElement {
               </li>
               <li>
                 {tr(
-                  'Names on your network (name.lan) and custom names come from the DNS page too. AdGuard Home’s own DNS rewrites work, but keep names in one place.',
+                  'The router resolves local names such as printer.lan. To avoid conflicts, define each custom name in one place.',
                 )}
               </li>
               <li>
                 {trNodes(
-                  'AdGuard Home knows devices by address. To give one its own rules, give it an address that doesn’t change (a reservation on the {0}), or a whole network its rules by its subnet:',
+                  'AdGuard Home identifies devices by IP address. Reserve an address on the {0} to apply rules to one device, or use a subnet for a whole network.',
                   <a href={href('clients')} className={link}>
                     {tr('Clients page')}
                   </a>,
@@ -840,7 +827,7 @@ export function AdGuardHomePage(): ReactElement {
             <h3 className="font-medium text-foreground">{tr('License')}</h3>
             <p className="max-w-4xl">
               {tr(
-                'AdGuard Home is free software, under the GNU General Public License version 3. MilkFlint packages AdGuard’s official release, unchanged, with its own service settings; MilkFlint isn’t made or endorsed by AdGuard, whose trademark the name is.',
+                'MilkFlint builds AdGuard Home from source under the GNU General Public License, version 3. AdGuard owns the trademark and does not develop or endorse MilkFlint.',
               )}
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
