@@ -1,10 +1,7 @@
-// Remote access as the page edits it, and the sections that make it. The
-// server is OpenWrt's own WireGuard interface (wg_in) with a peer for each
-// device, in a firewall zone of its own; everything is read back from those
-// sections, so a change made in LuCI shows here. Its devices get DNS from
-// the router, and, as set, the internet through home, the home network, the
-// router's settings and each other. Off keeps every part (LuCI shows them
-// turned off) and closes the port; Remove deletes them.
+// Remote access uses wg_in, one peer per device and a dedicated firewall
+// zone. Read the UCI sections directly so edits made in LuCI also appear
+// here. Disabling the server closes its port and keeps the peer settings.
+// Removing it deletes the configuration.
 import { tr } from '@/lib/i18n';
 import { intToIp, ipToInt } from '@/lib/api/network';
 import { type Owned, reconcile, type Wanted } from '@/lib/api/owned';
@@ -252,7 +249,9 @@ export function validate(f: ServerForm, d: ServerData): Errors {
       e[`${at}-ip`] = tr('Enter an IP address in the tunnel subnet.');
     } else if (ips.has(pip)) e[`${at}-ip`] = tr('Another device has this address.');
     if (pip !== undefined) ips.add(pip);
-    if (!isKey(p.publicKey)) e[`${at}-key`] = tr('Its public key isn’t a WireGuard key.');
+    if (!isKey(p.publicKey)) e[`${at}-key`] = tr('This device has an invalid WireGuard public key.');
+    if (p.presharedKey !== '' && !isKey(p.presharedKey))
+      e[`${at}-psk`] = tr('Enter a valid WireGuard preshared key or leave this field blank.');
   }
   return e;
 }
@@ -437,6 +436,13 @@ export function summary(before: ServerForm | undefined, after: ServerForm): stri
     if (old === undefined) out.push(tr('Added {0}. Scan the QR code in the WireGuard app to connect.', peerLabel(p)));
     else if (old.enabled !== p.enabled)
       out.push(p.enabled ? tr('{0} can connect again.', peerLabel(p)) : tr('Connections from {0} are paused.', peerLabel(p)));
+    if (old !== undefined && old.presharedKey !== p.presharedKey) {
+      out.push(
+        p.presharedKey === ''
+          ? tr('Remove the preshared key from {0} too.', peerLabel(p))
+          : tr('Update the preshared key on {0} too.', peerLabel(p)),
+      );
+    }
   }
   for (const p of before?.peers ?? [])
     if (!after.peers.some((x) => x.section === p.section)) out.push(tr('Removed {0} and revoked its key.', peerLabel(p)));

@@ -17,6 +17,7 @@ import {
   type ServerData,
   type ServerForm,
   subnetOf,
+  summary,
   toChanges,
   validate,
   wanted,
@@ -311,4 +312,31 @@ test('names and subnets', () => {
   assert.equal(confFileName(peer({ name: 'Tom’s phone (new one!)' })), 'Tom-s-phone-new.conf');
   assert.equal(confFileName(peer({ name: '', ip: '10.0.0.2' })), 'Device-10.0.0.2.conf');
   assert.equal(confFileName(peer({ name: '💥' })), 'home.conf');
+});
+
+test('a preshared key is optional and must be valid for each device', () => {
+  const bad = form({ peers: [peer({ presharedKey: 'bad' })] });
+  assert.notEqual(validate(bad, data())['peer-wg_in_device1-psk'], undefined);
+  assert.deepEqual(validate(form(), data()), {});
+});
+
+test('adding or clearing a preshared key updates both the router and the exported profile', () => {
+  const withKey = peer({ presharedKey: OTHER });
+  const next = form({ peers: [withKey] });
+  assert.deepEqual(validate(next, data()), {});
+  assert.equal(get(wanted(next, data()), withKey.section).values['preshared_key'], OTHER);
+  assert.equal(peerConfig(withKey, next, data(), false)?.includes(`PresharedKey = ${OTHER}`), true);
+  assert.equal(get(wanted(form(), data()), withKey.section).values['preshared_key'], undefined);
+  assert.equal(peerConfig(peer(), form(), data(), true)?.includes('PresharedKey'), false);
+  for (const [before, after] of [
+    [form(), next],
+    [next, form()],
+  ] as const) {
+    const changes = toChanges(after, data(before, { present: onRouter(before) }));
+    assert.equal(changes.length, 1);
+    assert.ok(JSON.stringify(changes).includes('preshared_key'));
+    const message = summary(before, after).join(' ');
+    assert.match(message, /Phone/);
+    assert.ok(!message.includes(OTHER));
+  }
 });

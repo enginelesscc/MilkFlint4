@@ -1,9 +1,4 @@
-// Remote access: a WireGuard server on the router (wg_in) that phones and
-// laptops connect to from anywhere. It opens on the answer (on or off, the
-// devices and when each last connected, and whether the internet can reach
-// the router at all), then the devices, a side sheet each with its QR code
-// and .conf file, then the settings. "Configuration summary" says in words what
-// a save will do; the save result says what it did.
+// WireGuard server and device profiles for the wg_in interface.
 import { tr, trNodes } from '@/lib/i18n';
 import {
   ChevronRightIcon,
@@ -20,6 +15,7 @@ import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
 import { EditorSheet } from '@/components/editor-sheet';
 import { Field } from '@/components/field';
+import { KeyInput } from '@/components/key-input';
 import { PageHeader } from '@/components/layout/page-header';
 import { Note } from '@/components/note';
 import { FormSkeleton, LoadError } from '@/components/page-states';
@@ -363,7 +359,7 @@ function DeviceSheet({
       <div className="flex flex-col gap-6 px-6 py-4">
         {canShow && connect}
         <div className={cn('divide-y', canShow && 'border-t')}>
-          <Field id={`${at}-name`} label="Name" hint={tr('A name to identify this device.')} error={errors[`${at}-name`]}>
+          <Field id={`${at}-name`} label={tr('Name')} hint={tr('A name to identify this device.')} error={errors[`${at}-name`]}>
             <Input
               id={`${at}-name`}
               value={peer.name}
@@ -391,15 +387,18 @@ function DeviceSheet({
           <Field
             id={`${at}-ip`}
             label={tr('Device IP address')}
-            status={`In ${subnetOf(form.address, form.prefix)}.`}
+            status={tr('Tunnel subnet: {0}', subnetOf(form.address, form.prefix))}
             why={
               <>
-                {tr('Its')} <span className="font-mono">allowed_ips</span> {tr('on peer')}{' '}
-                <span className="font-mono">{peer.section}</span> {tr('of')} {SERVER}
-                {peer.otherIps.length > 0
-                  ? tr(', with {0} retained from the existing configuration', peer.otherIps.join(', '))
-                  : ''}
-                .
+                {trNodes(
+                  'The router saves this address in {0} for peer {1} on {2}.',
+                  <span className="font-mono">allowed_ips</span>,
+                  <span className="font-mono">{peer.section}</span>,
+                  SERVER,
+                )}
+                {peer.otherIps.length > 0 && (
+                  <> {tr('Other addresses for this device stay the same ({0}).', peer.otherIps.join(', '))}</>
+                )}
               </>
             }
             error={errors[`${at}-ip`]}
@@ -417,6 +416,22 @@ function DeviceSheet({
                 }}
               />
             )}
+          </Field>
+          <Field
+            id={`${at}-psk`}
+            label={tr('Preshared key')}
+            hint={tr('Use the same key on this device and the router. To stop using a preshared key, clear it on both.')}
+            error={errors[`${at}-psk`]}
+          >
+            <KeyInput
+              key={peer.section}
+              id={`${at}-psk`}
+              value={peer.presharedKey}
+              error={errors[`${at}-psk`]}
+              onChange={(presharedKey) => {
+                onChange({ ...peer, presharedKey });
+              }}
+            />
           </Field>
           {errors[`${at}-key`] !== undefined && (
             <p className="py-3 text-xs font-medium text-destructive">{errors[`${at}-key`]}</p>
@@ -462,7 +477,12 @@ function AddSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (name: strin
       onClose={onClose}
     >
       <div className="px-6 py-2">
-        <Field id="new-peer-name" label="Name" hint={tr('Enter a name you’ll recognise, such as Sam’s phone.')} error={error}>
+        <Field
+          id="new-peer-name"
+          label={tr('Name')}
+          hint={tr('Enter a name you’ll recognise, such as Sam’s phone.')}
+          error={error}
+        >
           <Input
             id="new-peer-name"
             value={name}

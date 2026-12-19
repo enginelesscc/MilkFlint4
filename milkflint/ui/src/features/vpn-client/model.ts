@@ -1,14 +1,11 @@
-// The VPN client as the page edits it, and the sections that make it. The
-// tunnel is OpenWrt's own WireGuard interface (wg_out) with one peer, the
-// provider's server, whose routes go in a table of their own (2100), so
-// nothing uses it by itself. fw4 MARK rules mark the chosen devices'
-// traffic as it arrives, and netifd's routing rules send marked traffic:
-// first to the main table's own routes but not its default (the home and
-// guest networks, remote access, stay reachable), then into the tunnel's
-// table, and with the kill switch to nowhere, when the tunnel has no route.
-// The router's own traffic isn't marked, so it goes out as before. The
-// zone masquerades, as the internet's does. Everything is read back from
-// those sections, so a change made in LuCI shows here.
+// The WireGuard client uses wg_out with one peer and routing table 2100.
+// fw4 marks incoming traffic from the selected devices. The router's own
+// traffic keeps its normal route.
+//
+// Marked traffic checks local routes first, skipping the main default
+// route. This keeps LANs and remote access reachable. Other traffic uses
+// the tunnel. If that route disappears, the kill switch blocks it.
+// Read the UCI sections directly so the form reflects changes in LuCI.
 import { tr } from '@/lib/i18n';
 import { type HostHint, hintName, intToIp, ipToInt, type Lease } from '@/lib/api/network';
 import { type Owned, reconcile, type Wanted } from '@/lib/api/owned';
@@ -247,7 +244,8 @@ export function validate(f: ClientForm, d: ClientData): Errors {
   if (f.enabled || !blank) {
     if (!isKey(f.privateKey)) e['private'] = tr('The private key from the provider’s config ([Interface] PrivateKey).');
     if (!isKey(f.publicKey)) e['public'] = tr('The server’s public key ([Peer] PublicKey).');
-    if (f.presharedKey !== '' && !isKey(f.presharedKey)) e['psk'] = tr('A WireGuard key, or empty.');
+    if (f.presharedKey !== '' && !isKey(f.presharedKey))
+      e['psk'] = tr('Enter a valid WireGuard preshared key or leave this field blank.');
     const host = f.endpointHost.trim();
     if (host === '') e['host'] = tr('The server’s address ([Peer] Endpoint).');
     else if (ipToInt(host) === undefined && !host.includes(':') && !HOSTNAME.test(host))

@@ -1,16 +1,9 @@
-// WireGuard client: chosen devices' internet traffic goes through a VPN
-// provider's WireGuard server (wg_out), with a kill switch. It opens on the
-// answer (on or off, whether the tunnel is up and when it last heard from the
-// server, who goes through it), then who uses it, protection and speed, and
-// the provider's server details from their config file. "Configuration summary"
-// says in words what a save will do; the save result says what it did.
+// WireGuard client settings for the wg_out interface.
 import { tr, trNodes } from '@/lib/i18n';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
   ChevronDownIcon,
-  EyeIcon,
-  EyeOffIcon,
   FileUpIcon,
   InfoIcon,
   PlusIcon,
@@ -24,6 +17,7 @@ import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
 import { explain } from '@/components/explain';
 import { Field } from '@/components/field';
+import { KeyInput } from '@/components/key-input';
 import { PageHeader } from '@/components/layout/page-header';
 import { Note } from '@/components/note';
 import { FormSkeleton, LoadError } from '@/components/page-states';
@@ -161,45 +155,6 @@ function ImportDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function KeyInput({
-  id,
-  value,
-  error,
-  onChange,
-}: {
-  id: string;
-  value: string;
-  error: string | undefined;
-  onChange: (v: string) => void;
-}): ReactElement {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="relative">
-      <Input
-        id={id}
-        type={show ? 'text' : 'password'}
-        autoComplete="off"
-        value={value}
-        className="pr-10 font-mono text-xs"
-        aria-invalid={error !== undefined}
-        onChange={(e) => {
-          onChange(e.target.value.trim());
-        }}
-      />
-      <button
-        type="button"
-        onClick={() => {
-          setShow((v) => !v);
-        }}
-        className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground"
-        aria-label={show ? tr('Hide the key') : tr('Show the key')}
-      >
-        {show ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
-      </button>
-    </div>
   );
 }
 
