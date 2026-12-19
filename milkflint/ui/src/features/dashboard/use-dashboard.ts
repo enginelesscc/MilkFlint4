@@ -15,6 +15,7 @@ import {
   isPrivateMac,
   localIpv4Subnets,
   type NetworkInterface,
+  wan6Status,
 } from '@/lib/api/network';
 import { getSqmStatus, getStats, type Stats } from '@/lib/api/stats';
 import { getBoard, getInfo, memoryInUse, type Board, type SystemInfo } from '@/lib/api/system';
@@ -384,8 +385,7 @@ export function useDashboard(): ReturnType<typeof usePoll<Dashboard>> {
     uniqueClients.sort((a, b) => (b.signal ?? -200) - (a.signal ?? -200));
 
     const wan = interfaces.find((i) => i.interface === 'wan');
-    // PPPoE's IPv6 comes up as wan_6 when it has no wan6 of its own
-    const wan6 = interfaces.find((i) => i.interface === 'wan6') ?? interfaces.find((i) => i.interface === 'wan_6');
+    const wan6 = wan6Status(interfaces);
     const lan = interfaces.find((i) => i.interface === 'lan');
     // in access point mode the main router answers on the LAN too: it isn't one of the devices
     const gateway = lan?.route?.find((r) => r.target === '0.0.0.0' && r.mask === 0)?.nexthop;

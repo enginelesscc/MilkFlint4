@@ -18,6 +18,7 @@ import {
   subnetOf,
   type NetworkInterface,
   prefixLength,
+  wan6Status,
   wanInterfaces,
   wanIpv6,
 } from '../src/lib/api/network.ts';
@@ -182,4 +183,15 @@ test('the router’s IPv6 on the internet side: its own address if it has one, a
     ['wan_6', 'wan'],
   );
   assert.equal(wanIpv6(wanInterfaces(all)).range, '2001:db8:0:9800::/56');
+});
+
+test('PPPoE shows the active IPv6 link when a configured wan6 is down', () => {
+  const manual = { interface: 'wan6', proto: 'dhcpv6', up: false };
+  const auto = { interface: 'wan_6', proto: 'dhcpv6', up: true };
+  assert.equal(wan6Status([manual, auto]), auto);
+  assert.equal(wan6Status([auto, { ...manual, up: true }])?.interface, 'wan6');
+  assert.equal(wan6Status([manual]), manual);
+  const stale = { ...manual, 'ipv6-prefix': [{ address: '2001:db8:1::', mask: 48 }] };
+  const live = { ...auto, 'ipv6-prefix': [{ address: '2001:db8:2::', mask: 48 }] };
+  assert.equal(wanIpv6(wanInterfaces([stale, live])).range, '2001:db8:2::/48');
 });

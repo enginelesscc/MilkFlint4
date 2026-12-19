@@ -231,9 +231,16 @@ export function wanIpv6(interfaces: readonly (NetworkInterface | undefined)[]): 
   };
 }
 
-/** The interfaces wanIpv6 reads, out of netifd's list. */
+// PPPoE can bring up wan_6 while a configured wan6 is still down.
+export function wan6Status(interfaces: readonly NetworkInterface[] | undefined): NetworkInterface | undefined {
+  const configured = interfaces?.find((i) => i.interface === 'wan6');
+  const automatic = interfaces?.find((i) => i.interface === 'wan_6');
+  return configured?.up === true ? configured : automatic?.up === true ? automatic : (configured ?? automatic);
+}
+
+/** Read the active IPv6 link first, then any addresses on the WAN itself. */
 export function wanInterfaces(interfaces: readonly NetworkInterface[]): NetworkInterface[] {
-  return ['wan6', 'wan_6', 'wan'].flatMap((name) => interfaces.filter((i) => i.interface === name));
+  return [wan6Status(interfaces), interfaces.find((i) => i.interface === 'wan')].filter((i) => i !== undefined);
 }
 
 /** "192.168.1.1" + "255.255.255.0" or "24" -> prefix length. */

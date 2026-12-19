@@ -1,6 +1,5 @@
-// The IPv6 page: whether IPv6 works now (wan6, the router's address, the
-// prefixes, live every 10 s) and how it's set, then the mode, how devices
-// get their addresses and, under More settings, the local (ULA) prefix.
+// Poll the WAN address and prefixes separately so live updates never
+// overwrite edits to the IPv6 settings.
 import { tr } from '@/lib/i18n';
 import { ChevronDownIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useCallback, useId, useState } from 'react';
@@ -17,8 +16,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { usePoll } from '@/hooks/use-poll';
-import { getInterfaces } from '@/lib/api/network';
-import { bool, type Change, getConfig, str } from '@/lib/api/uci';
+import { getInterfaces, wan6Status } from '@/lib/api/network';
+import { getConfig } from '@/lib/api/uci';
+import { type Addressing, type Ipv6Data, type Ipv6Form, type Mode, ipv6Data, toChanges } from './model';
 import { href } from '@/lib/router';
 import { cn } from '@/lib/utils';
 import { Answer, AnswerCell, ChoiceCards, GoLink } from '@/components/page-kit';
@@ -31,7 +31,7 @@ const modes = {
       return tr('Native');
     },
     get hint(): string {
-      return tr('Your provider delegates a prefix; the router gives each device its own IPv6 address.');
+      return tr('Your provider gives the router a range of IPv6 addresses for your devices.');
     },
   },
   relay: {
@@ -39,7 +39,9 @@ const modes = {
       return tr('Pass-through');
     },
     get hint(): string {
-      return tr("Relays your provider's IPv6 straight to devices. For providers that don't delegate a prefix.");
+      return tr(
+        'Use this if your provider offers IPv6 without delegating a prefix. Devices get their addresses directly from the provider.',
+      );
     },
   },
   off: {
@@ -51,7 +53,6 @@ const modes = {
     },
   },
 } as const;
-type Mode = keyof typeof modes;
 
 const addressing = {
   slaac: {
@@ -59,13 +60,13 @@ const addressing = {
       return tr('Automatic (SLAAC)');
     },
     get hint(): string {
-      return tr('Devices make their own addresses. Works with everything, including Android.');
+      return tr('Devices generate their own IPv6 addresses. This works with Android.');
     },
   },
   both: {
     label: 'SLAAC + DHCPv6',
     get hint(): string {
-      return tr('Devices make their own addresses, and can also ask the router for one.');
+      return tr('Devices can generate IPv6 addresses or request them from the router.');
     },
   },
   dhcpv6: {
@@ -73,93 +74,14 @@ const addressing = {
       return tr('DHCPv6 only');
     },
     get hint(): string {
-      return tr('The router hands out every address. Android devices don’t support this.');
+      return tr('The router assigns IPv6 addresses using DHCPv6. Android devices need SLAAC instead.');
     },
   },
 } as const;
-type Addressing = keyof typeof addressing;
-
-interface Ipv6Form {
-  mode: Mode;
-  addressing: Addressing;
-  ula: string;
-}
-
-interface Ipv6Data {
-  form: Ipv6Form;
-  wan6Exists: boolean;
-  dhcpWan6Exists: boolean;
-}
 
 async function loadIpv6(): Promise<Ipv6Data> {
   const [network, dhcp] = await Promise.all([getConfig('network'), getConfig('dhcp')]);
-  const wan6 = network.find((s) => s['.name'] === 'wan6');
-  const globals = network.find((s) => s['.type'] === 'globals');
-  const lan = dhcp.find((s) => s['.type'] === 'dhcp' && str(s, 'interface') === 'lan');
-  const mode: Mode = wan6 === undefined || bool(wan6, 'disabled') ? 'off' : str(lan, 'ra') === 'relay' ? 'relay' : 'native';
-  const slaac = bool(lan, 'ra_slaac', true);
-  const dhcpv6 = (str(lan, 'dhcpv6') ?? 'server') === 'server';
-  return {
-    form: {
-      mode,
-      addressing: slaac && dhcpv6 ? 'both' : slaac ? 'slaac' : 'dhcpv6',
-      ula: str(globals, 'ula_prefix') ?? '',
-    },
-    wan6Exists: wan6 !== undefined,
-    dhcpWan6Exists: dhcp.some((s) => s['.name'] === 'wan6'),
-  };
-}
-
-function toChanges(f: Ipv6Form, data: Ipv6Data): Change[] {
-  const changes: Change[] = [];
-  const wan6 = { disabled: f.mode === 'off' ? '1' : '0' };
-  changes.push(
-    data.wan6Exists
-      ? { op: 'set', config: 'network', section: 'wan6', values: wan6 }
-      : { op: 'add', config: 'network', type: 'interface', name: 'wan6', values: { ...wan6, device: '@wan', proto: 'dhcpv6' } },
-  );
-  if (f.ula !== '') changes.push({ op: 'set', config: 'network', section: 'globals', values: { ula_prefix: f.ula } });
-  else if (data.form.ula !== '') changes.push({ op: 'unset', config: 'network', section: 'globals', options: ['ula_prefix'] });
-
-  if (f.mode === 'relay') {
-    const relay = { ra: 'relay', dhcpv6: 'relay', ndp: 'relay' };
-    changes.push(
-      data.dhcpWan6Exists
-        ? { op: 'set', config: 'dhcp', section: 'wan6', values: { ...relay, interface: 'wan6', master: '1' } }
-        : {
-            op: 'add',
-            config: 'dhcp',
-            type: 'dhcp',
-            name: 'wan6',
-            values: { ...relay, interface: 'wan6', master: '1', ignore: '1' },
-          },
-    );
-    changes.push({ op: 'set', config: 'dhcp', section: 'lan', values: relay });
-  } else {
-    if (data.dhcpWan6Exists) changes.push({ op: 'delete', config: 'dhcp', section: 'wan6' });
-    if (f.mode === 'off') {
-      changes.push({
-        op: 'set',
-        config: 'dhcp',
-        section: 'lan',
-        values: { ra: 'disabled', dhcpv6: 'disabled', ndp: 'disabled' },
-      });
-    } else {
-      changes.push({
-        op: 'set',
-        config: 'dhcp',
-        section: 'lan',
-        values: {
-          ra: 'server',
-          dhcpv6: f.addressing === 'slaac' ? 'disabled' : 'server',
-          ndp: 'disabled',
-          ra_slaac: f.addressing === 'dhcpv6' ? '0' : '1',
-          ra_flags: f.addressing === 'slaac' ? ['none'] : ['managed-config', 'other-config'],
-        },
-      });
-    }
-  }
-  return changes;
+  return ipv6Data(network, dhcp);
 }
 
 const fmt = (a: { address: string; mask: number } | undefined): string | undefined =>
@@ -177,7 +99,7 @@ function Addr({ value, className }: { value: string | undefined; className?: str
 /** IPv6 now: the internet side (wan6, live every 10 s), the prefixes, and what devices get as saved. */
 function Ipv6Answer({ saved }: { saved: Ipv6Form | undefined }): ReactElement {
   const { data: ifaces, error } = usePoll(getInterfaces, 10_000);
-  const wan6 = ifaces?.find((i) => i.interface === 'wan6');
+  const wan6 = wan6Status(ifaces);
   const lan = ifaces?.find((i) => i.interface === 'lan');
   const addr = fmt(wan6?.['ipv6-address']?.[0]);
   const prefix = fmt(wan6?.['ipv6-prefix']?.[0]);
@@ -247,7 +169,7 @@ function Ipv6Answer({ saved }: { saved: Ipv6Form | undefined }): ReactElement {
             <Addr value={lanPrefix} className="text-xs" />
             <span>
               {prefix === undefined ? (
-                tr('Your provider delegated none, so devices have local addresses only.')
+                tr('Your provider has not assigned a prefix. Devices currently have local addresses only.')
               ) : (
                 <>
                   {tr('Delegated:')} <Addr value={prefix} className="text-xs" />
@@ -366,7 +288,7 @@ export function Ipv6Page(): ReactElement {
                     label={tr('Device addresses')}
                     {...explain(
                       tr(
-                        '{0} SLAAC: devices make addresses from the router’s adverts; DHCPv6: they ask the router for one.',
+                        '{0} With SLAAC, devices generate addresses from router advertisements. With DHCPv6, they request addresses from the router.',
                         addressing[form.addressing].hint,
                       ),
                       ['dhcp.lan.ra_slaac', 'dhcp.lan.dhcpv6', 'dhcp.lan.ra_flags'],
