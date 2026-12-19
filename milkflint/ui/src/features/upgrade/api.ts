@@ -4,7 +4,22 @@ import { call, exec, getSessionId } from '@/lib/ubus';
 
 export const IMAGE_PATH = '/tmp/firmware.bin';
 
-/** Upload the image to the router's RAM through cgi-io (as LuCI does), reporting progress 0..1. */
+// cgi-io can report a write error in the body of an HTTP 200 response.
+export function uploadError(status: number, body: string, expectedSize: number): string | undefined {
+  if (status < 200 || status >= 300) return tr('Upload failed (HTTP {0}).', String(status));
+  let response: unknown;
+  try {
+    response = JSON.parse(body);
+  } catch {
+    return tr('The router did not confirm the upload. Try again.');
+  }
+  if (response !== null && typeof response === 'object') {
+    if ('failure' in response) return tr('The router could not save the uploaded image.');
+    if ('size' in response && response.size === expectedSize && expectedSize > 0) return undefined;
+  }
+  return tr('The router did not confirm the upload. Try again.');
+}
+
 export function uploadImage(file: File, onProgress: (fraction: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const form = new FormData();
@@ -18,11 +33,12 @@ export function uploadImage(file: File, onProgress: (fraction: number) => void):
       if (e.lengthComputable) onProgress(e.loaded / e.total);
     };
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error(tr('Upload failed ({0}).', String(xhr.status))));
+      const error = uploadError(xhr.status, xhr.responseText, file.size);
+      if (error === undefined) resolve();
+      else reject(new Error(error));
     };
     xhr.onerror = () => {
-      reject(new Error(tr('Upload failed: the router stopped responding.')));
+      reject(new Error(tr('The router stopped responding during the upload.')));
     };
     xhr.send(form);
   });

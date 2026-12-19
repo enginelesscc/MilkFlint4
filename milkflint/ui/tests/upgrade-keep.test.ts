@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { uploadError } from '../src/features/upgrade/api.ts';
 import { erasedText, imageKind, keepChoice } from '../src/features/upgrade/keep.ts';
 
 const SUFFIX = 'mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin';
@@ -77,4 +78,14 @@ test('reset instructions use the defaults for the identified firmware only', () 
   assert.match(erasedText('unknown'), /firmware documentation/);
   assert.doesNotMatch(erasedText('unknown'), /192\.168\.1\.1/);
   assert.doesNotMatch(erasedText('glinet'), /192\.168\.1\.1/);
+});
+
+test('only a complete image confirmed by cgi-io can be validated', () => {
+  assert.equal(uploadError(200, '{"size":4096}', 4096), undefined);
+  assert.match(uploadError(413, '{"size":4096}', 4096) ?? '', /413/);
+  assert.match(uploadError(200, '{"failure":[28,"No space"], "size":4096}', 4096) ?? '', /save/);
+  for (const body of ['', '<html>', '{}', 'null', '{"size":null}', '{"size":"4096"}', '{"size":3000}']) {
+    assert.notEqual(uploadError(200, body, 4096), undefined);
+  }
+  assert.notEqual(uploadError(200, '{"size":0}', 0), undefined);
 });
