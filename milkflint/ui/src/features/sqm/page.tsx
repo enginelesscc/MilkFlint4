@@ -1,9 +1,4 @@
-// The Smart Queue page: SQM with CAKE on the internet connection. It opens on
-// the answer (whether the line is shaped, at what speeds, and how long
-// packets wait in CAKE, every 2 s), or, while it's off, on what it does and
-// how to set it up. The line's speeds and connection type come next, the
-// rest under More settings, and everything sqm-scripts and CAKE take in the
-// advanced sheet. How the queues sit on the CPUs is at the bottom.
+// Configure CAKE on the internet connection and show live queue statistics.
 import { tr, trNodes } from '@/lib/i18n';
 import { SlidersHorizontalIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useEffect, useState } from 'react';
@@ -105,7 +100,7 @@ function AdvancedButton({ why, onClick }: { why: string | undefined; onClick: ()
 export function SqmPage(): ReactElement {
   const { data, error, loading, reload } = useLoad(loadSqm);
   const [edit, setEdit] = useState<SqmForm>();
-  // hardware offloading with WED turns Smart Queue off; turning it on here turns WED off
+  // Older releases stored a separate WED flag that can still prevent SQM from starting.
   const wed = useWed();
   const reloadWed = wed.reload;
   const onApplied = useCallback(() => {
@@ -133,6 +128,7 @@ export function SqmPage(): ReactElement {
   // Forwarding flows in hardware bypasses the software queues.
   const offloadOn = data?.offloading?.hardware === true && data.offloading.software;
   const offloadConflict = !wed.on && offloadOn && form?.enabled === true && !form.offloadOff;
+  const waitingForSettings = form?.enabled === true && wed.hasQueues === undefined;
   const advancedWhy =
     data === undefined
       ? tr('Loading…')
@@ -232,10 +228,10 @@ export function SqmPage(): ReactElement {
               </Alert>
             )}
             {wed.on && (
-              <WedNotice title={tr('Hardware offloading (WED) is active')} turningOff={form.enabled}>
+              <WedNotice title={tr('An old WED setting is blocking Smart Queue')} turningOff={form.enabled}>
                 {form.enabled
-                  ? tr('Traffic handled by WED bypasses Smart Queue.')
-                  : tr('Your previous queue settings are saved. Enabling Smart Queue here will disable WED.')}
+                  ? tr('Saving will also turn off hardware flow offloading so Smart Queue can limit traffic.')
+                  : tr('Turn on Smart Queue to clear this setting and restore the saved queues.')}
               </WedNotice>
             )}
             {offloadConflict && (
@@ -247,7 +243,7 @@ export function SqmPage(): ReactElement {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="mt-2"
+                    className="mt-2 h-auto min-h-8 max-w-full py-1 whitespace-normal"
                     onClick={() => {
                       set('offloadOff', true);
                     }}
@@ -262,20 +258,20 @@ export function SqmPage(): ReactElement {
                 <TriangleAlertIcon />
                 <AlertTitle>{tr('Smart Queue is using the physical port')}</AlertTitle>
                 <AlertDescription>
-                  {tr('This connection uses PPPoE, but Smart Queue is attached to')} {form.device}
-                  {tr(
-                    '. CAKE cannot inspect the traffic inside PPPoE frames, so per-device fairness, ECN, ACK filtering and priorities are unavailable. Use the PPPoE interface',
-                  )}{' '}
-                  {data.pppoe} {tr('to shape the IP traffic directly.')}
+                  {trNodes(
+                    'Smart Queue uses {0}, the physical port. Select the PPPoE interface {1} to manage traffic for each device.',
+                    form.device,
+                    data.pppoe,
+                  )}
                   <Button
                     size="sm"
                     variant="outline"
-                    className="mt-2"
+                    className="mt-2 h-auto min-h-8 max-w-full py-1 whitespace-normal"
                     onClick={() => {
                       if (data.pppoe !== undefined) set('device', data.pppoe);
                     }}
                   >
-                    {trNodes('Shape {0} instead', data.pppoe)}
+                    {trNodes('Use {0} instead', data.pppoe)}
                   </Button>
                 </AlertDescription>
               </Alert>
@@ -303,11 +299,11 @@ export function SqmPage(): ReactElement {
       <SaveBar
         visible={dirty}
         busy={state.phase === 'applying'}
-        invalid={data?.installed !== true || offloadConflict || Object.keys(errors).length > 0}
+        invalid={data?.installed !== true || waitingForSettings || offloadConflict || Object.keys(errors).length > 0}
         onSave={() => {
-          if (form === undefined || data?.installed !== true || offloadConflict) return;
+          if (form === undefined || data?.installed !== true || waitingForSettings || offloadConflict) return;
           // Smart Queue on is WED off: its changes first, so this page's own stand
-          void apply([...(wed.on && form.enabled ? wed.offChanges() : []), ...toChanges(form, data)]);
+          void apply([...(wed.on && form.enabled ? wed.offChanges({ forShaping: true }) : []), ...toChanges(form, data)]);
         }}
         onRevert={() => {
           setEdit(undefined);

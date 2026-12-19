@@ -1,16 +1,16 @@
-// Whether hardware offloading with Wireless Ethernet Dispatch (./wed.ts) is
-// on, for the pages whose settings it turns off or passes by, and the changes
-// that turn it off again with a page's own save.
+// Read the settings shared by Smart Queue, guest limits and the firewall.
 import { useCallback } from 'react';
 import { useLoad } from '@/hooks/use-load';
 import { type Change, getConfig, type Section } from '@/lib/api/uci';
-import { type WedConfig, wedOffChanges, wedOn } from './wed';
+import { hardwareOffloading, queuesTurnedOff, type WedConfig, wedOffChanges, wedOn } from './wed';
 
 export interface Wed {
   /** the setting is on; false until it's known */
   on: boolean;
+  hardware: boolean;
+  hasQueues: boolean | undefined;
   /** the changes that turn it off and put back what it turned off, for a page's own save */
-  offChanges: (options?: { keepFirewall?: boolean }) => Change[];
+  offChanges: (options?: { keepFirewall?: boolean; forShaping?: boolean }) => Change[];
   /** read the settings again, after a save */
   reload: () => void;
 }
@@ -28,8 +28,14 @@ async function loadWed(): Promise<WedConfig> {
 export function useWed(): Wed {
   const { data, reload } = useLoad(loadWed);
   const offChanges = useCallback(
-    (options?: { keepFirewall?: boolean }) => (data === undefined ? [] : wedOffChanges(data, options)),
+    (options?: { keepFirewall?: boolean; forShaping?: boolean }) => (data === undefined ? [] : wedOffChanges(data, options)),
     [data],
   );
-  return { on: data !== undefined && wedOn(data.milkflint), offChanges, reload };
+  return {
+    on: data !== undefined && wedOn(data.milkflint),
+    hardware: data !== undefined && hardwareOffloading(data.firewall),
+    hasQueues: data === undefined ? undefined : queuesTurnedOff(data.sqm).length > 0,
+    offChanges,
+    reload,
+  };
 }

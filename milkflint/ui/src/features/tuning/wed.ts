@@ -1,22 +1,6 @@
-// Hardware offloading with Wireless Ethernet Dispatch (WED): milkflint.wifi.wed
-// "1" on, unset off (the router side is /usr/libexec/milkflint/wed, which
-// holds the same rule whatever else changes the settings).
-//
-// With it on, the router's chip forwards an established connection by itself,
-// Wi-Fi included, so its packets pass by everything the router does to packets
-// in software. One rule everywhere: while WED is on it wins, until it's turned
-// off. Turning it on
-// - turns off every Smart Queue queue but the VPN's (sqm's enabled "0"): the
-//   internet port's and the guest networks' speed limits, which a
-//   hardware-forwarded packet never meets;
-// - turns on the firewall's flow offloading, software and hardware
-//   (flow_offloading, flow_offloading_hw), which it needs;
-// - remembers both in a milkflint section, wed: sqm, the queues it turned off
-//   (section names, space-separated), and offload / offload_hw, what the
-//   firewall's two options were ("0" for unset).
-// Turning it off puts those back as they were and forgets them. The Wi-Fi
-// driver takes the setting when the router next starts.
-// Shared by the pages whose settings it turns off or passes by.
+// Older releases used milkflint.wifi.wed and saved the affected queues
+// and firewall settings under milkflint.wed. SQM still checks the flag.
+// It does not tell us whether the wireless driver is using WED.
 import { tr } from '@/lib/i18n';
 import { bool, type Change, type Section, sectionChanges, str } from '@/lib/api/uci';
 
@@ -55,6 +39,11 @@ export function queuesRemembered(milkflint: readonly Section[]): string[] {
 
 function fwDefaults(firewall: readonly Section[]): Section | undefined {
   return firewall.find((s) => s['.type'] === 'defaults');
+}
+
+export function hardwareOffloading(firewall: readonly Section[]): boolean {
+  const fw = fwDefaults(firewall);
+  return bool(fw, 'flow_offloading') && bool(fw, 'flow_offloading_hw');
 }
 
 /** What turning WED on changes, for saying so before it's saved. */
@@ -167,23 +156,27 @@ export function wedRestores(cfg: WedConfig): WedRestores {
  * it's off with nothing remembered. keepFirewall: leave the firewall's
  * offloading as it is (the page saving has set it itself).
  */
-export function wedOffChanges(cfg: WedConfig, { keepFirewall = false } = {}): Change[] {
+export function wedOffChanges(cfg: WedConfig, { keepFirewall = false, forShaping = false } = {}): Change[] {
   const changes: Change[] = [];
   const fw = fwDefaults(cfg.firewall);
-  const had = section(cfg.milkflint, 'wed');
-  changes.push(...sectionChanges('milkflint', [...cfg.milkflint], 'wifi', { wed: undefined }));
-  if (had === undefined) return changes;
-  for (const q of wedRestores(cfg).queues)
-    changes.push({ op: 'set', config: 'sqm', section: q.section, values: { enabled: '1' } });
+  const legacy = wedOn(cfg.milkflint);
+  const had = forShaping && !legacy ? undefined : section(cfg.milkflint, 'wed');
+  if (legacy) changes.push(...sectionChanges('milkflint', [...cfg.milkflint], 'wifi', { wed: undefined }));
+  if (had === undefined && !forShaping) return changes;
+  if (had !== undefined) {
+    for (const q of wedRestores(cfg).queues)
+      changes.push({ op: 'set', config: 'sqm', section: q.section, values: { enabled: '1' } });
+  }
   if (fw !== undefined && !keepFirewall) {
     const values: Record<string, string> = {};
-    const hw = putBack(fw, 'flow_offloading_hw', str(had, 'offload_hw'));
+    // A previous hardware setting must not bypass a newly enabled queue.
+    const hw = putBack(fw, 'flow_offloading_hw', forShaping ? '0' : str(had, 'offload_hw'));
     const sw = putBack(fw, 'flow_offloading', str(had, 'offload'));
     if (hw !== undefined) values['flow_offloading_hw'] = hw;
     if (sw !== undefined) values['flow_offloading'] = sw;
     if (Object.keys(values).length > 0) changes.push({ op: 'set', config: 'firewall', section: fw['.name'], values });
   }
-  changes.push({ op: 'delete', config: 'milkflint', section: 'wed' });
+  if (had !== undefined) changes.push({ op: 'delete', config: 'milkflint', section: 'wed' });
   return changes;
 }
 

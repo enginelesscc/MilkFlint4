@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Change, Section } from '../src/lib/api/uci.ts';
 import {
+  hardwareOffloading,
   queuesTurnedOff,
   speedsText,
   type WedConfig,
@@ -229,4 +230,37 @@ test('what’s in effect now: the driver takes the setting at a restart', () => 
   assert.match(wedNow(true, { wanted: true, loaded: false, active: false }), /once the router restarts/);
   assert.match(wedNow(false, { wanted: false, loaded: true, active: true }), /until the router restarts/);
   assert.match(wedNow(true, { wanted: true, loaded: true, active: false }), /no radio took it/);
+});
+
+test('enabling a speed limit cannot restore hardware offloading from an old WED backup', () => {
+  const before = household();
+  sec(before, 'firewall', 'cfg01')['flow_offloading_hw'] = '1';
+  const legacy = applied(before, wedOnChanges(configOf(before)));
+  const after = applied(legacy, wedOffChanges(configOf(legacy), { forShaping: true }));
+  assert.equal(wedOn(configOf(after).milkflint), false);
+  assert.equal(hardwareOffloading(configOf(after).firewall), false);
+  assert.equal(sec(after, 'firewall', 'cfg01')['flow_offloading'], '1');
+  assert.equal(sec(after, 'sqm', 'guest')['enabled'], '1');
+  assert.equal(sec(after, 'sqm', 'vpn')['enabled'], '1');
+});
+
+test('a guest limit without a WED backup needs only the hardware flag switched off', () => {
+  const before = household();
+  sec(before, 'firewall', 'cfg01')['flow_offloading_hw'] = '1';
+  const cfg = configOf(before);
+  assert.equal(hardwareOffloading(cfg.firewall), true);
+  assert.deepEqual(wedOffChanges(cfg, { forShaping: true }), [
+    { op: 'set', config: 'firewall', section: 'cfg01', values: { flow_offloading_hw: '0' } },
+  ]);
+  assert.deepEqual(wedOffChanges(configOf(household()), { forShaping: true }), []);
+});
+
+test('enabling a guest limit leaves an inactive WED backup alone', () => {
+  const before = household();
+  before.milkflint['wed'] = { '.type': 'wed', sqm: 'guest', offload: '0' };
+  sec(before, 'firewall', 'cfg01')['flow_offloading_hw'] = '1';
+  sec(before, 'sqm', 'guest')['enabled'] = '0';
+  assert.deepEqual(wedOffChanges(configOf(before), { forShaping: true }), [
+    { op: 'set', config: 'firewall', section: 'cfg01', values: { flow_offloading_hw: '0' } },
+  ]);
 });

@@ -1,6 +1,5 @@
-// The Smart Queue page's settings, read from sqm's queue for the internet
-// port, and the UCI changes a save makes. Only what changed is written: a
-// setting left as it was keeps what the router has, set in LuCI or not.
+// Read the WAN queue from sqm. Write only changed options so custom
+// settings from LuCI survive a save.
 import { tr } from '@/lib/i18n';
 import { bool, type Change, type Section, sectionChanges, str } from '@/lib/api/uci';
 import { isVpnShaper } from '../vpn-client/sections';
@@ -505,7 +504,7 @@ export function toChanges(f: SqmForm, data: SqmData): Change[] {
     );
   }
   // hardware offloading only: CAKE still shapes software-offloaded packets
-  if (f.offloadOff && data.offloading !== undefined) {
+  if (f.enabled && f.offloadOff && data.offloading !== undefined) {
     changes.push({
       op: 'set',
       config: 'firewall',
