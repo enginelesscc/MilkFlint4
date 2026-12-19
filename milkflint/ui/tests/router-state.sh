@@ -31,3 +31,82 @@ assert(mesh_peers({ nodes: [ { id: 12 } ] })[0].id === '12');
 assert(mesh_peers({ interfaces: { mesh0: { peers: [ { dst: 34 } ] } } })[0].id === '34');
 UCODE
 ucode "$tmp/status.uc"
+
+cat > "$tmp/mode.uc" <<'UCODE'
+const DIR = '/fixture', COPY = DIR + '/before';
+const SAVED = 'milkflint_router';
+const db = {
+	network: {
+		lan: { '.type': 'interface', device: 'br-lan', proto: 'static', ipaddr: '192.168.1.1/24' },
+		bridge: { '.type': 'device', name: 'br-lan', ports: [ 'lan3' ] },
+		isp: { '.type': 'device', type: '8021q', name: 'isp', ifname: 'lan2', vid: '100' },
+		wan: { '.type': 'interface', proto: 'pppoe', device: 'isp' },
+		wan6: { '.type': 'interface', proto: 'dhcpv6', device: '@wan' }
+	},
+	sqm: {
+		internet: { '.type': 'queue', enabled: '1', interface: 'pppoe-wan' },
+		tag: { '.type': 'queue', enabled: '1', interface: 'isp' },
+		vpn: { '.type': 'queue', enabled: '1', interface: 'wg_out' },
+		guest: { '.type': 'queue', enabled: '1', interface: 'br-guest' },
+		iptv: { '.type': 'queue', enabled: '1', interface: 'lan2.222' },
+		disabled: { '.type': 'queue', enabled: '0', interface: 'lan2' }
+	},
+	firewall: { defaults: { '.type': 'defaults', flow_offloading_hw: '1' } },
+	dhcp: { lan: { '.type': 'dhcp', ignore: '0' } },
+	milkflint: {}, milkflint_router: {}, wireless: {}, upnpd: {}
+};
+const c = {
+	get: (cfg, s, k) => db[cfg][s]?.[k ?? '.type'],
+	get_all: (cfg, s) => db[cfg][s],
+	foreach: (cfg, t, cb) => {
+		for (let s, opts in db[cfg])
+			if (opts['.type'] == t)
+				cb({ ...opts, '.name': s });
+	},
+	set: (cfg, s, k, v) => {
+		if (v == null) db[cfg][s] = { '.type': k };
+		else db[cfg][s][k] = type(v) == 'array' ? [...v] : v;
+	},
+	'delete': (cfg, s, k) => {
+		if (k == null) delete db[cfg][s];
+		else if (db[cfg][s]) delete db[cfg][s][k];
+	},
+	commit: () => true
+};
+function cursor() { return c; }
+function access() { return true; }
+function writefile(path, text) { return length(text); }
+function readfile(path) {
+	if (path == '/etc/board.json') return '{"network":{"wan":{"device":"wan"}}}';
+	return null;
+}
+UCODE
+{
+	sed -n '/^export function wan_port/,$p' mode/bin/mode-ports.uc | sed 's/^export //'
+	sed -n '/^const CONFIGS =/p; /^const LAN_ADDRESSING =/p; /^const as_list =/p; /^function device_section(/,/^function services_on(/p' mode/bin/mode-switch |
+		sed '/^function services_on(/d'
+} >> "$tmp/mode.uc"
+cat >> "$tmp/mode.uc" <<'UCODE'
+assert(wan_port(c) == 'lan2');
+assert(to_ap({ proto: 'dhcp', bridge_offload: true }) == null);
+assert(wan_port(c) == 'lan2' && join(' ', db.network.bridge.ports) == 'lan3 lan2');
+assert(db.sqm.internet.enabled == '0' && db.sqm.tag.enabled == '0');
+assert(db.sqm.vpn.enabled == '1' && db.sqm.guest.enabled == '1' && db.sqm.iptv.enabled == '1');
+assert(db.firewall.defaults.flow_offloading_bridge == '1');
+assert(to_router() == null);
+assert(join(' ', db.network.bridge.ports) == 'lan3' && db.network.wan.device == 'isp');
+assert(db.sqm.internet.enabled == '1' && db.sqm.tag.enabled == '1' && db.sqm.disabled.enabled == '0');
+assert(db.firewall.defaults.flow_offloading_hw == '0' && db.firewall.defaults.flow_offloading_bridge == null);
+db.network.wan.device = 'sfp.300';
+db.network.wan.proto = 'dhcp';
+assert(wan_port(c) == 'sfp' && !length(wan_queues(c, 'sfp')));
+db.firewall.defaults.flow_offloading_hw = '1';
+assert(to_ap({ proto: 'dhcp' }) == null && to_router() == null);
+assert(db.firewall.defaults.flow_offloading_hw == '1');
+db.network.wan.device = 'br-lan';
+assert(wan_port(c) == null);
+delete db.network.wan.device;
+assert(wan_port(c) == 'wan');
+UCODE
+ucode "$tmp/mode.uc"
+echo "Client history, LAN, mesh and mode switch checks passed"

@@ -31,6 +31,7 @@
 import { access, mkdir, popen, readfile, readlink, rename, unlink, writefile } from 'fs';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
+import { wan_port, wan_queues } from '/usr/libexec/milkflint/mode-ports.uc';
 
 const DIR = '/tmp/milkflint';
 const STATE = DIR + '/mode.json';
@@ -56,18 +57,6 @@ function log(msg) {
 }
 
 const as_list = (v) => (type(v) == 'array') ? v : ((v != null) ? split(v, /\s+/) : []);
-
-function wan_port(c) {
-	let board;
-	try {
-		board = json(readfile('/etc/board.json') ?? '{}');
-	}
-	catch (e) {
-		board = {};
-	}
-	const dev = board?.network?.wan?.device ?? c.get('network', 'wan', 'device');
-	return (type(dev) == 'string' && match(dev, /^[A-Za-z0-9_-]+/)) ? match(dev, /^[A-Za-z0-9_-]+/)[0] : null;
-}
 
 function device_section(c, name) {
 	let sec = null;
@@ -158,11 +147,7 @@ function to_ap(req) {
 	c.set(SAVED, 'mode', 'bridge', brsec);
 	set_list(c, SAVED, 'mode', 'ports', ports);
 	c.set(SAVED, 'mode', 'port', port);
-	const queues = [];
-	c.foreach('sqm', 'queue', (q) => {
-		if (q.enabled == '1' && (q.interface == port || index(q.interface ?? '', port + '.') == 0))
-			push(queues, q['.name']);
-	});
+	const queues = wan_queues(c, port);
 	set_list(c, SAVED, 'mode', 'sqm', queues);
 	const upnp = c.get('upnpd', 'config', 'enabled');
 	if (upnp != null)
@@ -236,6 +221,8 @@ function to_router() {
 	const c = cursor();
 	const m = c.get_all(SAVED, 'mode');
 	const port = m?.port ?? wan_port(c);
+	if (port == null)
+		return 'no WAN port';
 	for (let s in [ 'lan', 'wan', 'wan6' ]) {
 		if (!put_back_section(c, `network_${s}`, 'network', s)) {
 			c.delete('network', s);
@@ -269,9 +256,16 @@ function to_router() {
 	const fw = defaults_section(c);
 	if (fw != null)
 		c.delete('firewall', fw, 'flow_offloading_bridge');
-	for (let q in as_list(m?.sqm))
-		if (c.get('sqm', q) != null)
+	// Hardware offloading would bypass a restored WAN queue.
+	let restored = false;
+	for (let q in as_list(m?.sqm)) {
+		if (c.get('sqm', q) == 'queue') {
 			c.set('sqm', q, 'enabled', '1');
+			restored = true;
+		}
+	}
+	if (restored && fw != null && c.get('firewall', fw, 'flow_offloading_hw') == '1')
+		c.set('firewall', fw, 'flow_offloading_hw', '0');
 	if (m?.upnpd != null && c.get('upnpd', 'config') != null)
 		c.set('upnpd', 'config', 'enabled', m.upnpd);
 	for (let w in as_list(m?.wifi))
@@ -332,6 +326,8 @@ function apply() {
 	for (let cfg in SERVICE_CONFIGS)
 		system([ 'ubus', 'call', 'service', 'event',
 			sprintf('%J', { type: 'config.change', data: { package: cfg } }) ]);
+	if (access('/usr/libexec/milkflint/sqm-sync'))
+		system('/usr/libexec/milkflint/sqm-sync');
 }
 
 function put_back() {

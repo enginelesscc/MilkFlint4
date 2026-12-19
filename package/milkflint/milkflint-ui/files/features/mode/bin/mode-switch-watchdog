@@ -33,6 +33,7 @@ reload_config
 for c in network dhcp firewall sqm upnpd wireless; do
 	ubus call service event "{\"type\":\"config.change\",\"data\":{\"package\":\"$c\"}}"
 done
+[ ! -x /usr/libexec/milkflint/sqm-sync ] || /usr/libexec/milkflint/sqm-sync
 logger -t mode-switch "the switch stopped halfway: the previous mode is back"
 ucode -e "
 	import { readfile, rename, writefile } from 'fs';

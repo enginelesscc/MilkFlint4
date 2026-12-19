@@ -9,6 +9,7 @@
 import { glob, mkdir, readfile, rename, writefile } from 'fs';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
+import { wan_port } from '/usr/libexec/milkflint/mode-ports.uc';
 
 const DIR = '/tmp/milkflint';
 const STATE = DIR + '/mode.json';
@@ -47,19 +48,6 @@ function handmade_ap(c) {
 // access point mode as this page switched to it, or as set up by hand
 function mode(c) {
 	return (c.get('milkflint', 'mode', 'mode') == 'ap' || handmade_ap(c)) ? 'ap' : 'router';
-}
-
-// the board's WAN port, which access point mode adds to the LAN bridge
-function wan_port(c) {
-	let board;
-	try {
-		board = json(readfile('/etc/board.json') ?? '{}');
-	}
-	catch (e) {
-		board = {};
-	}
-	const dev = board?.network?.wan?.device ?? c.get('network', 'wan', 'device');
-	return (type(dev) == 'string' && match(dev, /^[A-Za-z0-9_-]+/)) ? match(dev, /^[A-Za-z0-9_-]+/)[0] : null;
 }
 
 // an interface's IPv4 address and prefix, default gateway and DNS servers, as netifd has them now
