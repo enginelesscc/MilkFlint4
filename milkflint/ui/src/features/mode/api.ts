@@ -1,4 +1,4 @@
-import { tr } from '@/lib/i18n';
+import { type Message, tr } from '@/lib/i18n';
 import { z } from 'zod';
 import type { Change } from '@/lib/api/uci';
 import { call } from '@/lib/ubus';
@@ -43,7 +43,7 @@ const status = z.object({
   handmade: z.boolean().optional(),
   switching: z.boolean(),
   last: lastSwitch.nullish(),
-  /** the board's WAN port, which access point mode adds to the LAN */
+  /** Physical WAN port added to the LAN in access point mode. */
   wan_port: z.string().nullish(),
   /** the LAN interface as configured */
   lan: z.object({
@@ -70,6 +70,35 @@ export function getModeStatus(): Promise<ModeStatus> {
   return call('milkflint.mode', 'status', {}, status);
 }
 
+// Translate only the codes we know. Older routers may send a full explanation.
+const switchErrors = new Map<string, Message>([
+  ['busy', 'Another mode switch is already in progress.'],
+  ['invalid mode', 'Select router or access point mode.'],
+  ['already in that mode', 'The router is already in the selected mode.'],
+  ['invalid proto', 'Select DHCP or a static address.'],
+  ['invalid ipaddr', 'Check the access point’s IP address.'],
+  ['invalid netmask', 'Check the subnet mask.'],
+  ['invalid gateway', 'Check the address of the main router.'],
+  ['invalid dns', 'Check the DNS server addresses.'],
+  ['no WAN port', 'The router could not identify the WAN port. Check the Internet settings.'],
+  ['no WAN port or LAN bridge', 'Check the WAN port and the LAN bridge in Network devices.'],
+  ['no request', 'The router could not read the mode switch request.'],
+  ['request failed', 'The router could not save the mode switch request.'],
+  ['start failed', 'The router could not start the mode switch.'],
+  ['backup failed', 'The router could not back up the current settings. It kept the previous mode.'],
+  ['save failed', 'The router could not save the new settings. Check the free storage space.'],
+  ['restore failed', 'Some settings could not be restored. Check the network and DHCP settings before trying again.'],
+  ['service failed', 'The router could not enable the services required for router mode.'],
+  ['interrupted', 'The mode switch stopped before it finished.'],
+  ['gateway timeout', 'The access point could not reach the main router within two minutes. Check the cable and IP settings.'],
+  ['LAN timeout', 'The LAN did not come up within 45 seconds. Check the LAN settings.'],
+]);
+
+export function modeError(reason: string): string {
+  const message = switchErrors.get(reason);
+  return message === undefined ? reason : tr(message);
+}
+
 const switchResult = z.union([
   z.object({ started: z.literal(true), at: z.number(), seconds: z.number() }),
   z.object({ error: z.string() }),
@@ -81,7 +110,7 @@ const switchResult = z.union([
  */
 export async function switchMode(request: ApRequest | { mode: 'router' }): Promise<{ at: number; seconds: number }> {
   const res = await call('milkflint.mode', 'switch', { ...request }, switchResult);
-  if ('error' in res) throw new Error(tr('The router refused: {0}', res.error));
+  if ('error' in res) throw new Error(modeError(res.error));
   return { at: res.at, seconds: res.seconds };
 }
 

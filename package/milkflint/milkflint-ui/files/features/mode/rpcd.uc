@@ -1,9 +1,5 @@
-// rpcd plugin for the "mode" feature: whether MilkFlint is the main router
-// or an access point on another router's network, and switching between
-// the two. The switch runs in the background
-// (/usr/libexec/milkflint/mode-switch), since it cuts the browser off: it
-// checks by itself that the new mode works and goes back to the old one if
-// it doesn't, writing its progress to STATE.
+// The mode switch runs in the background because it can interrupt the connection.
+// The worker and its watchdog record the outcome in /tmp/milkflint/mode.json.
 'use strict';
 
 import { glob, mkdir, readfile, rename, writefile } from 'fs';
@@ -30,7 +26,20 @@ function alive(pid) {
 	return type(pid) == 'int' && index(readfile(`/proc/${pid}/cmdline`) ?? '', 'mode-switch') >= 0;
 }
 
-const switching = (s) => s?.state == 'switching' && alive(s.pid);
+function switching(s) {
+	if (s?.state != 'switching')
+		return false;
+	if (s.pid != null) {
+		if (alive(s.pid))
+			return true;
+		// The watchdog may still be restoring the settings.
+		const watchdog = split(trim(readfile(DIR + '/mode-watchdog') ?? ''), ' ');
+		return +watchdog[0] == s.pid && alive(+watchdog[1]);
+	}
+	// The RPC writes the request just before the worker records its PID.
+	const age = time() - s.started;
+	return type(s.started) == 'int' && age >= 0 && age < 10;
+}
 
 const enabled = (svc) => length(glob(`/etc/rc.d/S*${svc}`) ?? []) > 0;
 
@@ -115,6 +124,8 @@ return {
 				const bus = connect();
 				const m = mode(c);
 				const s = state();
+				const busy = switching(s);
+				const interrupted = !busy && s?.state == 'switching';
 				let defaults = null;
 				c.foreach('firewall', 'defaults', (d) => { defaults ??= d; });
 				const dns = c.get('network', 'lan', 'dns');
@@ -124,8 +135,8 @@ return {
 					// access point mode that this page didn't set up: switching
 					// back gives OpenWrt's router defaults
 					handmade: m == 'ap' && c.get('milkflint', 'mode', 'mode') != 'ap',
-					switching: switching(s),
-					last: s,
+					switching: busy,
+					last: interrupted ? { ...s, state: 'failed', mode: m, finished: s.started ?? time(), error: 'interrupted' } : s,
 					wan_port: wan_port(c),
 					lan: {
 						proto: c.get('network', 'lan', 'proto') ?? 'static',
@@ -180,11 +191,19 @@ return {
 				if (switching(state()))
 					return { error: 'busy' };
 				mkdir(DIR);
-				writefile(REQUEST, sprintf('%J', request));
 				const at = time();
-				writefile(`${STATE}.tmp`, sprintf('%J', { state: 'switching', target: a.mode, started: at }));
-				rename(`${STATE}.tmp`, STATE);
-				system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/mode-switch' ]);
+				const pending = { state: 'switching', target: a.mode, started: at };
+				const args = sprintf('%J', { ...request, started: at });
+				const status = sprintf('%J', pending);
+				if (writefile(REQUEST, args) != length(args) ||
+				    writefile(`${STATE}.tmp`, status) != length(status) ||
+				    !rename(`${STATE}.tmp`, STATE))
+					return { error: 'request failed' };
+				if (system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/mode-switch' ]) != 0) {
+					const error = 'start failed';
+					writefile(STATE, sprintf('%J', { ...pending, state: 'failed', mode: mode(c), finished: time(), error }));
+					return { error };
+				}
 				return { started: true, at, seconds: WAIT_S[a.mode] };
 			}
 		},

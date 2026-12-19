@@ -3,6 +3,8 @@
 // form prefilled from the main router's network as the WAN port sees it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { modeError } from '../src/features/mode/api.ts';
+import { setMessageLanguage } from '../src/lib/i18n.ts';
 import {
   addressText,
   type ApForm,
@@ -102,4 +104,17 @@ test('an address with its prefix, as the page shows it', () => {
   assert.equal(addressText(undefined), undefined);
   assert.equal(modeName('ap'), 'access point');
   assert.equal(modeName('router'), 'router');
+});
+
+test('mode errors explain recovery in both languages and preserve messages from older routers', () => {
+  assert.match(modeError('restore failed'), /could not be restored/);
+  assert.match(modeError('gateway timeout'), /main router/);
+  assert.equal(modeError('No gateway.'), 'No gateway.');
+  try {
+    setMessageLanguage('de');
+    assert.match(modeError('restore failed'), /nicht wiederhergestellt/);
+    assert.match(modeError('gateway timeout'), /Hauptrouter/);
+  } finally {
+    setMessageLanguage('en');
+  }
 });

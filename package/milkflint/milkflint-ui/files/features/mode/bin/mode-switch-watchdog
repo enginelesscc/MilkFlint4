@@ -1,10 +1,5 @@
 #!/bin/sh
-# Watchdog for mode-switch (ui feature "mode"), which rewrites the network,
-# DHCP and firewall configs to switch between router and access point mode.
-# If its process dies before it has finished (the state file still says
-# switching), this puts back the configs it copied before changing anything
-# and reloads them, so the router is as it was. mode-switch starts it,
-# detached, with its pid, after taking the copies.
+# Restore the backup if the worker exits during a mode switch.
 #   mode-switch-watchdog PID
 PID=$1
 STATE=/tmp/milkflint/mode.json
@@ -15,32 +10,49 @@ switching() {
 	[ "$(jsonfilter -i "$STATE" -e @.state 2> /dev/null)" = switching ]
 }
 
+# The RPC must still report a switch in progress while this process restores the backup.
+echo "$PID $$" > /tmp/milkflint/mode-watchdog
 while kill -0 "$PID" 2> /dev/null; do
 	sleep 2
 done
 switching || exit 0
+[ "$(jsonfilter -i "$STATE" -e @.pid 2> /dev/null)" = "$PID" ] || exit 0
 [ -f "$COPY/.complete" ] || exit 0
 
+error=interrupted
 for c in $CONFIGS; do
-	if [ -f "$COPY/$c" ]; then
-		cp "$COPY/$c" "/etc/config/$c"
+	if [ -f "$COPY/$c.absent" ]; then
+		rm -f "/etc/config/$c" || error="restore failed"
 	else
-		rm -f "/etc/config/$c"
+		cp -p "$COPY/$c" "/etc/config/$c" || error="restore failed"
 	fi
 done
-# as mode-switch's apply(): reload_config, then each service told anyway
+
+# As in mode-switch, notify services even if reload_config saw no change.
 reload_config
 for c in network dhcp firewall sqm upnpd wireless; do
 	ubus call service event "{\"type\":\"config.change\",\"data\":{\"package\":\"$c\"}}"
 done
 [ ! -x /usr/libexec/milkflint/sqm-sync ] || /usr/libexec/milkflint/sqm-sync
-logger -t mode-switch "the switch stopped halfway: the previous mode is back"
+for svc in $(jsonfilter -i "$STATE" -e '@.services_on[*]' 2>/dev/null); do
+	case "$svc" in
+		firewall|dnsmasq|odhcpd)
+			"/etc/init.d/$svc" stop
+			"/etc/init.d/$svc" disable || error="restore failed"
+			;;
+	esac
+done
+if [ "$error" = interrupted ]; then
+	logger -t mode-switch "The worker stopped. Restored the previous settings."
+else
+	logger -t mode-switch "The worker stopped. Could not restore all settings."
+fi
 ucode -e "
 	import { readfile, rename, writefile } from 'fs';
 	let s = json(readfile('$STATE') ?? '{}') ?? {};
 	s.state = 'failed';
 	s.mode = s.from;
-	s.error = 'the switch stopped halfway';
+	s.error = '$error';
 	s.finished = time();
 	writefile('$STATE.tmp', sprintf('%J', s));
 	rename('$STATE.tmp', '$STATE');

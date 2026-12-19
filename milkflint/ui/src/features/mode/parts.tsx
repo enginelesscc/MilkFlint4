@@ -1,6 +1,5 @@
-// The Operating mode page's pieces: the two modes with their diagram (the
-// internet, the routers and your devices, MilkFlint marked where it sits),
-// the lists of what a switch changes, and the bridge fast path's switch.
+// Show how each mode connects to the main network and which settings
+// will change. Bridge offloading applies only in access point mode.
 import { tr } from '@/lib/i18n';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRightIcon, GlobeIcon, LaptopIcon, RadioTowerIcon, RouterIcon } from 'lucide-react';
@@ -48,9 +47,7 @@ const modes: readonly { mode: RouterMode; icon: LucideIcon; title: string; text:
     icon: RouterIcon,
     title: 'Router',
     get text(): string {
-      return tr(
-        'MilkFlint connects to the internet and runs your network: addresses, firewall, Smart Queue, DNS and guest Wi-Fi.',
-      );
+      return tr('MilkFlint connects to your provider and manages IP addresses, the firewall, DNS, Smart Queue and guest Wi-Fi.');
     },
     path: [
       { icon: GlobeIcon, label: 'Internet' },
@@ -70,7 +67,7 @@ const modes: readonly { mode: RouterMode; icon: LucideIcon; title: string; text:
       return tr('Access point');
     },
     get text(): string {
-      return tr('Another router runs your network. MilkFlint joins it: its Wi-Fi and every port become part of that network.');
+      return tr('MilkFlint adds Wi-Fi and LAN ports to your existing network. Your main router provides internet access.');
     },
     path: [
       { icon: GlobeIcon, label: 'Internet' },
@@ -158,11 +155,11 @@ export function BridgeField({
       {...(available
         ? explain(
             tr(
-              'Connections between devices on this network take a shorter way through MilkFlint. Wi-Fi to wired, or to your main router: meant to save processor time. It doesn’t change what’s allowed through: only connections the bridge passes anyway take it, and every frame is checked. Router mode turns it off.',
+              'This can reduce CPU usage when forwarding traffic between Wi-Fi and Ethernet. It turns off automatically in router mode.',
             ),
             ['firewall.@defaults[0].flow_offloading_bridge'],
           )
-        : { status: tr('This image has no bridge fast path.') })}
+        : { status: tr('This firmware does not support faster bridging.') })}
     >
       <span className="flex items-center gap-3">
         <Switch id="bridge-offload" checked={checked && available} disabled={disabled || !available} onCheckedChange={onChange} />

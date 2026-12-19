@@ -1,0 +1,4 @@
+#!/bin/sh
+# Older access point configurations may include a copy of the PPPoE credentials.
+saved=/etc/config/milkflint_router
+[ ! -f "$saved" ] || chmod 600 "$saved"
