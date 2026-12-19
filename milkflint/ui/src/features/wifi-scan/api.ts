@@ -46,8 +46,8 @@ const radio = z.object({
   band: z.string().nullable(),
   /** This router's channel on it while it scanned. */
   mhz: z.number().nullable(),
-  width: z.number().nullable(),
-  center: z.number().nullable(),
+  width: z.number().nullable().default(null),
+  center: z.number().nullable().default(null),
   error: z.string().nullable(),
   duration_ms: z.number().optional(),
 });
