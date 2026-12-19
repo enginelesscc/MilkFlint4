@@ -555,10 +555,11 @@ function DefaultsSheet({
   if (f.offload !== was.offload) values['flow_offloading'] = bit(f.offload);
   if (f.offloadHw !== was.offloadHw) values['flow_offloading_hw'] = bit(f.offloadHw);
   const section: Section | undefined = data.sections.find((s) => s['.name'] === d.section);
-  // hardware offloading with WED needs both kinds of flow offloading: either one off here turns WED off,
-  // which puts back what it had turned off; the firewall's own options stay as this sheet sets them
+  // Clearing legacy WED restores its queues. Keep the firewall options
+  // chosen in this sheet instead of restoring the saved ones.
   const wed = useWed();
   const wedOff = wed.on && (!f.offload || !f.offloadHw);
+  const conflict = wed.hasQueues === true && f.offload && f.offloadHw && (!was.offload || !was.offloadHw);
   const changes = Object.keys(values).length === 0 ? [] : editSection('defaults', section, values);
   const toggle = (
     key: 'synFlood' | 'dropInvalid' | 'offload' | 'offloadHw',
@@ -573,7 +574,11 @@ function DefaultsSheet({
       checked={f[key]}
       disabled={disabled}
       onChange={(v) => {
-        set(key, v);
+        if (key === 'offload' && !v) {
+          setF((x) => ({ ...x, offload: false, offloadHw: false }));
+        } else {
+          set(key, v);
+        }
       }}
       title={
         <span className="flex items-center gap-2">
@@ -677,12 +682,12 @@ function DefaultsSheet({
               tr('Software flow offloading'),
               'flow_offloading',
               tr(
-                'Established connections take a shortcut through the router: less CPU at high speeds. Smart Queue still shapes them. MilkFlint turns it on.',
+                'Reduce CPU use for established connections. Software offloading works with Smart Queue. Turning it off also disables hardware offloading.',
               ),
               false,
               <>
                 {trNodes(
-                  'Once a connection is allowed, later packets skip most firewall and routing work. Recommended: On for home routers. Turn Off only while troubleshooting. Hardware offloading and WED need this on too. UCI option: {0}.',
+                  'After the firewall accepts a connection, later packets can skip some routing checks. The setting is stored in {0}.',
                   <code className="font-mono">firewall.@defaults[0].flow_offloading</code>,
                 )}
               </>,
@@ -692,30 +697,35 @@ function DefaultsSheet({
               tr('Hardware flow offloading'),
               'flow_offloading_hw',
               tr(
-                'The Ethernet chip forwards established connections by itself: no CPU at all, but Smart Queue can’t shape them. Needs software offloading.',
+                'Let the Ethernet hardware forward established connections. This requires software offloading and bypasses Smart Queue and guest speed limits.',
               ),
-              !f.offload && !f.offloadHw,
+              !f.offloadHw && (!f.offload || wed.hasQueues !== false),
               <>
                 {trNodes(
-                  'The SoC’s flow engine forwards established flows without the CPU. Recommended: leave Off unless you also run WED from Tuning — hardware-forwarded packets bypass Smart Queue, so latency under load comes back. Needs software offloading. UCI option: {0}.',
+                  'The firewall stores this setting in {0}. The WireGuard client’s own queue runs inside the VPN tunnel and can stay on.',
                   <code className="font-mono">firewall.@defaults[0].flow_offloading_hw</code>,
                 )}
               </>,
             )}
+            {wed.hasQueues === true && (
+              <p className="text-sm text-warning">
+                {f.offloadHw
+                  ? tr('To use Smart Queue or guest speed limits, turn off hardware offloading.')
+                  : tr('Turn off Smart Queue and guest speed limits before enabling hardware offloading.')}
+              </p>
+            )}
             {wed.on && (
-              <WedNotice title={tr('Hardware offloading runs with Wireless Ethernet Dispatch (WED)')} turningOff={wedOff}>
+              <WedNotice title={tr('An older configuration enabled Wireless Ethernet Dispatch (WED)')} turningOff={wedOff}>
                 {wedOff
-                  ? tr('WED needs both software and hardware flow offloading.')
-                  : tr(
-                      'Both kinds of flow offloading are on for it, and Smart Queue is off. Turning either off here turns WED off too, and Smart Queue comes back.',
-                    )}
+                  ? tr('Smart Queue can run again after you save.')
+                  : tr('The saved WED setting prevents Smart Queue from starting. Turn off hardware offloading to clear it.')}
               </WedNotice>
             )}
             {f.offloadHw && !wed.on && (
               <Alert variant="warning">
                 <AlertDescription>
                   {trNodes(
-                    'Smart Queue can’t shape what bypasses the CPU: latency under load comes back ({0}).',
+                    'Hardware offloading can increase latency under load because traffic bypasses {0}.',
                     <a href={href('sqm')} className="underline">
                       Smart Queue
                     </a>,
@@ -737,7 +747,7 @@ function DefaultsSheet({
               {tr('Cancel')}
             </Button>
             <Button
-              disabled={changes.length === 0 || rateError !== undefined}
+              disabled={changes.length === 0 || rateError !== undefined || conflict}
               onClick={() => {
                 onSave([...(wedOff ? wed.offChanges({ keepFirewall: true }) : []), ...changes]);
               }}
