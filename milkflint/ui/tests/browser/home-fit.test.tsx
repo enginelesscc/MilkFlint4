@@ -14,6 +14,7 @@ import type * as Ubus from '@/lib/ubus';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { type Editing, HomeGrid } from '@/features/dashboard/home-grid';
 import { sizeLabel } from '@/features/dashboard/layout';
+import { portList, portsOf } from '@/features/dashboard/ports';
 import { definition, type HomeData, WIDGET_IDS } from '@/features/dashboard/widgets';
 import { pickableThemes, setThemeId } from '@/lib/theme';
 import { dashboard, live, type Scenario, SCENARIOS } from './fixtures';
@@ -216,6 +217,42 @@ test.each(WIDTHS)('German dashboard fits at $name', async ({ width }) => {
   } finally {
     setLanguage('en');
     localStorage.removeItem('milkflint.language');
+    await cleanup();
+  }
+});
+
+test.each(WIDTHS)('all ten Flint 4 port labels and link speeds fit at $name', async ({ width }) => {
+  const d = dashboard('busy');
+  const list = portList(undefined, {}, undefined, 'glinet,gl-be14000');
+  const devices = Object.fromEntries(
+    list.map(({ device, rated }) => [device, { carrier: true, speed: device === 'wan' ? '100F' : `${String(rated)}F` }]),
+  );
+  d.ports = portsOf(list, devices, [], () => 1_000_000_000);
+  const layout = LAYOUT.filter(({ id }) => id === 'ports');
+  const screen = await render(
+    <TooltipProvider>
+      <div style={{ width }}>
+        <HomeGrid layout={layout} data={{ d, live: live('busy'), ap: false }} />
+      </div>
+    </TooltipProvider>,
+  );
+  try {
+    await frame();
+    await frame();
+    const cells = screen.container.querySelectorAll('[class*="@container/home"] > div > *');
+    expect(cells).toHaveLength(layout.length);
+    for (const cell of cells) {
+      expect(spill(cell), cell.getAttribute('data-key') ?? '').toBeUndefined();
+      const items = cell.querySelectorAll('li[title]');
+      expect(items).toHaveLength(10);
+      for (const item of items) {
+        const label = item.querySelector('.font-medium');
+        expect(item.scrollWidth, item.getAttribute('title') ?? '').toBeLessThanOrEqual(item.clientWidth + 1);
+        expect(label, item.getAttribute('title') ?? '').not.toBeNull();
+        if (label) expect(label.scrollWidth, label.textContent).toBeLessThanOrEqual(label.clientWidth + 1);
+      }
+    }
+  } finally {
     await cleanup();
   }
 });

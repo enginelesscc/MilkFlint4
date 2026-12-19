@@ -396,7 +396,7 @@ export function useDashboard(): ReturnType<typeof usePoll<Dashboard>> {
       new Set(gateway === undefined ? [] : [gateway]),
     );
 
-    const ports = portsOf(portList(builtin, devices, wan), devices, interfaces, rateOf);
+    const ports = portsOf(portList(builtin, devices, wan, board.board_name), devices, interfaces, rateOf);
 
     const cpuPrev = new Map(prev?.cpu.map((c) => [c.name, c]));
     const overall = stats.cpu.find((c) => c.name === 'cpu');

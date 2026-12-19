@@ -27,6 +27,8 @@ export function getInterfaces(): Promise<NetworkInterface[]> {
 }
 
 const deviceSchema = z.object({
+  /** netifd reports the parent of an explicitly named VLAN here. */
+  parent: z.string().optional(),
   type: z.string().optional(),
   /** "dsa" for a switch port */
   devtype: z.string().optional(),

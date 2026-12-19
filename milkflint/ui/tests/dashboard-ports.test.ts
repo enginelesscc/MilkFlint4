@@ -14,7 +14,7 @@ const iface = (name: string, device: string, over: Partial<NetworkInterface> = {
   ...over,
 });
 
-// the Flint 2 as netifd sees it: lan1-lan5 in br-lan, the WAN port eth1
+// Generic board with a separate Ethernet WAN port and a LAN bridge.
 const devices: Record<string, NetworkDevice> = {
   eth0: { type: 'Network device', up: true, carrier: true, speed: '10000F' },
   eth1: { type: 'Network device', up: true, carrier: true, speed: '1000F', 'link-supported': ['1000baseT-F', '2500baseT-F'] },
@@ -106,4 +106,66 @@ test('each port’s state: a link and its speed, and traffic as the household se
       ['LAN 3', true, 100, true, undefined, undefined, undefined],
     ],
   );
+});
+
+test('Flint 4 keeps the ten case labels and rates even with an incomplete port list', () => {
+  const live = {
+    wan: { carrier: true, speed: '1000F', 'link-supported': ['1000baseT-F'] },
+    sfp: { carrier: false, speed: '10000F' },
+    lan2: { carrier: true },
+  };
+  const wan = iface('wan', 'wan.911', { proto: 'pppoe', l3_device: 'pppoe-wan' });
+  const list = portList([{ role: 'wan', device: 'wan' }], live, wan, 'glinet,gl-be14000');
+  const ports = portsOf(list, live, [wan], () => undefined);
+  assert.deepEqual(
+    ports.map((p) => p.label),
+    ['SFP+', 'WAN/LAN 1', 'WAN/LAN 2', 'LAN 3', 'LAN 4', 'LAN 5', 'LAN 6', 'LAN 7', 'LAN 8', 'LAN 9'],
+  );
+  assert.deepEqual(
+    ports.map((p) => p.maxMbit),
+    [10000, 10000, 2500, 2500, 2500, 2500, 1000, 1000, 1000, 1000],
+  );
+  assert.equal(ports[0]?.link, false);
+  assert.equal(ports[0].mbit, undefined);
+  assert.equal(ports[1]?.mbit, 1000);
+  assert.deepEqual(ports[1].networks, ['Internet']);
+  assert.equal(ports[2]?.mbit, undefined);
+  assert.equal(ports[3]?.link, undefined);
+});
+
+test('the live WAN determines traffic direction even on another socket', () => {
+  const wan = iface('wan', 'lan2.50');
+  const list = portList(undefined, {}, wan, 'glinet,gl-be14000');
+  const ports = portsOf(list, {}, [wan, iface('lan', 'wan')], (_, dir) => (dir === 'rx' ? 100 : 200));
+  assert.equal(ports.find((p) => p.device === 'lan2')?.down, 100);
+  assert.equal(ports.find((p) => p.device === 'wan')?.down, 200);
+});
+
+test('a live tagged WAN takes precedence over the factory port roles', () => {
+  const builtIn = [
+    { role: 'wan', device: 'eth1' },
+    { role: 'lan', device: 'lan2' },
+  ];
+  assert.deepEqual(portList(builtIn, {}, iface('wan', 'lan2.911')), [
+    { role: 'wan', device: 'lan2' },
+    { role: 'lan', device: 'eth1' },
+  ]);
+  assert.equal(builtIn[0]?.role, 'wan');
+});
+
+test('a named VLAN uses its parent socket for the WAN label and traffic direction', () => {
+  const wan = iface('wan', 'isp');
+  const live = { isp: { parent: 'lan2' }, lan2: { carrier: true, speed: '2500F' } };
+  const list = portList([{ role: 'wan', device: 'wan' }], live, wan, 'glinet,gl-be14000');
+  const ports = portsOf(list, live, [wan], (_, dir) => (dir === 'rx' ? 100 : 200));
+  const uplink = ports.find((port) => port.wan);
+  assert.equal(uplink?.device, 'lan2');
+  assert.equal(uplink.down, 100);
+  assert.deepEqual(uplink.networks, ['Internet']);
+  assert.equal(ports.filter((port) => port.wan).length, 1);
+});
+
+test('an unrelated default device cannot hide the WAN socket on Flint 4', () => {
+  const list = portList([{ role: 'wan', device: 'eth1' }], {}, undefined, 'glinet,gl-be14000');
+  assert.equal(list.find((port) => port.role === 'wan')?.device, 'wan');
 });
