@@ -64,7 +64,7 @@ jobs:
           cp milkflint/diffconfig .config
           make defconfig
           for pkg in usteer mesh11sd sqm-scripts tc-full kmod-sched-cake kmod-ifb \
-            kmod-sched kmod-sched-core kmod-sched-ctinfo dnsproxy \
+            kmod-sched kmod-sched-core kmod-sched-ctinfo dnsproxy openwrt-keyring \
             bridger kmod-sched-flower kmod-sched-bpf kmod-sched-act-vlan \
             kmod-inet-diag kmod-netlink-diag kmod-gre6 kmod-mt7996e kmod-mt7996-233-firmware \
             glinet-panel-ui udhcpsnoop ucode-mod-lvgl milkflint4-lcd-control milkflint-ui \
@@ -84,7 +84,7 @@ jobs:
         run: |
           rootfs="$(realpath build_dir/target-*/root-mediatek)"
           for f in lib/modules/*/mt7996e.ko usr/share/ucode/glinet-panel-ui/panel.uc \
-            usr/bin/dnsproxy \
+            etc/apk/keys/openwrt-snapshots.pem etc/apk/repositories.d/distfeeds.list usr/bin/dnsproxy \
             etc/rc.d/S*dhcpsnoop usr/sbin/udhcpsnoop www/milkflint/index.html www/milkflint.html \
             usr/libexec/milkflint/mesh-sync etc/init.d/sqm usr/lib/sqm/run.sh usr/lib/sqm/piece_of_cake.qos \
             usr/lib/sqm/layer_cake.qos usr/libexec/tc-full usr/share/ucode/burrow/provider/ivpn.uc; do
@@ -93,6 +93,10 @@ jobs:
               exit 1
             fi
           done
+          if grep -Eq '^[[:space:]]*[^#[:space:]].*/burrow/packages\.adb' "$rootfs/etc/apk/repositories.d/distfeeds.list"; then
+            echo "::error::The image points apk at a Burrow package index that OpenWrt does not publish."
+            exit 1
+          fi
           # Verify every wireless ucode script in the built rootfs compiles cleanly
           # against the exact ucode version shipped in this image.
           host_ucode="staging_dir/hostpkg/bin/ucode"
