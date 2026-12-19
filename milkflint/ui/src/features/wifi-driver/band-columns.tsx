@@ -1,5 +1,5 @@
-// A setting's bands side by side (stacked in a narrow card), each under its
-// own heading, so the two bands' choices read across.
+// Show the bands side by side when there is room. Each column has a
+// separate heading so labels still identify the right band when stacked.
 import { tr, trNodes } from '@/lib/i18n';
 import type { ReactElement, ReactNode } from 'react';
 import { href } from '@/lib/router';
@@ -26,8 +26,8 @@ export function BandColumns({
         )}
       >
         {forms.map((f) => (
-          <section key={f.radio} aria-labelledby={`${f.radio}-${topic}`} className="flex min-w-0 flex-col">
-            <h3 id={`${f.radio}-${topic}`} className="border-b pb-2 text-sm font-semibold">
+          <section key={f.radio} aria-labelledby={`${f.radio}-${topic}-band`} className="flex min-w-0 flex-col">
+            <h3 id={`${f.radio}-${topic}-band`} className="border-b pb-2 text-sm font-semibold">
               {bandLabel(f.band)}
             </h3>
             <div className="divide-y">{children(f)}</div>
