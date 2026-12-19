@@ -1,11 +1,5 @@
-// Zones (fw4 zone, forwarding and defaults sections) as OpenWrt lays them
-// out: one row per zone with the networks it covers, its three policies
-// (input: connections to the router; output: from the router; forward:
-// between its own networks), masquerading, MSS clamping and the zones it may
-// forward to; the defaults for what no zone covers; then NAT rules. A zone or
-// the defaults open in a side sheet that shows the section as it will be
-// saved. Only what changed is written, so a policy a zone takes from the
-// defaults stays unset.
+// Edit firewall zones, forwarding and defaults. Unchanged options must
+// stay unset so that zones continue to inherit the firewall defaults.
 import { tr, trNodes } from '@/lib/i18n';
 import { CheckIcon, PlusIcon, SettingsIcon, ShieldIcon, SquarePenIcon, Trash2Icon } from 'lucide-react';
 import { type ReactElement, useId, useState } from 'react';
@@ -66,13 +60,13 @@ const policies = [
 
 const policyHints: Record<Policy, string> = {
   get ACCEPT(): string {
-    return tr('Let it through.');
+    return tr('Allow the connection.');
   },
   get REJECT(): string {
-    return tr('Block it with a reply, so the other end knows at once.');
+    return tr('Block the packet and notify the sender.');
   },
   get DROP(): string {
-    return tr('Block it silently: the other end hears nothing.');
+    return tr('Discard the packet without replying.');
   },
 };
 
@@ -260,7 +254,7 @@ function ZoneSheet({
       : !/^[A-Za-z][A-Za-z0-9_]{0,10}$/.test(f.name)
         ? tr('Up to 11 letters, digits and _, starting with a letter.')
         : data.cfg.zones.some((z) => z.name === f.name)
-          ? tr('There’s a zone with that name already.')
+          ? tr('A zone with this name already exists.')
           : undefined;
   const changes = nameError === undefined ? zoneChanges(f, zone, data) : [];
   const section = zone === undefined ? undefined : data.sections.find((s) => s['.name'] === zone.section);
@@ -296,11 +290,13 @@ function ZoneSheet({
           <SheetTitle className="pr-8">{zone === undefined ? tr('New zone') : `Zone ${zone.name}`}</SheetTitle>
           <SheetDescription id={`${id}-desc`} className="mt-0.5 text-xs">
             {zone === undefined
-              ? tr('A group of networks with the same rules, e.g. one for smart-home gadgets. It starts locked down.')
+              ? tr(
+                  'Group networks that need the same firewall rules, such as smart home devices. The new zone starts with restrictive defaults.',
+                )
               : managed !== undefined
                 ? tr('{0}, made by the {1} page.', zoneTitle(zone.name, data.cfg), managed.title)
                 : zoneTitle(zone.name, data.cfg) === zone.name
-                  ? tr('A firewall zone: networks that share these rules.')
+                  ? tr('A zone groups networks that share firewall rules.')
                   : tr('{0}: networks that share these rules.', zoneTitle(zone.name, data.cfg))}
           </SheetDescription>
         </div>
@@ -326,7 +322,7 @@ function ZoneSheet({
                   ? nameError
                   : zone === undefined
                     ? tr('Rules and forwards refer to zones by name.')
-                    : tr('Rules and forwards refer to it by name, so it stays.')}
+                    : tr('You cannot rename this zone because rules and port forwards use its name.')}
               </p>
             </div>
             <div className="grid gap-1.5">
@@ -369,13 +365,13 @@ function ZoneSheet({
                         .map((n) => tr('{0} is also in {1}', n, elsewhere.get(n) ?? ''))
                         .join('; '),
                     )
-                  : tr('The interfaces it covers. A green dot means the interface is up.')}
+                  : tr('Select the interfaces in this zone. A green dot means the interface is up.')}
               </p>
             </div>
             <PolicyField
               label={tr('Input')}
               opt="input"
-              hint={tr('Connections from this zone to the router itself: its web page, DNS, DHCP.')}
+              hint={tr('Connections to router services such as the web interface, DNS and DHCP.')}
               value={f.input}
               onChange={(p) => {
                 set('input', p);
@@ -396,7 +392,7 @@ function ZoneSheet({
             <PolicyField
               label={tr('Output')}
               opt="output"
-              hint={tr('Connections from the router into this zone. Usually accept.')}
+              hint={tr('Connections from the router to devices in this zone.')}
               value={f.output}
               onChange={(p) => {
                 set('output', p);
@@ -405,9 +401,7 @@ function ZoneSheet({
             <PolicyField
               label={tr('Forward')}
               opt="forward"
-              hint={tr(
-                'Between the zone’s own networks; only matters when it covers more than one. Other zones: forwarding, below.',
-              )}
+              hint={tr('Applies to traffic between networks in this zone. Use forwarding rules below for traffic between zones.')}
               value={f.forward}
               onChange={(p) => {
                 set('forward', p);
@@ -425,7 +419,7 @@ function ZoneSheet({
                 </span>
               }
               hint={tr(
-                'Traffic leaving through this zone takes the router’s address (NAT): how your devices share one internet address. On for the internet zone.',
+                'Replace the source address with the router’s address as traffic leaves this zone. This lets several devices share one public IPv4 address.',
               )}
             />
             <SwitchRow
@@ -439,7 +433,7 @@ function ZoneSheet({
                   {tr('MSS clamping')} <Opt>mtu_fix</Opt>
                 </span>
               }
-              hint={tr('Fits TCP to links that carry smaller packets, like PPPoE or a VPN. On for the internet zone.')}
+              hint={tr('Adjust the TCP segment size for links with a smaller MTU, such as PPPoE and VPN tunnels.')}
             />
             <div className="flex flex-col gap-3 border-t pt-5">
               <div>
@@ -447,7 +441,9 @@ function ZoneSheet({
                   {tr('Forwarding')} <Opt>forwarding</Opt>
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {tr('Between zones, one way each: replies always come back. Anything else falls to the defaults.')}
+                  {tr(
+                    'Each rule allows new connections in one direction and replies in the other. The defaults apply to other traffic.',
+                  )}
                 </p>
               </div>
               <div className="grid gap-1.5">
@@ -486,7 +482,7 @@ function ZoneSheet({
         <div className="flex items-center justify-between gap-3 border-t px-6 py-3">
           <p className="text-xs text-muted-foreground">
             {nameError !== undefined
-              ? tr('Give it a name to save.')
+              ? tr('Enter a zone name.')
               : changes.length === 0
                 ? tr('No changes yet.')
                 : tr(changes.length === 1 ? '{0} change to apply.' : '{0} changes to apply.', String(changes.length))}
@@ -515,7 +511,7 @@ interface DefaultsForm {
   output: Policy;
   forward: Policy;
   synFlood: boolean;
-  /** new connections a second per address, as typed; '' is fw4's own */
+  /** Leave empty to use the firewall defaults. */
   synRate: string;
   dropInvalid: boolean;
   offload: boolean;
@@ -600,7 +596,7 @@ function DefaultsSheet({
         <div className="border-b px-6 py-4">
           <SheetTitle className="pr-8">{tr('Defaults')}</SheetTitle>
           <SheetDescription id={`${id}-desc`} className="mt-0.5 text-xs">
-            {tr('For whatever no zone, forwarding or rule decides, and settings for the whole firewall.')}
+            {tr('Choose the default action for unmatched traffic and set options for the entire firewall.')}
           </SheetDescription>
         </div>
         <div className="flex-1 overflow-y-auto">
@@ -609,7 +605,7 @@ function DefaultsSheet({
               label={tr('Forward')}
               opt="forward"
               hint={tr(
-                'Between zones when no forwarding allows it, the internet to your devices’ IPv6 addresses included. MilkFlint’s default, drop, keeps them silent.',
+                'This default applies to traffic between zones when no rule matches. It also covers incoming IPv6 traffic to your devices.',
               )}
               value={f.forward}
               onChange={(p) => {
@@ -624,7 +620,7 @@ function DefaultsSheet({
             <PolicyField
               label={tr('Input')}
               opt="input"
-              hint={tr('To the router from networks in no zone.')}
+              hint={tr('Traffic to the router from networks without a zone.')}
               value={f.input}
               onChange={(p) => {
                 set('input', p);
@@ -633,7 +629,7 @@ function DefaultsSheet({
             <PolicyField
               label={tr('Output')}
               opt="output"
-              hint={tr('From the router to networks in no zone.')}
+              hint={tr('Traffic from the router to networks without a zone.')}
               value={f.output}
               onChange={(p) => {
                 set('output', p);
@@ -674,7 +670,7 @@ function DefaultsSheet({
               'dropInvalid',
               tr('Drop invalid packets'),
               'drop_invalid',
-              tr('Packets that belong to no known connection. Off is OpenWrt’s default.'),
+              tr('Discard packets that connection tracking marks as invalid. OpenWrt leaves this off by default.'),
             )}
             {toggle(
               'offload',
@@ -840,10 +836,10 @@ export function ZonesTab({
     actions.confirm({
       title: tr('Delete zone {0}?', z.name),
       body: tr(
-        'Its networks are left in no zone, so only the defaults apply to them, and its forwardings go too.{0}',
+        'Deleting this zone also removes its forwarding rules. Its networks will use the default policies until you assign them to another zone.{0}',
         users.length === 0
           ? ''
-          : ' ' + tr('These still name it, and the firewall skips them until you change them: {0}.', users.join(', ')),
+          : ' ' + tr('The firewall will skip these rules until you update their zone references: {0}.', users.join(', ')),
       ),
       action: tr('Delete zone'),
       changes: [
@@ -1078,7 +1074,7 @@ export function ZonesTab({
         </Card>
         <p className="text-xs text-muted-foreground lg:text-right">
           {tr(
-            'Input: connections to the router · Output: from the router · Forward: between a zone’s own networks · Forwards to: zones it may start connections to, one way; replies always come back.',
+            'Input and Output control traffic to and from the router. Forward controls traffic within a zone. Forwards to lists the zones that devices can connect to.',
           )}
         </p>
       </div>
@@ -1086,7 +1082,7 @@ export function ZonesTab({
       {cfg.ipsets + cfg.includes > 0 && (
         <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
           {trNodes(
-            'Your firewall also has {0}{1}{2}; they keep working, but are preserved, but are not editable in this version of MilkFlint.',
+            'Your firewall also uses {0}{1}{2}. These settings remain active but cannot be edited on this page.',
             cfg.ipsets > 0 && tr(cfg.ipsets === 1 ? '{0} IP set' : '{0} IP sets', String(cfg.ipsets)),
             cfg.ipsets > 0 && cfg.includes > 0 && ' ' + tr('and') + ' ',
             cfg.includes > 0 && tr(cfg.includes === 1 ? '{0} custom include' : '{0} custom includes', String(cfg.includes)),
