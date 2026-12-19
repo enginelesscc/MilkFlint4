@@ -1,23 +1,16 @@
-// Whether an upgrade keeps the settings, to start with. Upgrading from an
-// earlier MilkFlint keeps them (the release notes say so); coming from or
-// going to another firmware starts afresh. The router's check of the image
-// (rpcd's validate_firmware_image, sysupgrade --test) says whether it fits
-// and whether it can keep settings, not which firmware it is, so that is
-// told from the file's name: MilkFlint's images are named
-// milkflint-<version>-…-sysupgrade.bin. Anything the name doesn't settle
-// keeps nothing unless the user turns keeping on.
-// No imports from the app, so the tests (ui/tests) load it as it is.
-
+// Filenames only guide the initial switch position. The router checks
+// whether the image fits this board and whether it can keep settings.
 import { tr } from '@/lib/i18n';
 export type ImageKind = 'milkflint' | 'openwrt' | 'glinet' | 'unknown';
 
-/** Which firmware an image is, from its file name. */
+// The build can include a revision between the version and the target.
+const MILKFLINT_IMAGE =
+  /^milkflint4?-(\d+)\.\d+(?:\.\d+)?(?:-[\w.]+)*-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade\.bin$/i;
+
 export function imageKind(name: string): ImageKind {
   const n = name.trim().toLowerCase();
-  if (n.includes('milkflint')) return 'milkflint';
-  // GL.iNet's own: openwrt-be14000-4.7.0-….bin / openwrt-mt6000-4.7.4-0925-….bin;
-  // stock OpenWrt's name the model after the target instead (openwrt-25.12.0-mediatek-filogic-glinet_gl-be14000-…)
-  if (/^(?:openwrt-)?(?:gl-)?(?:be14000|mt6000)-\d+\.\d+/.test(n)) return 'glinet';
+  if (MILKFLINT_IMAGE.test(n)) return 'milkflint';
+  if (/^(?:openwrt-)?(?:gl-)?be14000-\d+\.\d+/.test(n)) return 'glinet';
   if (n.startsWith('openwrt-')) return 'openwrt';
   return 'unknown';
 }
@@ -28,29 +21,25 @@ export interface KeepChoice {
   /** the image can keep settings at all */
   allowed: boolean;
   kind: ImageKind;
-  /** why it starts where it does, one sentence */
+  /** Explain the default before installation. */
   reason: string;
 }
 
-/**
- * Keeping settings, to start with, for an image of this name. `running` is
- * the firmware the router runs now (board's release.distribution, "MilkFlint" / "MilkFlint4"),
- * undefined while it isn't known; `allowBackup` is the image check's
- * allow_backup.
- */
 export function keepChoice({
   running,
+  version,
   image,
   allowBackup,
 }: {
   running: string | undefined;
+  version?: string | undefined;
   image: string;
   allowBackup: boolean | undefined;
 }): KeepChoice {
   const kind = imageKind(image);
   if (allowBackup === false)
     return { keep: false, allowed: false, kind, reason: tr('This image can’t keep the current settings.') };
-  const fromMilkFlint = running?.trim().toLowerCase().startsWith('milkflint') === true;
+  const fromMilkFlint = /^milkflint4?$/i.test(running?.trim() ?? '');
   if (!fromMilkFlint) {
     return {
       keep: false,
@@ -64,11 +53,19 @@ export function keepChoice({
   }
   switch (kind) {
     case 'milkflint':
+      if (!/^2\.\d+(?:\.\d+)?(?:$|[-+\s])/.test(version?.trim() ?? '') || MILKFLINT_IMAGE.exec(image.trim())?.[1] !== '2') {
+        return {
+          keep: false,
+          allowed: true,
+          kind,
+          reason: tr('This upgrade may need a fresh setup. Back up your settings before you install it.'),
+        };
+      }
       return {
         keep: true,
         allowed: true,
         kind,
-        reason: tr('A MilkFlint upgrade keeps your settings by default. Check the release notes for exceptions.'),
+        reason: tr('MilkFlint4 keeps your settings by default when you upgrade from one 2.x version to another.'),
       };
     case 'openwrt':
       return {

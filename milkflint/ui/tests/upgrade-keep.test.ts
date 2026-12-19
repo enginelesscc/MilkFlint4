@@ -1,47 +1,42 @@
-// Whether an upgrade starts out keeping the settings: on from MilkFlint to a
-// MilkFlint image, off for anything else, with the reason.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { erasedText, imageKind, keepChoice } from '../src/features/upgrade/keep.ts';
 
-const MILKFLINT = 'milkflint-0.81a-mediatek-filogic-glinet_gl-mt6000-squashfs-sysupgrade.bin';
-const MILKFLINT4 = 'milkflint4-1.14.1-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin';
-const OPENWRT = 'openwrt-25.12.0-mediatek-filogic-glinet_gl-mt6000-squashfs-sysupgrade.bin';
-const OPENWRT_BE14000 = 'openwrt-25.12.0-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin';
-const SNAPSHOT = 'openwrt-mediatek-filogic-glinet_gl-mt6000-squashfs-sysupgrade.bin';
-const GLINET = 'openwrt-mt6000-4.7.4-0925-1727266862.bin';
-const GLINET_BE14000 = 'openwrt-be14000-4.7.0-0925-1727266862.bin';
+const SUFFIX = 'mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin';
+const MILKFLINT = `milkflint4-2.2.2-r12345-abcdef-${SUFFIX}`;
+const OPENWRT = `openwrt-25.12.0-${SUFFIX}`;
+const GLINET = 'openwrt-be14000-4.7.0-0925-1727266862.bin';
 
-test('the image is told by its name', () => {
+test('recognise Flint 4 sysupgrade names with or without a revision', () => {
   assert.equal(imageKind(MILKFLINT), 'milkflint');
-  assert.equal(imageKind(MILKFLINT4), 'milkflint');
-  assert.equal(imageKind('MilkFlint-0.9a-sysupgrade.bin'), 'milkflint');
+  assert.equal(imageKind(`MilkFlint4-2.0.0-${SUFFIX}`), 'milkflint');
   assert.equal(imageKind(OPENWRT), 'openwrt');
-  assert.equal(imageKind(OPENWRT_BE14000), 'openwrt');
-  assert.equal(imageKind(SNAPSHOT), 'openwrt');
+  assert.equal(imageKind(`openwrt-${SUFFIX}`), 'openwrt');
   assert.equal(imageKind(GLINET), 'glinet');
-  assert.equal(imageKind(GLINET_BE14000), 'glinet');
-  assert.equal(imageKind('gl-mt6000-4.6.8.bin'), 'glinet');
   assert.equal(imageKind('gl-be14000-4.7.0.bin'), 'glinet');
-  assert.equal(imageKind('firmware.bin'), 'unknown');
-  assert.equal(imageKind('immortalwrt-24.10.0-mediatek-filogic-glinet_gl-mt6000-squashfs-sysupgrade.bin'), 'unknown');
+  for (const name of [
+    'firmware.bin',
+    'my-milkflint-copy.bin',
+    'milkflint4-2.0.0-sysupgrade.bin',
+    MILKFLINT.replace('be14000', 'mt6000'),
+  ]) {
+    assert.equal(imageKind(name), 'unknown');
+  }
 });
 
-test('MilkFlint to a MilkFlint image keeps the settings', () => {
-  const c = keepChoice({ running: 'MilkFlint', image: MILKFLINT, allowBackup: true });
-  assert.equal(c.keep, true);
-  assert.equal(c.allowed, true);
-  assert.match(c.reason, /keeps your settings/);
-
-  const c4 = keepChoice({ running: 'MilkFlint4', image: MILKFLINT4, allowBackup: true });
-  assert.equal(c4.keep, true);
-  assert.equal(c4.allowed, true);
-  assert.match(c4.reason, /keeps your settings/);
-});
-
-test('a check that says nothing of backups still keeps them for MilkFlint', () => {
-  assert.equal(keepChoice({ running: 'MilkFlint', image: MILKFLINT, allowBackup: undefined }).keep, true);
-  assert.equal(keepChoice({ running: 'MilkFlint4', image: MILKFLINT4, allowBackup: undefined }).keep, true);
+test('default to keeping settings only within the supported 2.x series', () => {
+  for (const allowBackup of [true, undefined]) {
+    const choice = keepChoice({ running: 'MilkFlint4', version: '2.1.0', image: MILKFLINT, allowBackup });
+    assert.equal(choice.keep, true);
+    assert.equal(choice.allowed, true);
+    assert.match(choice.reason, /keeps your settings/);
+  }
+  for (const version of ['1.14.1', 'SNAPSHOT', '2.', '2.unknown', undefined]) {
+    assert.equal(keepChoice({ running: 'MilkFlint4', version, image: MILKFLINT, allowBackup: true }).keep, false);
+  }
+  const old = keepChoice({ running: 'MilkFlint4', version: '2.2.0', image: `milkflint4-1.14.1-${SUFFIX}`, allowBackup: true });
+  assert.equal(old.keep, false);
+  assert.equal(old.allowed, true);
 });
 
 test('stock OpenWrt and GL.iNet images start with factory settings, and say why', () => {
@@ -63,7 +58,7 @@ test('a name that says nothing keeps nothing unless the user turns it on', () =>
 });
 
 test('an image that can’t keep settings can’t, whatever its name', () => {
-  const c = keepChoice({ running: 'MilkFlint', image: MILKFLINT, allowBackup: false });
+  const c = keepChoice({ running: 'MilkFlint4', version: '2.2.1', image: MILKFLINT, allowBackup: false });
   assert.equal(c.keep, false);
   assert.equal(c.allowed, false);
 });

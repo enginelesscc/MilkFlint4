@@ -1,9 +1,5 @@
-// The Upgrade page: what the router runs now, then the image to install.
-// An image is uploaded to the router's RAM and checked there; nothing is
-// installed until Install is confirmed. Keeping the settings starts on when
-// a MilkFlint router gets a MilkFlint image (./keep.ts), and off otherwise
-// with the reason; erasing them is the destructive choice, and the
-// confirmation offers a backup first.
+// The router validates the image before the user chooses whether to keep
+// settings. Offer a backup before confirming an upgrade.
 import { tr, trNodes } from '@/lib/i18n';
 import { CheckCircle2Icon, CloudUploadIcon, FileIcon, LoaderCircleIcon, TriangleAlertIcon, XCircleIcon } from 'lucide-react';
 import { type ChangeEvent, type ReactElement, type ReactNode, useCallback, useEffect, useState } from 'react';
@@ -37,7 +33,7 @@ type Stage =
 
 /** How long an upgrade usually takes, from Install until the router answers again. */
 const UPGRADE_SECONDS = 120;
-/** Anything bigger isn't a firmware image (the Flint 2's are 16–45 MB), and the upload goes to RAM. */
+/** The uploaded image stays in RAM until sysupgrade runs. */
 const MAX_IMAGE_BYTES = 128 * 1024 * 1024;
 /** When Install was pressed (ms since 1970), kept over the reload so the page can tell how it went. */
 const STARTED_KEY = 'milkflint.upgrade-started';
@@ -163,6 +159,7 @@ export function UpgradePage(): ReactElement {
   const [dragging, setDragging] = useState(false);
   const [outcome, setOutcome] = useState<{ restarted: boolean; uptime: number }>();
   const running = board?.release?.distribution;
+  const version = board?.release?.version;
 
   // After an upgrade's reload (and signing in again): did the router restart?
   // If it was up for longer than since Install, it didn't.
@@ -203,14 +200,14 @@ export function UpgradePage(): ReactElement {
         });
         setStage({ kind: 'checking', name: file.name });
         const [validation, check] = await Promise.all([validateImage(), checkImage()]);
-        const choice = keepChoice({ running, image: file.name, allowBackup: validation.allow_backup });
+        const choice = keepChoice({ running, version, image: file.name, allowBackup: validation.allow_backup });
         setKeep(choice.keep);
         setStage({ kind: 'ready', name: file.name, validation, check, choice });
       } catch (err) {
         setStage({ kind: 'error', message: errorMessage(err) });
       }
     },
-    [running],
+    [running, version],
   );
 
   // A firmware file dropped anywhere on the page is uploaded while the drop
