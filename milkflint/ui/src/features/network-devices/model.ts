@@ -35,10 +35,14 @@ export interface DeviceRow {
   configuredMac: string;
   liveMac: string | undefined;
   mtu: string;
+  configuredMtu: string;
   mtu6: string;
+  configuredMtu6: string;
   ipv6: boolean | undefined;
+  configuredIpv6: 'default' | '1' | '0';
   promisc: boolean;
   txqueuelen: string;
+  configuredTxqueuelen: string;
   up: boolean;
   carrier: boolean;
   speed: string | undefined;
@@ -184,10 +188,14 @@ export function mergeDevices(sections: readonly Section[], live: Record<string, 
       configuredMac: str(sec, 'macaddr') ?? '',
       liveMac: l?.macaddr,
       mtu: str(sec, 'mtu') ?? (l?.mtu !== undefined ? String(l.mtu) : ''),
+      configuredMtu: str(sec, 'mtu') ?? '',
       mtu6: str(sec, 'mtu6') ?? (l?.mtu6 !== undefined ? String(l.mtu6) : ''),
+      configuredMtu6: str(sec, 'mtu6') ?? '',
       ipv6,
-      promisc: bool(sec, 'promisc') || l?.promisc === true,
+      configuredIpv6: uciIpv6 === '1' ? '1' : uciIpv6 === '0' ? '0' : 'default',
+      promisc: bool(sec, 'promisc'),
       txqueuelen: str(sec, 'txqueuelen') ?? (l?.txqueuelen !== undefined ? String(l.txqueuelen) : ''),
+      configuredTxqueuelen: str(sec, 'txqueuelen') ?? '',
       up: l?.up === true,
       carrier: l?.carrier === true,
       speed: l?.speed,
@@ -213,11 +221,11 @@ export function deviceDraftFromRow(row: DeviceRow): DeviceDraft {
     igmpSnooping: row.igmpSnooping,
     bridgeEmpty: row.bridgeEmpty,
     macaddr: row.configuredMac,
-    mtu: row.uciSection !== undefined ? row.mtu : '',
-    mtu6: row.uciSection !== undefined ? row.mtu6 : '',
-    ipv6: row.uciSection === undefined ? 'default' : row.ipv6 === true ? '1' : row.ipv6 === false ? '0' : 'default',
+    mtu: row.configuredMtu,
+    mtu6: row.configuredMtu6,
+    ipv6: row.configuredIpv6,
     promisc: row.promisc,
-    txqueuelen: row.uciSection !== undefined ? row.txqueuelen : '',
+    txqueuelen: row.configuredTxqueuelen,
   };
 }
 

@@ -122,3 +122,34 @@ test('GRE and GREv6 tunnels validate endpoints/keys and serialize UCI options cl
   assert.ok(err.ttl !== undefined);
   assert.ok(err.ikey !== undefined);
 });
+
+test('editing a device does not turn live values into permanent overrides', () => {
+  const live = { wan: { mtu: 1500, mtu6: 1500, ipv6: true, promisc: true, txqueuelen: 1000 } };
+  const existing = section('device', 'wan_dev', { name: 'wan' });
+  const [row] = mergeDevices([existing], live);
+  assert.ok(row);
+  assert.equal(row.mtu, '1500');
+  const draft = deviceDraftFromRow(row);
+  assert.equal(draft.mtu, '');
+  assert.equal(draft.mtu6, '');
+  assert.equal(draft.ipv6, 'default');
+  assert.equal(draft.promisc, false);
+  assert.equal(draft.txqueuelen, '');
+
+  const saved = section('device', 'wan_dev', {
+    name: 'wan',
+    mtu: '1492',
+    mtu6: '1400',
+    ipv6: '0',
+    promisc: '1',
+    txqueuelen: '50',
+  });
+  const [configured] = mergeDevices([saved], live);
+  assert.ok(configured);
+  const edit = deviceDraftFromRow(configured);
+  assert.equal(edit.mtu, '1492');
+  assert.equal(edit.mtu6, '1400');
+  assert.equal(edit.ipv6, '0');
+  assert.equal(edit.promisc, true);
+  assert.equal(edit.txqueuelen, '50');
+});
