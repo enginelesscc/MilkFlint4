@@ -1,10 +1,6 @@
-// The banIP page's Lists tab: your allowlist (always let through, ahead of
-// every list) and your blocklist (always blocked, both ways), edited as
-// banIP's files are: one address, network, MAC address or domain name a
-// line, "#" for a comment. Each line is checked as you type (the gutter
-// marks it), the blocklist's against your own networks too; a save goes
-// into the loaded sets at once as well as the file. The lines MilkFlint and
-// banIP keep up themselves are marked.
+// Validate each address, network or domain as the user types. Warn if
+// a blocklist entry covers a local network. The router updates both
+// the saved files and the active sets when the user saves.
 import { tr, trNodes } from '@/lib/i18n';
 import {
   DownloadIcon,
@@ -54,9 +50,7 @@ const TEXT: Record<ListName, { title: string; description: string; empty: string
       return tr('Allow these addresses, networks, devices and domains even if a block list includes them.');
     },
     get empty(): string {
-      return tr(
-        'Nothing allowed yet. Add an address that a list blocks by mistake, or use Always allow from a lookup or the Activity tab.',
-      );
+      return tr('The allowlist is empty. Add an address here or choose Always allow in Lookup or Activity.');
     },
     icon: ShieldCheckIcon,
   },
@@ -122,12 +116,12 @@ function ListEditor({ list, c, onSaved }: { list: ListName; c: BanipConfig; onSa
           note:
             r.pending === true
               ? tr(
-                  'Saved. With big lists loaded, the change takes a few seconds to reach them ({0} to add, {1} to take out).',
+                  'Saved. Large lists may take a few seconds to update ({0} additions, {1} removals).',
                   String(r.added ?? 0),
                   String(r.removed ?? 0),
                 )
               : r.applied === true
-                ? tr('In effect now: {0} added, {1} taken out of the loaded lists.', String(r.added ?? 0), String(r.removed ?? 0))
+                ? tr('Updated the active lists. Added {0} and removed {1}.', String(r.added ?? 0), String(r.removed ?? 0))
                 : tr('Saved: banIP reads it when it next starts.'),
         });
         load();
@@ -231,7 +225,7 @@ function ListEditor({ list, c, onSaved }: { list: ListName; c: BanipConfig; onSa
         {tooBig ? (
           <p className="text-sm text-muted-foreground">
             {trNodes(
-              'This list is too big to edit here ({0} KB). Export it to look through it; adding one entry above still works.',
+              'This list is too large to edit here ({0} KB). Export it to review all entries. You can still add individual entries above.',
               formatNumber(Math.round(saved.length / 1024)),
             )}
           </p>
@@ -290,7 +284,7 @@ function ListEditor({ list, c, onSaved }: { list: ListName; c: BanipConfig; onSa
             .replace(/^$/, tr('Empty'))}
           {summary.managed > 0 &&
             tr(
-              '. {0} kept up by MilkFlint and banIP (your networks, the internet connection): changes to those come back',
+              '. MilkFlint and banIP manage {0} entries for local networks and the internet connection. Manual changes to those entries are temporary.',
               String(summary.managed),
             )}
           .
@@ -351,7 +345,7 @@ function ListEditor({ list, c, onSaved }: { list: ListName; c: BanipConfig; onSa
             <DialogTitle>{trNodes('Import into the {0}', list)}</DialogTitle>
             <DialogDescription>
               {trNodes(
-                '{0} lines. Add them to what’s there, or replace it? Nothing is saved until you save.',
+                'Import {0} lines. Choose whether to append them or replace the current list. Changes take effect when you save.',
                 formatNumber((importing ?? '').split('\n').filter((l) => l.trim() !== '').length),
               )}
             </DialogDescription>
@@ -426,9 +420,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
           <Field
             id="banip-autoallow"
             label={tr('Keep it up to date')}
-            hint={tr(
-              'Adds your internet connection’s own addresses, and the addresses of the domain names in it, at each update.',
-            )}
+            hint={tr('At each update, banIP adds your WAN addresses and resolves the domain names in this list.')}
           >
             <Switch
               id="banip-autoallow"
@@ -441,7 +433,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
           <Field
             id="banip-uplink"
             label={tr('Your internet connection')}
-            hint={tr('So nothing on your provider’s side of the line is blocked. The whole subnet is banIP’s default.')}
+            hint={tr('By default, banIP allows your provider’s entire WAN subnet.')}
           >
             <Select
               value={effective(o, 'ban_autoallowuplink') as string}
@@ -507,9 +499,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
           <Field
             id="banip-only"
             label={tr('Allowlist only')}
-            hint={tr(
-              'Blocks the whole internet except what the allowlist holds, both ways. For a device or network that should reach a few places only.',
-            )}
+            hint={tr('Only allow connections to and from addresses on this list. All other internet traffic is blocked.')}
           >
             <Switch
               id="banip-only"
@@ -524,7 +514,9 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
             <Field
               id="banip-monitorallowed"
               label={tr('Watch allowed addresses too')}
-              hint={tr('The log monitor may block an attacker inside an allowed range; your own allowlist entries stay exempt.')}
+              hint={tr(
+                'The log monitor can block individual addresses within an allowed range. Entries you add to the allowlist remain exempt.',
+              )}
             >
               <Switch
                 id="banip-monitorallowed"

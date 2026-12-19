@@ -1,10 +1,5 @@
-// The banIP page's Advanced sheet: every option of banIP's the page doesn't
-// show elsewhere, as luci-app-banip has them, by what they're for: General
-// (finding the internet connection, starting), Firewall (banIP's chains,
-// what it does with a blocked packet, the flood limits), Logging (what's
-// logged, counting, the log monitor), Downloads (how and where it fetches,
-// your own lists' file), Email. Each says what it does and its default,
-// with a reset; a save writes only what changed.
+// Advanced banIP settings are grouped by task. Only changed options
+// are saved. Resetting an option restores banIP's default.
 import { tr, trNodes } from '@/lib/i18n';
 import {
   CableIcon,
@@ -101,12 +96,10 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_autodetect',
           get label(): string {
-            return tr('Find it by itself');
+            return tr('Detect interfaces automatically');
           },
           get hint(): string {
-            return tr(
-              'banIP finds the interfaces with the default route, their devices and addresses at each start. On by default.',
-            );
+            return tr('At startup, banIP detects the default route, network devices and addresses. Enabled by default.');
           },
         },
         {
@@ -131,7 +124,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('IPv4 interfaces');
           },
           get hint(): string {
-            return tr('The network interfaces of the internet connection, e.g. wan.');
+            return tr('Enter the internet-facing interfaces, such as wan.');
           },
           when: autoOff,
           now: (c) => c.runtime?.interfaces.join(' '),
@@ -153,7 +146,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
           },
           get hint(): string {
             return tr(
-              'The ports or tunnels traffic to the internet goes through, e.g. eth1 or pppoe-wan. To filter devices sent through a VPN too, add its tunnel.',
+              'Select the internet ports or tunnels to filter, such as eth1 or pppoe-wan. Add a VPN tunnel to filter its traffic too.',
             );
           },
           when: autoOff,
@@ -169,11 +162,11 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_trigger',
           get label(): string {
-            return tr('Start when these come up');
+            return tr('Start on interface changes');
           },
           get hint(): string {
             return tr(
-              'banIP starts (or refreshes its own addresses) when these interfaces come up. MilkFlint sets the internet zone’s.',
+              'When these interfaces come up, banIP starts or updates its addresses. MilkFlint uses the WAN zone by default.',
             );
           },
           now: (c) => c.runtime?.triggers.join(' '),
@@ -184,7 +177,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Wait before starting');
           },
           get hint(): string {
-            return tr('At boot and after an interface event. 20 s by default.');
+            return tr('Wait after startup or an interface change. The default is 20 seconds.');
           },
           unit: 's',
         },
@@ -200,11 +193,11 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_blockpolicy',
           get label(): string {
-            return tr('Coming in');
+            return tr('Inbound traffic');
           },
           get hint(): string {
             return tr(
-              'Drop says nothing back (banIP’s default, and what the router’s stealth mode expects). Reject answers, which tells a scanner something is there. Your devices’ blocked connections are always refused at once.',
+              'Drop silently discards blocked incoming packets. Reject sends an error to the sender. Blocked outbound connections always receive an error.',
             );
           },
           choices: [
@@ -229,7 +222,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
           },
           get hint(): string {
             return tr(
-              'Where banIP’s chains run among the firewall’s: lower runs earlier. -100 by default, before the firewall’s own (0).',
+              'Lower values run earlier. The default of −100 runs banIP before the standard firewall rules at priority 0.',
             );
           },
           now: nft('priority'),
@@ -252,7 +245,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Allow these networks out');
           },
           get hint(): string {
-            return tr('Bridge or VLAN devices whose traffic out no list blocks, e.g. br-lan.20.');
+            return tr('Exclude outgoing traffic from these bridge or VLAN devices, such as br-lan.20, from list checks.');
           },
         },
         {
@@ -285,7 +278,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
           label: 'ICMP',
           get hint(): string {
             return tr(
-              'Packets a second from the internet, all together; 0 is off. Off here: one allowance for the whole internet, so a flood would also drop your own ping replies and IPv6’s neighbour messages. banIP’s default is 25.',
+              'This limit applies to all incoming ICMP traffic. It can also drop ping replies and IPv6 neighbour discovery packets. Enter 0 to disable the limit.',
             );
           },
           unit: '/s',
@@ -297,7 +290,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
           },
           get hint(): string {
             return tr(
-              'Off here: the firewall already limits them for each address (one allowance for all would let a flood shut out the rest). banIP’s default is 10.',
+              'MilkFlint leaves this off because the firewall already limits new TCP connections to the router. The banIP default is 10 per second.',
             );
           },
           unit: '/s',
@@ -327,7 +320,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Set layout');
           },
           get hint(): string {
-            return tr('Memory (banIP’s default) or speed. The lists are only checked for new connections.');
+            return tr('Choose lower memory use or faster lookups. banIP checks the lists when a connection starts.');
           },
           choices: [
             {
@@ -348,10 +341,12 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_splitsize',
           get label(): string {
-            return tr('Load in parts of');
+            return tr('Entries per batch');
           },
           get hint(): string {
-            return tr('Entries at a time (512 at least, 0 for all at once): less memory while a big list loads, more time.');
+            return tr(
+              'Load large lists in batches to reduce memory use. Smaller batches take longer. Use at least 512 entries or enter 0 to load the entire list at once.',
+            );
           },
           get unit(): string {
             return tr('entries');
@@ -363,17 +358,17 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Load attempts');
           },
           get hint(): string {
-            return tr('Tries to load a list into the firewall before giving up on it. 3 by default.');
+            return tr('Number of attempts to load each list into the firewall. The default is 3.');
           },
         },
         {
           name: 'ban_cores',
           get label(): string {
-            return tr('Lists at once');
+            return tr('Parallel downloads');
           },
           get hint(): string {
             return tr(
-              'How many lists banIP fetches and loads at the same time. By default one a CPU core, fewer when memory is short.',
+              'By default, banIP downloads one list per CPU core at a time. It uses fewer parallel downloads when memory is low.',
             );
           },
         },
@@ -393,17 +388,17 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
           },
           get hint(): string {
             return tr(
-              'Each rule and each entry counts what it blocked: the Activity numbers and the drops over time. Costs a little memory an entry (in the estimate). On here; banIP’s default is off.',
+              'Count blocked packets per rule and list entry for the Activity tab. Counters use extra memory, which the estimate includes.',
             );
           },
         },
         {
           name: 'ban_logprerouting',
           get label(): string {
-            return tr('Log what the flood limits drop');
+            return tr('Log packets dropped by flood limits');
           },
           get hint(): string {
-            return tr('Each packet dropped before the lists, in the system log.');
+            return tr('Log packets dropped by flood limits before the list checks.');
           },
         },
         {
@@ -419,19 +414,17 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_logratelimit',
           get label(): string {
-            return tr('Lines a second');
+            return tr('Log messages per second');
           },
           get hint(): string {
-            return tr(
-              'At most this many firewall lines a second, for all of banIP’s rules together (0: no limit). 10 by default.',
-            );
+            return tr('Limit firewall log messages across all banIP rules. The default is 10 per second. Enter 0 for no limit.');
           },
         },
         {
           name: 'ban_logburstlimit',
           label: 'Burst',
           get hint(): string {
-            return tr('Lines let through at once above that. 5 by default.');
+            return tr('Allow this many extra messages in a short burst. The default is 5.');
           },
         },
         {
@@ -440,7 +433,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Debug log');
           },
           get hint(): string {
-            return tr('banIP says much more in its log, for chasing a problem.');
+            return tr('Record details for troubleshooting in the system log.');
           },
         },
       ],
@@ -453,11 +446,11 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_loglimit',
           get label(): string {
-            return tr('Log lines in mails');
+            return tr('Log lines per email');
           },
           get hint(): string {
             return tr(
-              'banIP watches the system log for failed sign-ins and blocks their source; 0 turns that off. Otherwise, the lines of its log a mail includes.',
+              'Set the number of log lines to include in each email. Enter 0 to stop monitoring the system log for failed sign-ins.',
             );
           },
         },
@@ -467,30 +460,30 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Failures before a block');
           },
           get hint(): string {
-            return tr('Times the same address must fail before it’s blocked. 1 by default.');
+            return tr('Block an address after this many failed sign-ins. The default is 1.');
           },
         },
         {
           name: 'ban_nftexpiry',
           get label(): string {
-            return tr('Forget them after');
+            return tr('Block duration');
           },
           get hint(): string {
             return tr(
-              'e.g. 2h, 1d or 1h30m: blocked addresses expire (and aren’t written to the blocklist). Empty: kept for good.',
+              'Enter a duration such as 2h, 1d or 1h30m. Temporary blocks are never written to the blocklist file. Leave blank for permanent blocks.',
             );
           },
           get placeholder(): string {
-            return tr('kept for good');
+            return tr('Permanent');
           },
         },
         {
           name: 'ban_autoblocklist',
           get label(): string {
-            return tr('Write them to the blocklist');
+            return tr('Save addresses to the blocklist');
           },
           get hint(): string {
-            return tr('Without an expiry, each one goes into the blocklist file too.');
+            return tr('Permanent blocks are also saved in the blocklist file.');
           },
         },
         {
@@ -499,7 +492,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Block their whole network');
           },
           get hint(): string {
-            return tr('Asks the address’s registry (RDAP) for its network and blocks that. Off by default.');
+            return tr('Look up the network that owns the address using RDAP and block the entire network. Disabled by default.');
           },
         },
         {
@@ -527,7 +520,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
           name: 'ban_remotetoken',
           label: 'Token',
           get hint(): string {
-            return tr('3 to 20 letters, digits, dots or colons: a request carries it as <token>=<address>.');
+            return tr('Use 3 to 20 letters, digits, dots or colons. Requests must include <token>=<address>.');
           },
           when: (o) => effective(o, 'ban_remotelog') === '1',
         },
@@ -560,10 +553,10 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
         {
           name: 'ban_fetchparm',
           get label(): string {
-            return tr('Its options');
+            return tr('Download options');
           },
           get hint(): string {
-            return tr('Instead of banIP’s own for that tool; the output option (-o or -O) last.');
+            return tr('Override the download tool’s default options. Put the output option (-o or -O) last.');
           },
         },
         {
@@ -572,7 +565,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Attempts');
           },
           get hint(): string {
-            return tr('Downloads tried before a list counts as failed (not with uclient-fetch). 5 by default.');
+            return tr('Number of download attempts per list. The default is 5. This setting does not affect uclient-fetch.');
           },
         },
         {
@@ -581,7 +574,9 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Skip certificate checks');
           },
           get hint(): string {
-            return tr('Don’t check the lists’ servers are who they say: anyone between could change the lists. Off by default.');
+            return tr(
+              'Skipping certificate checks can let someone tamper with downloaded lists. Leave this option off to verify the server.',
+            );
           },
         },
         {
@@ -609,7 +604,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Remove duplicates');
           },
           get hint(): string {
-            return tr('An address in two lists is kept in the first only: less memory. On by default.');
+            return tr('Keep each address in the first list that contains it to save memory. Enabled by default.');
           },
         },
         {
@@ -618,7 +613,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Keep whole');
           },
           get hint(): string {
-            return tr('Lists left out of that, so each shows all its own entries.');
+            return tr('Keep all entries in these lists, including duplicates.');
           },
         },
         {
@@ -636,7 +631,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Open files');
           },
           get hint(): string {
-            return tr('banIP’s limit; raise it for many lists loaded in parts. 1024 by default.');
+            return tr('The default is 1024 open files. Increase this limit if you load many lists in batches.');
           },
         },
         {
@@ -655,7 +650,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
           },
           get hint(): string {
             return tr(
-              'The last copy of each list, used when a download fails. /tmp/banIP-backup by default (in memory: gone at a restart).',
+              'banIP uses the last saved copy if a download fails. The default folder, /tmp/banIP-backup, is cleared on reboot.',
             );
           },
         },
@@ -672,7 +667,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Errors');
           },
           get hint(): string {
-            return tr('What banIP couldn’t load, for a look. /tmp/banIP-error by default.');
+            return tr('Save failed lists here for troubleshooting. The default folder is /tmp/banIP-error.');
           },
         },
       ],
@@ -681,7 +676,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
   email: [
     {
       get title(): string {
-        return tr('Mails');
+        return tr('Email notifications');
       },
       fields: [
         {
@@ -690,7 +685,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('Mail after every update');
           },
           get hint(): string {
-            return tr('Its status, report and log.');
+            return tr('Includes status, reports and logs.');
           },
         },
         {
@@ -699,7 +694,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('To');
           },
           get hint(): string {
-            return tr('The address mails go to.');
+            return tr('Email address for notifications.');
           },
           placeholder: 'you@example.com',
         },
@@ -725,7 +720,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
             return tr('msmtp account');
           },
           get hint(): string {
-            return tr('The account in msmtp’s settings: ban_notify by default (the one below).');
+            return tr('The default msmtp account is ban_notify. You can configure it below.');
           },
         },
       ],
@@ -909,7 +904,7 @@ const ERR: Record<string, string> = {
     return tr('A list that isn’t in the catalogue.');
   },
   get duplicate(): string {
-    return tr('An entry is there twice.');
+    return tr('Remove the duplicate entry.');
   },
   get regex(): string {
     return tr('Not a valid pattern.');
@@ -937,7 +932,7 @@ function LogTerms({ o, set }: { o: Options; set: (n: OptionName, v: OptionValue)
   return (
     <div className="grid gap-1.5">
       <div className="flex items-center gap-2 text-sm font-medium">
-        <span>{tr('What a failed sign-in looks like')}</span>
+        <span>{tr('Failed login patterns')}</span>
         <Opt>ban_logterm</Opt>
       </div>
       <ul className="flex flex-col gap-1">
@@ -989,9 +984,9 @@ function LogTerms({ o, set }: { o: Options; set: (n: OptionName, v: OptionValue)
         }}
       >
         <Input
-          aria-label={tr('A pattern of your own')}
+          aria-label={tr('Custom pattern')}
           value={t}
-          placeholder={tr('A pattern of your own')}
+          placeholder={tr('Custom pattern')}
           className="font-mono text-xs"
           onChange={(e) => {
             setT(e.target.value);
@@ -1003,7 +998,7 @@ function LogTerms({ o, set }: { o: Options; set: (n: OptionName, v: OptionValue)
       </form>
       <p className="text-xs text-muted-foreground">
         {tr(
-          'Patterns (regular expressions) for log lines; banIP takes the last address in the line, or the first with “first:” in front (web server logs).',
+          'Use regular expressions to match log messages. banIP reads the last IP address on each line. Prefix a pattern with “first:” to use the first address.',
         )}
       </p>
     </div>
@@ -1050,15 +1045,17 @@ function CustomFile({ c, onChanged }: { c: BanipConfig; onChanged: () => void })
   };
   return (
     <section className="flex flex-col gap-3 border-t pt-5">
-      <h3 className="text-sm font-semibold">{tr('Your own lists’ file')}</h3>
+      <h3 className="text-sm font-semibold">{tr('Custom list file')}</h3>
       <p className="text-xs text-muted-foreground">
         {trNodes(
           'MilkFlint combines your custom lists with the banIP catalogue in /etc/banip/banip.custom.feeds and refreshes the catalogue after upgrades. {0}',
           c.custom?.state === 'edited'
-            ? tr('It was changed outside this page: take it over to edit your lists here, or restore banIP’s defaults.')
+            ? tr(
+                'The custom list file was edited outside MilkFlint. Import those changes to edit the lists here, or restore the default catalogue.',
+              )
             : own.length === 0
-              ? tr('You have no lists of your own now.')
-              : tr('Yours: {0}.', own.map((f) => f.name).join(', ')),
+              ? tr('No custom lists.')
+              : tr('Custom lists: {0}.', own.map((f) => f.name).join(', ')),
         )}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -1068,11 +1065,15 @@ function CustomFile({ c, onChanged }: { c: BanipConfig; onChanged: () => void })
             variant="outline"
             disabled={busy !== undefined}
             onClick={() => {
-              run('adopt', () => customFile('adopt'), tr('Taken over: its lists that differ from banIP’s are yours now.'));
+              run(
+                'adopt',
+                () => customFile('adopt'),
+                tr('Imported the entries that differ from the default catalogue as custom lists.'),
+              );
             }}
           >
             {busy === 'adopt' && <LoaderCircleIcon className="animate-spin" />}
-            {tr('Take it over')}
+            {tr('Import changes')}
           </Button>
         )}
         <Button size="sm" variant="outline" disabled={own.length === 0} onClick={exportOwn}>
@@ -1163,9 +1164,7 @@ function MailAccountForm({ c, onChanged }: { c: BanipConfig; onChanged: () => vo
       <section className="flex flex-col gap-3 border-t pt-5">
         <h3 className="text-sm font-semibold">{tr('Sending them')}</h3>
         <p className="text-xs text-muted-foreground">
-          {tr(
-            'banIP sends mail with msmtp, which isn’t in the firmware. It’s a small package from OpenWrt’s feed (the router needs the internet).',
-          )}
+          {tr('Email notifications need msmtp. The router needs internet access to install it from OpenWrt.')}
         </p>
         {install?.package === 'msmtp' && install.busy ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -1178,7 +1177,7 @@ function MailAccountForm({ c, onChanged }: { c: BanipConfig; onChanged: () => vo
             className="w-fit"
             disabled={busy !== undefined}
             onClick={() => {
-              run('install', () => installPackage('msmtp'), tr('Installing: this takes a moment.'));
+              run('install', () => installPackage('msmtp'), tr('Installing…'));
             }}
           >
             <DownloadIcon /> {tr('Install msmtp')}
@@ -1186,7 +1185,7 @@ function MailAccountForm({ c, onChanged }: { c: BanipConfig; onChanged: () => vo
         )}
         {install?.package === 'msmtp' && install.ok === false && (
           <p className="text-xs text-destructive">
-            {trNodes('The last install didn’t work: {0}', install.log?.split('\n').slice(-2).join(' '))}
+            {trNodes('Installation failed. {0}', install.log?.split('\n').slice(-2).join(' '))}
           </p>
         )}
         {note !== undefined && <p className="text-xs text-muted-foreground">{note}</p>}
@@ -1268,7 +1267,7 @@ function MailAccountForm({ c, onChanged }: { c: BanipConfig; onChanged: () => vo
           variant="outline"
           disabled={busy !== undefined}
           onClick={() => {
-            run('test', testMail, tr('Sent: it goes out with the next minute. msmtp’s answer is in the system log.'));
+            run('test', testMail, tr('The test email will be sent within a minute. Check the system log for the result.'));
           }}
         >
           {tr('Send a test mail')}
@@ -1312,7 +1311,7 @@ export function AdvancedSheet({
     if (e !== null) errors[n] = ERR[e] ?? e;
   }
   const split = Number(effective(o, 'ban_splitsize'));
-  if (split > 0 && split < 512) errors.ban_splitsize = tr('0, or 512 and more.');
+  if (split > 0 && split < 512) errors.ban_splitsize = tr('Enter 0 or a value of at least 512.');
   const wrong = new Set(Object.keys(errors).map((k) => tabOf(k as OptionName)));
   const changes = optionChanges(saved, o);
   const count = Object.keys(changes).length;
@@ -1329,7 +1328,7 @@ export function AdvancedSheet({
           <div className="px-6">
             <SheetTitle className="pr-8">{tr('Advanced banIP settings')}</SheetTitle>
             <SheetDescription id={`${id}-desc`} className="mt-0.5 text-xs">
-              {tr('All supported banIP settings. Only what you change is saved; most changes restart banIP briefly.')}
+              {tr('Only edited settings are saved. Most changes briefly restart banIP.')}
             </SheetDescription>
           </div>
           <Tabs
@@ -1364,10 +1363,10 @@ export function AdvancedSheet({
                   {t.id === 'general' && c.runtime !== null && c.runtime !== undefined && (
                     <p className="text-xs text-muted-foreground">
                       {trNodes(
-                        'banIP found: {0} ({1}){2}. Its table has {3}; it uses {4} cores and {5}.',
+                        'Network devices: {0} ({1}){2}. Firewall: {3}. System: {4} CPU cores, {5}.',
                         c.runtime.devices.length > 0 ? c.runtime.devices.join(', ') : tr('no device'),
                         c.runtime.interfaces.length > 0 ? c.runtime.interfaces.join(', ') : tr('no interface'),
-                        c.runtime.uplink.length > 0 ? tr(', its own addresses {0}', c.runtime.uplink.join(', ')) : '',
+                        c.runtime.uplink.length > 0 ? tr(', addresses {0}', c.runtime.uplink.join(', ')) : '',
                         c.runtime.counts !== null && c.runtime.counts !== undefined
                           ? tr(
                               '{0} chains, {1} sets and {2} rules',
@@ -1408,7 +1407,7 @@ export function AdvancedSheet({
         <div className="flex items-center justify-between gap-3 border-t px-6 py-3">
           <p className="text-xs text-muted-foreground">
             {invalid
-              ? tr('Fix what’s marked to save.')
+              ? tr('Correct the highlighted settings before saving.')
               : count === 0
                 ? tr('No changes yet.')
                 : tr(count === 1 ? '{0} option to change.' : '{0} options to change.', String(count))}
