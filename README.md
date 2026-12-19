@@ -2,23 +2,23 @@
   <img src="milkflint/logo.svg" width="104" alt="MilkFlint4">
 </p>
 
-# MilkFlint4 2.2.2
+# MilkFlint4 2.2.7
 
 This is my fork of [REFFIXX/MilkFlint4](https://github.com/REFFIXX/MilkFlint4), based on version **2.0.0**. It runs on the **GL.iNet Flint 4 (GL-BE14000)** and uses OpenWrt `main` with Linux 6.18.
 
-[Download firmware](https://github.com/enginelesscc/MilkFlint4/releases) · [Release notes](docs/RELEASE-2.2.2.md) · [Report an issue](https://github.com/enginelesscc/MilkFlint4/issues)
+[Download firmware](https://github.com/enginelesscc/MilkFlint4/releases) · [Release notes](docs/RELEASE-2.2.7.md) · [Report an issue](https://github.com/enginelesscc/MilkFlint4/issues)
 
-## What changed in 2.2.2
+## What changed in 2.2.7
 
-- **VPN** now lists **WireGuard server**, **WireGuard client** and **Burrow VPN**. The server page links to Dynamic DNS setup if your public IP address can change.
-- **Web interface** keeps the selected theme while the sign-in page loads, even on the first visit.
-- **Wi-Fi** ignores unsupported access point addresses that could prevent devices from connecting.
-- **Guest and IoT networks** keep edits while switched off. You can set a different access point address for each band.
-- **Touchscreen** can show connected devices. Clear **List background opacity** for a solid background.
+- **Home** shows all ten Flint 4 ports in the order printed on the router and identifies the port used for your internet connection.
+- **Internet** keeps your cloned MAC address, MTU and Smart Queue settings when you change the WAN VLAN.
+- **Operating mode** saves your router settings before switching to access point mode. If the switch fails, MilkFlint tries to restore them and reports the result.
+- **WireGuard** lets you edit each device’s preshared key. Editing an inactive client profile leaves the active tunnel connected.
+- **Content filtering** keeps the lists and rules you added directly in AdGuard Home.
 
 ## Upgrading from an earlier build
 
-If you use WireGuard for remote access, check **banIP → Protection** before you leave your local network. Blocked addresses can no longer reach the router’s WireGuard ports by default. **Allow WireGuard from blocked addresses** lets those addresses send UDP traffic to the router’s WireGuard ports. It does not open forwarded ports or override allowlist-only mode.
+**banIP now applies its blocklists to WireGuard by default.** If you rely on WireGuard for remote access, upgrade while you have local access to the router. After upgrading, you can restore the exception under **banIP → Protection → Allow WireGuard from blocked addresses**. The [release notes](docs/RELEASE-2.2.7.md) explain which ports this affects.
 
 ## Installation
 
