@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromStored, hexToText, textToHex, toStored } from '../src/features/internet/client-id.ts';
-import { type InternetForm, sqmQueueTo, toChanges, validate, wanPort } from '../src/features/internet/model.ts';
+import { internetForm, type InternetForm, sqmQueueTo, toChanges, validate, wanPort } from '../src/features/internet/model.ts';
 import { sqmData } from '../src/features/sqm/model.ts';
 import type { Change, Section } from '../src/lib/api/uci.ts';
 import { applied, section } from './uci-fixture.ts';
@@ -363,4 +363,106 @@ test('WAN MAC, MTU, and DHCP hostname: validate and write to config device / wan
       values: { macaddr: '02:aa:bb:cc:dd:ee', mtu: '1492' },
     },
   );
+});
+
+const clone = '02:aa:bb:cc:dd:ee';
+
+test('saving an unrelated field migrates legacy WAN overrides without losing them or custom DNS', () => {
+  const network = [
+    section('interface', 'wan', { proto: 'dhcp', device: 'wan', mtu: '1480', macaddr: clone, dns: ['9.9.9.9'], peerdns: '0' }),
+  ];
+  const before = internetForm(network, []);
+  const next = applied({ network }, toChanges({ ...before, dhcpHostname: 'router' }, before))['network'] ?? [];
+  const wan = next[0];
+  assert.equal(wan?.['macaddr'], undefined);
+  assert.equal(wan?.['mtu'], undefined);
+  assert.deepEqual(wan?.['dns'], ['9.9.9.9']);
+  assert.equal(wan['peerdns'], '0');
+  const saved = internetForm(next, []);
+  assert.equal(saved.macaddr, clone);
+  assert.equal(saved.mtu, '1480');
+  assert.equal(saved.legacyWanMtu, false);
+  assert.equal(saved.legacyWanMac, false);
+  assert.ok(!toChanges(saved, saved).some((c) => c.op === 'add'));
+});
+
+test('VLAN changes carry a cloned address and MTU back to the existing Ethernet device', () => {
+  const network = [
+    section('interface', 'wan', { proto: 'dhcp', device: 'wan' }),
+    section('device', 'physical', { name: 'wan', mtu: '1500', macaddr: clone }),
+  ];
+  const before = internetForm(network, []);
+  const tagged = applied({ network }, toChanges({ ...before, vlan: '911', mtu: '1480' }, before))['network'] ?? [];
+  assert.equal(tagged[1]?.['macaddr'], undefined);
+  assert.equal(tagged[1]?.['mtu'], '1500');
+  const saved = internetForm(tagged, []);
+  assert.equal(saved.macaddr, clone);
+  assert.equal(saved.mtu, '1480');
+  const untagged = applied({ network: tagged }, toChanges({ ...saved, vlan: '' }, saved))['network'] ?? [];
+  assert.equal(untagged.length, 2);
+  assert.equal(untagged[1]?.['macaddr'], clone);
+  assert.equal(untagged[1]['mtu'], '1480');
+  const cleared = applied({ network }, toChanges({ ...before, vlan: '911', macaddr: '' }, before))['network'] ?? [];
+  assert.equal(cleared[1]?.['macaddr'], undefined);
+  assert.equal(internetForm(cleared, []).macaddr, '');
+});
+
+test('implicit VLAN devices with overrides are updated in place', () => {
+  const network = [
+    section('interface', 'wan', { proto: 'dhcp', device: 'wan.111', mtu: '1490' }),
+    section('device', 'tagged', { name: 'wan.111', mtu: '1480' }),
+  ];
+  const before = internetForm(network, [fibreQueue({ interface: 'wan.111' })]);
+  const changes = toChanges({ ...before, mtu: '', macaddr: clone }, before);
+  const next = applied({ network }, changes)['network'] ?? [];
+  assert.equal(next.length, 2);
+  assert.equal(next[0]?.['mtu'], undefined);
+  assert.equal(next[1]?.['mtu'], undefined);
+  assert.equal(next[1]?.['macaddr'], clone);
+  assert.equal(sqmQueueTo({ ...before, vlan: '112' }, before), 'wan.112');
+  assert.equal(sqmQueueTo({ ...before, vlan: '' }, before), 'wan');
+  assert.equal(sqmQueueTo({ ...before, proto: 'pppoe', vlan: '112' }, before), 'pppoe-wan');
+});
+
+test('a provider VLAN with a custom name keeps that name and its queue', () => {
+  const network = [
+    section('interface', 'wan', { proto: 'dhcp', device: 'isp' }),
+    section('device', 'tagged', { name: 'isp', type: '8021q', ifname: 'sfp', vid: '40' }),
+    section('interface', 'wan6', { device: 'isp' }),
+  ];
+  const before = internetForm(network, [fibreQueue({ interface: 'isp' })]);
+  const changes = toChanges({ ...before, vlan: '45' }, before);
+  const next = applied({ network }, changes)['network'] ?? [];
+  assert.equal(next[0]?.['device'], 'isp');
+  assert.equal(next[1]?.['name'], 'isp');
+  assert.equal(next[1]['vid'], '45');
+  assert.equal(wan6(changes), undefined);
+  assert.equal(sqmQueueTo({ ...before, vlan: '45' }, before), undefined);
+  assert.equal(sqmQueueTo({ ...before, vlan: '' }, before), 'sfp');
+  assert.equal(sqmQueueTo({ ...before, proto: 'pppoe' }, before), 'pppoe-wan');
+  const other = form({ proto: 'pppoe', sqmQueue: fibreQueue({ interface: 'pppoe-other' }) });
+  assert.equal(sqmQueueTo({ ...other, proto: 'dhcp' }, other), undefined);
+});
+
+test('PPPoE session MTU is independent of Ethernet MTU and follows the selected protocol', () => {
+  const network = [
+    section('interface', 'wan', { proto: 'pppoe', device: 'wan', mtu: '1480', username: 'u' }),
+    section('device', 'physical', { name: 'wan', mtu: '1500' }),
+  ];
+  const before = internetForm(network, []);
+  assert.equal(before.pppoeMtu, '1480');
+  assert.equal(before.mtu, '1500');
+  assert.equal(before.ipv6, true);
+  const edit = toChanges({ ...before, pppoeMtu: '1470' }, before);
+  assert.equal(wanValues(edit)['mtu'], '1470');
+  assert.equal(applied({ network }, edit)['network']?.[1]?.['mtu'], '1500');
+  assert.ok(wanUnset(toChanges({ ...before, pppoeMtu: '' }, before)).includes('mtu'));
+  const dhcp = applied({ network }, toChanges({ ...before, proto: 'dhcp' }, before))['network'] ?? [];
+  assert.equal(dhcp[0]?.['mtu'], undefined);
+  assert.equal(dhcp[1]?.['mtu'], '1500');
+  const legacy = internetForm([section('interface', 'wan', { device: 'wan', mtu: '1500' })], []);
+  const switched = toChanges({ ...legacy, proto: 'pppoe', username: 'u', pppoeMtu: '1492' }, legacy);
+  assert.equal(wanValues(switched)['mtu'], '1492');
+  assert.ok(!wanUnset(switched).includes('mtu'));
+  assert.ok(switched.some((c) => c.op === 'add' && c.type === 'device' && c.values['mtu'] === '1500'));
 });

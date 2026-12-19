@@ -1,10 +1,8 @@
-// The Internet page's settings and the UCI changes that make them: the WAN
-// interface, the provider's VLAN as an 802.1q device, wan6 under PPPoE, and
-// Smart Queue's queue, which goes where PPPoE's packets can be read.
 import { tr } from '@/lib/i18n';
 import { ipToInt, isValidUnicastMac, normalizeMac } from '@/lib/api/network';
-import { type Change, type Section, str } from '@/lib/api/uci';
-import { isPppoeDevice, pppoeDevice, queueMove } from '../sqm/model';
+import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
+import { wanIpv6Enabled } from '../ipv6/model';
+import { internetQueue, pppoeDevice, queueMove } from '../sqm/model';
 import { type ClientIdMode, fromStored, toStored } from './client-id';
 
 export interface InternetForm {
@@ -18,6 +16,9 @@ export interface InternetForm {
   staticDns: string;
   ipv6: boolean;
   wan6Exists: boolean;
+  wan6Enabled?: boolean;
+  /** The active network device can be a named VLAN. */
+  wanDevice?: string;
   /** wan6's device: '@wan' follows wan's connection (PPPoE's link), anything else is a port. */
   wan6Device: string;
   /** The WAN port, under any VLAN. */
@@ -30,15 +31,17 @@ export interface InternetForm {
   clientId: string;
   /** Optional cloned/custom MAC address on the WAN device (`network.@device[].macaddr`). */
   macaddr?: string | undefined;
-  /** Optional WAN MTU (`576`-`9000`, `''` for link default). */
+  /** PPPoE has its own MTU in addition to the Ethernet device MTU. */
   mtu?: string | undefined;
+  pppoeMtu?: string;
   /** Optional DHCP hostname sent to ISP (`network.wan.hostname`). */
   dhcpHostname?: string | undefined;
   /** Existing `config device` section matching `port` (when not using an 802.1q section). */
   devSection?: string | undefined;
   /** Whether a legacy `network.wan.macaddr` option was present and needs cleanup when changed. */
   legacyWanMac?: boolean | undefined;
-  /** Smart Queue's queue for the internet, as sqm has it (../sqm/model.ts); undefined: none, or no sqm */
+  legacyWanMtu?: boolean;
+  /** WAN queue, if one is configured. */
   sqmQueue: Section | undefined;
 }
 
@@ -53,13 +56,60 @@ export function wanPort(sections: Section[], device: string): Pick<InternetForm,
     return { port: str(vlanDev, 'ifname') ?? device, vlan: str(vlanDev, 'vid') ?? '', vlanSection: vlanDev['.name'] };
   const m = /^(.+)\.(\d+)$/.exec(device);
   return m?.[1] !== undefined && m[2] !== undefined
-    ? { port: m[1], vlan: m[2], vlanSection: undefined }
+    ? {
+        port: m[1],
+        vlan: m[2],
+        vlanSection: sections.find((s) => s['.type'] === 'device' && str(s, 'name') === device && str(s, 'type') === undefined)?.[
+          '.name'
+        ],
+      }
     : { port: device, vlan: '', vlanSection: undefined };
 }
 
 export function clientIdForm(raw: string): Pick<InternetForm, 'clientIdMode' | 'clientId'> {
   const { mode, value } = fromStored(raw);
   return { clientIdMode: mode, clientId: value };
+}
+
+export function internetForm(sections: Section[], sqm: Section[] | undefined): InternetForm {
+  const wan = sections.find((s) => s['.name'] === 'wan');
+  const wan6 = sections.find((s) => s['.name'] === 'wan6');
+  const dns = list(wan, 'dns');
+  const device = str(wan, 'device') ?? 'wan';
+  const portInfo = wanPort(sections, device);
+  const baseDev = sections.find((s) => s['.type'] === 'device' && str(s, 'name') === portInfo.port);
+  const activeDev =
+    portInfo.vlanSection !== undefined
+      ? sections.find((s) => s['.name'] === portInfo.vlanSection)
+      : sections.find((s) => s['.type'] === 'device' && str(s, 'name') === device);
+  const wanMac = str(wan, 'macaddr');
+  const wanMtu = str(wan, 'mtu');
+  const pppoe = str(wan, 'proto') === 'pppoe';
+  const devMac = str(activeDev, 'macaddr');
+  return {
+    proto: str(wan, 'proto') ?? 'dhcp',
+    username: str(wan, 'username') ?? '',
+    password: str(wan, 'password') ?? '',
+    ipaddr: str(wan, 'ipaddr') ?? '',
+    netmask: str(wan, 'netmask') ?? '255.255.255.0',
+    gateway: str(wan, 'gateway') ?? '',
+    staticDns: dns.join(', '),
+    ipv6: wanIpv6Enabled(wan, wan6),
+    wan6Enabled: wan6 !== undefined && !bool(wan6, 'disabled'),
+    wanDevice: device,
+    wan6Exists: wan6 !== undefined,
+    wan6Device: str(wan6, 'device') ?? device,
+    ...portInfo,
+    ...clientIdForm(str(wan, 'clientid') ?? ''),
+    macaddr: devMac ?? wanMac ?? '',
+    mtu: str(activeDev, 'mtu') ?? (pppoe ? '' : (wanMtu ?? '')),
+    pppoeMtu: pppoe ? (wanMtu ?? '') : '',
+    dhcpHostname: str(wan, 'hostname') ?? '',
+    devSection: baseDev?.['.name'],
+    legacyWanMac: wanMac !== undefined,
+    legacyWanMtu: !pppoe && wanMtu !== undefined,
+    sqmQueue: internetQueue(sqm),
+  };
 }
 
 const isIp = (v: string): boolean => ipToInt(v) !== undefined;
@@ -89,7 +139,7 @@ export function validate(f: InternetForm): Partial<Record<keyof InternetForm, st
   if (mac !== '' && !isValidUnicastMac(mac)) {
     e.macaddr = tr('Enter a unicast MAC address like aa:bb:cc:dd:ee:ff, or leave blank for hardware default.');
   }
-  const mtu = (f.mtu ?? '').trim();
+  const mtu = ((f.proto === 'pppoe' ? f.pppoeMtu : f.mtu) ?? '').trim();
   if (mtu !== '' && !(/^\d{3,4}$/.test(mtu) && Number(mtu) >= 576 && Number(mtu) <= 9000)) {
     e.mtu = tr('Enter a whole number from 576 to 9000, or leave blank for default.');
   }
@@ -98,6 +148,14 @@ export function validate(f: InternetForm): Partial<Record<keyof InternetForm, st
     e.dhcpHostname = tr('Use letters, digits, hyphens, and dots only.');
   }
   return e;
+}
+
+function wanDevice(f: InternetForm, before: InternetForm): string {
+  if (f.vlan === '') return f.port;
+  // Keep custom device names so other settings still refer to the same interface.
+  if (before.vlan !== '' && before.wanDevice !== undefined && before.wanDevice !== `${before.port}.${before.vlan}`)
+    return before.wanDevice;
+  return `${f.port}.${f.vlan}`;
 }
 
 export function toChanges(f: InternetForm, before: InternetForm): Change[] {
@@ -113,11 +171,11 @@ export function toChanges(f: InternetForm, before: InternetForm): Change[] {
     values['gateway'] = f.gateway;
   } else unset.push('ipaddr', 'netmask', 'gateway');
 
-  // with DHCP or PPPoE the provider's DNS servers are used, unless the DNS page chooses others
+  // Keep the DNS page's settings when editing a DHCP or PPPoE connection.
   if (f.proto === 'static') {
     values['dns'] = f.staticDns.split(/[\s,]+/).filter((s) => s !== '');
     values['peerdns'] = '0';
-  } else unset.push('dns', 'peerdns');
+  } else if (before.proto === 'static') unset.push('dns', 'peerdns');
 
   // only when it was edited: a value OpenWrt can't use stays as it was until then
   if (f.clientId !== before.clientId || f.clientIdMode !== before.clientIdMode) {
@@ -145,14 +203,17 @@ export function toChanges(f: InternetForm, before: InternetForm): Change[] {
   const beforeMtu = (before.mtu ?? '').trim();
   const macChanged = mac !== beforeMac;
   const mtuChanged = mtu !== beforeMtu;
-  if (f.legacyWanMac === true && (macChanged || mac !== '')) {
-    unset.push('macaddr');
+  if (before.legacyWanMac === true) unset.push('macaddr');
+
+  const sessionMtu = (f.pppoeMtu ?? '').trim();
+  if (f.proto === 'pppoe' && sessionMtu !== '') {
+    if (sessionMtu !== before.pppoeMtu || before.proto !== 'pppoe') values['mtu'] = sessionMtu;
+  } else if (before.legacyWanMtu === true || (before.pppoeMtu ?? '') !== '') {
+    unset.push('mtu');
   }
 
   const changes: Change[] = [];
-  // The provider's VLAN: an 802.1q device on the WAN port, which wan (and a
-  // wan6 on the port) then uses; none puts them back on the port itself.
-  const device = f.vlan === '' ? f.port : `${f.port}.${f.vlan}`;
+  const device = wanDevice(f, before);
   if (f.vlan !== before.vlan) {
     if (f.vlan !== '') {
       const vlanDev: Record<string, string> = {
@@ -168,6 +229,10 @@ export function toChanges(f: InternetForm, before: InternetForm): Change[] {
           ? { op: 'set', config: 'network', section: before.vlanSection, values: vlanDev }
           : { op: 'add', config: 'network', type: 'device', name: 'wan_vlan', values: vlanDev },
       );
+      // A cloned address belongs to the active device, not both sides of the VLAN.
+      if (before.vlan === '' && before.devSection !== undefined && beforeMac !== '') {
+        changes.push({ op: 'unset', config: 'network', section: before.devSection, options: ['macaddr'] });
+      }
       if (before.vlanSection !== undefined) {
         const unsetDev = [
           ...(mac === '' && beforeMac !== '' ? ['macaddr'] : []),
@@ -181,10 +246,7 @@ export function toChanges(f: InternetForm, before: InternetForm): Change[] {
     values['device'] = device;
   }
 
-  // PPPoE's IPv6 as OpenWrt sets it up: the link asks for IPv6 (ipv6 1, not
-  // auto, which would add an interface of its own), and wan6 runs DHCPv6 on
-  // it (@wan), so the IPv6 switch, the IPv6 page and every status read wan6.
-  // Leaving PPPoE puts wan6 back on the port, as OpenWrt has it for DHCP.
+  // Use one DHCPv6 client on the PPP link. OpenWrt's auto mode would also start wan_6.
   let wan6Device = f.wan6Device;
   if (f.proto === 'pppoe') {
     values['ipv6'] = f.ipv6 ? '1' : '0';
@@ -201,41 +263,35 @@ export function toChanges(f: InternetForm, before: InternetForm): Change[] {
   if (f.wan6Exists) {
     const wan6: Record<string, string> = {};
     if (wan6Device !== before.wan6Device) wan6['device'] = wan6Device;
-    if (f.ipv6 !== before.ipv6) wan6['disabled'] = f.ipv6 ? '0' : '1';
+    if (f.ipv6 !== (before.wan6Enabled ?? before.ipv6)) wan6['disabled'] = f.ipv6 ? '0' : '1';
     if (Object.keys(wan6).length > 0) changes.push({ op: 'set', config: 'network', section: 'wan6', values: wan6 });
   } else if (f.ipv6) {
     changes.push({ op: 'add', config: 'network', type: 'interface', name: 'wan6', values: { device: '@wan', proto: 'dhcpv6' } });
   }
 
-  // Apply WAN MAC/MTU override to its `config device` section when VLAN didn't just write it (or VLAN was cleared).
-  const needsBaseDeviceUpdate =
-    (f.vlan === before.vlan || f.vlan === '') &&
-    (macChanged ||
-      mtuChanged ||
-      (f.legacyWanMac === true && mac !== '') ||
-      (f.vlan !== before.vlan && f.vlan === '' && (mac !== '' || mtu !== '')));
-  if (needsBaseDeviceUpdate) {
-    const targetSec = f.vlan !== '' ? f.vlanSection : before.devSection;
-    if (targetSec !== undefined) {
-      const setDev: Record<string, string> = {};
-      const unsetDev: string[] = [];
-      if (mac !== '') {
-        if (macChanged || f.legacyWanMac === true) setDev['macaddr'] = mac;
-      } else if (beforeMac !== '') {
-        unsetDev.push('macaddr');
-      }
-      if (mtu !== '') {
-        if (mtuChanged) setDev['mtu'] = mtu;
-      } else if (beforeMtu !== '') {
-        unsetDev.push('mtu');
-      }
-      if (Object.keys(setDev).length > 0) changes.push({ op: 'set', config: 'network', section: targetSec, values: setDev });
-      if (unsetDev.length > 0) changes.push({ op: 'unset', config: 'network', section: targetSec, options: unsetDev });
-    } else if (mac !== '' || mtu !== '') {
-      const devValues: Record<string, string> = {
-        ...(f.vlan !== '' ? { type: '8021q', ifname: f.port, vid: f.vlan, name: device } : { name: device }),
-        ...(mac !== '' ? { macaddr: mac } : {}),
-        ...(mtu !== '' ? { mtu } : {}),
+  // Adding or renaming a VLAN already wrote its overrides. On removal, copy them
+  // to the physical device before dropping the old interface options.
+  if (f.vlan === before.vlan || f.vlan === '') {
+    const returning = before.vlan !== '' && f.vlan === '';
+    const target = f.vlan !== '' ? before.vlanSection : before.devSection;
+    const setDev: Record<string, string> = {};
+    const unsetDev: string[] = [];
+    if (macChanged || returning || before.legacyWanMac === true) {
+      if (mac !== '') setDev['macaddr'] = mac;
+      else if (beforeMac !== '') unsetDev.push('macaddr');
+    }
+    if (mtuChanged || returning || before.legacyWanMtu === true) {
+      if (mtu !== '') setDev['mtu'] = mtu;
+      else if (beforeMtu !== '') unsetDev.push('mtu');
+    }
+    if (target !== undefined) {
+      if (Object.keys(setDev).length > 0) changes.push({ op: 'set', config: 'network', section: target, values: setDev });
+      if (unsetDev.length > 0) changes.push({ op: 'unset', config: 'network', section: target, options: unsetDev });
+    } else if (Object.keys(setDev).length > 0) {
+      const devValues = {
+        ...(f.vlan !== '' ? { type: '8021q', ifname: f.port, vid: f.vlan } : {}),
+        name: device,
+        ...setDev,
       };
       const secName = f.vlan !== '' ? 'wan_vlan' : `${f.port.replace(/[^a-zA-Z0-9_]/g, '_')}_dev`;
       changes.push({ op: 'add', config: 'network', type: 'device', name: secName, values: devValues });
@@ -249,16 +305,15 @@ export function toChanges(f: InternetForm, before: InternetForm): Change[] {
   return changes;
 }
 
-/**
- * Where Smart Queue's queue goes with these changes; undefined: it stays.
- * It goes with PPPoE: onto the session's own device, where CAKE reads the
- * packets inside it (on the port it sees only PPPoE frames), and back onto
- * the port without it. A queue on any other device stays.
- */
+// Follow the old WAN device only. Leave queues for other connections alone.
 export function sqmQueueTo(f: InternetForm, before: InternetForm): string | undefined {
-  if (before.sqmQueue === undefined || (f.proto === 'pppoe') === (before.proto === 'pppoe')) return undefined;
+  if (before.sqmQueue === undefined) return undefined;
   const on = str(before.sqmQueue, 'interface');
-  if (f.proto !== 'pppoe') return isPppoeDevice(on) ? f.port : undefined;
-  const wasDevice = before.vlan === '' ? before.port : `${before.port}.${before.vlan}`;
-  return on === before.port || on === wasDevice ? pppoeDevice('wan') : undefined;
+  const previous = wanDevice(before, before);
+  const next = wanDevice(f, before);
+  const session = pppoeDevice('wan');
+  if (before.proto !== 'pppoe' && f.proto === 'pppoe' && (on === before.port || on === previous)) return session;
+  if (before.proto === 'pppoe' && f.proto !== 'pppoe' && on === session) return f.port;
+  if (before.vlan !== '' && previous !== next && on === previous) return next;
+  return undefined;
 }

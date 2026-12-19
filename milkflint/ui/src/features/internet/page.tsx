@@ -1,7 +1,4 @@
-// The Internet page: the connection as it is now first (online or not, the
-// address, how long, the DNS servers the provider gave), live from netifd
-// every 5 s, then how the router connects: the everyday settings, and the
-// provider-specific ones (client ID, VLAN) under More settings.
+// Show the current WAN connection separately from unsaved changes.
 import { tr, trNodes } from '@/lib/i18n';
 import { type ReactElement, useCallback, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -19,51 +16,20 @@ import { Switch } from '@/components/ui/switch';
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { usePoll } from '@/hooks/use-poll';
-import { getInterfaces, ipv4, randomLocalMac, wanInterfaces, wanIpv6 } from '@/lib/api/network';
-import { bool, getConfig, list, str } from '@/lib/api/uci';
+import { getDevices, getInterfaces, ipv4, randomLocalMac, wanInterfaces, wanIpv6 } from '@/lib/api/network';
+import { getConfig } from '@/lib/api/uci';
 import { formatDuration } from '@/lib/format';
 import { href } from '@/lib/router';
 import { cn } from '@/lib/utils';
-import { internetQueue } from '../sqm/model';
+import { linkSpeed, portDevice, speedText } from '../dashboard/ports';
 import { explain } from '@/components/explain';
 import { type ClientIdMode, hexToText, textToHex } from './client-id';
 import { Answer, AnswerCell, Figure, GoLink } from '@/components/page-kit';
-import { clientIdForm, type InternetForm, sqmQueueTo, toChanges, validate, wanPort } from './model';
+import { internetForm, type InternetForm, sqmQueueTo, toChanges, validate } from './model';
 
 async function loadInternet(): Promise<InternetForm> {
   const [sections, sqm] = await Promise.all([getConfig('network'), getConfig('sqm').catch(() => undefined)]);
-  const wan = sections.find((s) => s['.name'] === 'wan');
-  const wan6 = sections.find((s) => s['.name'] === 'wan6');
-  const dns = list(wan, 'dns');
-  const device = str(wan, 'device') ?? 'wan';
-  const portInfo = wanPort(sections, device);
-  const baseDev = sections.find((s) => s['.type'] === 'device' && str(s, 'name') === portInfo.port);
-  const activeDev =
-    portInfo.vlanSection !== undefined
-      ? sections.find((s) => s['.name'] === portInfo.vlanSection)
-      : sections.find((s) => s['.type'] === 'device' && str(s, 'name') === device);
-  const wanMac = str(wan, 'macaddr');
-  const devMac = str(activeDev, 'macaddr');
-  return {
-    proto: str(wan, 'proto') ?? 'dhcp',
-    username: str(wan, 'username') ?? '',
-    password: str(wan, 'password') ?? '',
-    ipaddr: str(wan, 'ipaddr') ?? '',
-    netmask: str(wan, 'netmask') ?? '255.255.255.0',
-    gateway: str(wan, 'gateway') ?? '',
-    staticDns: dns.join(', '),
-    ipv6: wan6 !== undefined && !bool(wan6, 'disabled'),
-    wan6Exists: wan6 !== undefined,
-    wan6Device: str(wan6, 'device') ?? device,
-    ...portInfo,
-    ...clientIdForm(str(wan, 'clientid') ?? ''),
-    macaddr: devMac ?? wanMac ?? '',
-    mtu: str(activeDev, 'mtu') ?? str(wan, 'mtu') ?? '',
-    dhcpHostname: str(wan, 'hostname') ?? '',
-    devSection: baseDev?.['.name'],
-    legacyWanMac: devMac === undefined && wanMac !== undefined,
-    sqmQueue: internetQueue(sqm),
-  };
+  return internetForm(sections, sqm);
 }
 
 /** Why a PPPoE connection is down, from the code OpenWrt's ppp script reports. */
@@ -75,10 +41,10 @@ const PPP_ERRORS: Record<string, string> = {
     return tr('No PPPoE server answered. Check the WAN cable, and whether your provider needs a VLAN ID.');
   },
   get PEER_AUTH_FAILED(): string {
-    return tr('Your provider’s server didn’t prove who it is.');
+    return tr('The router could not verify your provider’s server.');
   },
   get NEGOTIATION_FAILED(): string {
-    return tr('Your provider answered, but the connection settings couldn’t be agreed.');
+    return tr('The router and your provider could not agree on the connection settings.');
   },
   get PEER_DEAD(): string {
     return tr('Your provider stopped answering.');
@@ -103,10 +69,19 @@ function Mono({ children }: { children: string }): ReactElement {
   return <span className="font-mono text-xs break-all text-foreground">{children}</span>;
 }
 
-/** The connection now, live from the WAN port: online or not, its address, how long, its DNS servers. */
-function InternetAnswer({ proto }: { proto: string | undefined }): ReactElement {
-  const { data, error } = usePoll(getInterfaces, 5000);
+async function liveConnection() {
+  const [interfaces, devices] = await Promise.all([getInterfaces(), getDevices().catch(() => undefined)]);
+  return { interfaces, devices };
+}
+
+function InternetAnswer({ proto, port }: { proto: string | undefined; port: string | undefined }): ReactElement {
+  const { data: live, error } = usePoll(liveConnection, 5000);
+  const data = live?.interfaces;
   const wan = data?.find((i) => i.interface === 'wan');
+  // A VLAN or PPPoE interface does not report the physical link speed.
+  const physical = port ?? portDevice(wan?.device, live?.devices);
+  const device = physical === undefined ? undefined : live?.devices?.[physical];
+  const speed = device?.carrier === true ? linkSpeed(device.speed) : undefined;
   // pppd keeps looking for a server without reporting anything, and a stop
   // (USER_REQUEST) leaves its code behind: neither says what's wrong
   const code = wan?.up === true || proto !== 'pppoe' ? undefined : wan?.errors?.[0]?.code;
@@ -122,9 +97,11 @@ function InternetAnswer({ proto }: { proto: string | undefined }): ReactElement 
   const reading = data === undefined;
 
   const state = reading ? (
-    <span className="text-sm text-muted-foreground">{error === undefined ? tr('Reading…') : tr('Couldn’t read it')}</span>
+    <span className="text-sm text-muted-foreground">
+      {error === undefined ? tr('Reading…') : tr('Could not read the connection status')}
+    </span>
   ) : up ? (
-    <Badge variant="success">Online</Badge>
+    <Badge variant="success">{tr('Online')}</Badge>
   ) : trying ? (
     <Badge variant="warning">{tr('Connecting…')}</Badge>
   ) : (
@@ -132,19 +109,30 @@ function InternetAnswer({ proto }: { proto: string | undefined }): ReactElement 
   );
   const stateText = reading
     ? error === undefined
-      ? tr('From the WAN port.')
-      : tr('The router didn’t answer; it tries again in a few seconds.')
+      ? tr('Checking the WAN connection…')
+      : tr('The router did not respond. Retrying in a few seconds.')
     : up
-      ? tr('{0}, through the WAN port.', proto === undefined ? tr('Connected') : (protoLabels[proto] ?? proto))
+      ? (protoLabels[wan.proto] ?? wan.proto)
       : (reason ??
-        (trying
-          ? tr('If it stays like this, check the WAN cable, and whether your provider needs a VLAN ID (More settings, below).')
-          : tr('Check the WAN cable, and the connection settings below.')));
+        (device?.carrier === false
+          ? tr('No Ethernet link. Check the WAN cable and the device at the other end.')
+          : trying
+            ? tr('If PPPoE does not connect, check whether your provider requires a VLAN ID.')
+            : tr('Check the WAN connection settings below.')));
 
   return (
-    <Answer columns={4} label={tr('The connection now')}>
+    <Answer columns={4} label={tr('Connection status')}>
       <AnswerCell title={tr('Connection')} value={state}>
-        <span className={cn(reason !== undefined && 'text-foreground')}>{stateText}</span>
+        <span className="flex flex-col gap-0.5">
+          <span className={cn(reason !== undefined && 'text-foreground')}>{stateText}</span>
+          {speed !== undefined && (
+            <span className={cn(speed.half && 'text-warning')}>
+              {speed.half
+                ? tr('Ethernet link: {0}, half duplex', speedText(speed.mbit))
+                : tr('Ethernet link: {0}', speedText(speed.mbit))}
+            </span>
+          )}
+        </span>
       </AnswerCell>
       <AnswerCell title={tr('Address')} value={<Figure>{address ?? '—'}</Figure>}>
         <span className="flex flex-col gap-0.5">
@@ -163,7 +151,7 @@ function InternetAnswer({ proto }: { proto: string | undefined }): ReactElement 
               {tr('IPv6 range')} <Mono>{v6.range}</Mono>
             </span>
           )}
-          {v6.address === undefined && v6.range === undefined && address !== undefined && <span>{tr('IPv6 none')}</span>}
+          {v6.address === undefined && v6.range === undefined && address !== undefined && <span>{tr('IPv6 unavailable')}</span>}
         </span>
       </AnswerCell>
       <AnswerCell
@@ -183,8 +171,8 @@ function InternetAnswer({ proto }: { proto: string | undefined }): ReactElement 
           {dns.length > 0 && <Mono>{dns.join(', ')}</Mono>}
           <span>
             {proto === 'static'
-              ? tr('Your provider’s, as set below.')
-              : tr('Your provider’s. The router uses them unless the DNS page chooses others.')}
+              ? tr('Using the DNS servers specified below.')
+              : tr('These are the DNS servers your provider offered. The DNS page shows which servers the router uses.')}
           </span>
         </span>
       </AnswerCell>
@@ -202,7 +190,7 @@ export function InternetPage(): ReactElement {
   const { state, apply } = useApply(onApplied);
   const form = edit ?? data;
   const errors = form === undefined ? {} : validate(form);
-  // Smart Queue's queue going to or from PPPoE's session with the change
+  const mtuKey = form?.proto === 'pppoe' ? 'pppoeMtu' : 'mtu';
   const queueTo = form === undefined || data === undefined ? undefined : sqmQueueTo(form, data);
   // Functional update: several edits in one render can't overwrite each other.
   const set = <K extends keyof InternetForm>(key: K, value: InternetForm[K]): void => {
@@ -227,7 +215,7 @@ export function InternetPage(): ReactElement {
       <PageHeader title="Internet" description={tr('Choose how the router connects to your internet provider.')} />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
-        <InternetAnswer proto={data?.proto} />
+        <InternetAnswer proto={data?.proto} port={data?.port} />
         {error !== undefined && data === undefined ? (
           <LoadError error={error} retry={reload} />
         ) : loading || form === undefined ? (
@@ -242,8 +230,8 @@ export function InternetPage(): ReactElement {
                   label={tr('Connection type')}
                   {...explain(
                     queueTo === undefined
-                      ? tr('PPPoE when your provider gave you a username and password.')
-                      : tr('Smart Queue moves to {0} with it, where CAKE can read your traffic.', queueTo),
+                      ? tr('Choose PPPoE if your provider gave you a username and password.')
+                      : tr('Smart Queue will move to {0}.', queueTo),
                     ['network.wan.proto'],
                   )}
                 >
@@ -271,7 +259,7 @@ export function InternetPage(): ReactElement {
                     <Field
                       id="username"
                       label={tr('Username')}
-                      {...explain(tr('From your provider, with the password.'), ['network.wan.username', 'network.wan.password'])}
+                      {...explain(tr('Enter the username from your provider.'), ['network.wan.username', 'network.wan.password'])}
                       error={errors.username}
                     >
                       <Input
@@ -357,11 +345,11 @@ export function InternetPage(): ReactElement {
                   id="ipv6"
                   label="IPv6"
                   {...explain(
-                    tr('Gets IPv6 from your provider automatically when it offers it.'),
+                    tr('Request IPv6 from your internet provider.'),
                     form.proto === 'pppoe' ? ['network.wan6.disabled', 'network.wan.ipv6'] : ['network.wan6.disabled'],
                     <p>
                       {trNodes(
-                        'How your devices get IPv6 addresses is on the {0}.',
+                        'Choose how devices receive IPv6 addresses on the {0}.',
                         <a href={href('ipv6')} className="font-medium underline underline-offset-2">
                           {tr('IPv6 page')}
                         </a>,
@@ -384,7 +372,7 @@ export function InternetPage(): ReactElement {
                     label={tr('Provider’s client ID (option 61)')}
                     {...explain(
                       tr(
-                        'Only if your provider asks for one, as Sky does; leave it empty otherwise. DHCP option 61: the router sends it when it asks your provider for an address. Sky’s looks like username@skydsl|password. Type it as text or as hex: OpenWrt keeps it as hex.',
+                        'Enter a client ID only if your provider requires DHCP option 61. You can use text or hexadecimal digits.',
                       ),
                       ['network.wan.clientid'],
                     )}
@@ -439,7 +427,7 @@ export function InternetPage(): ReactElement {
                   label={tr('VLAN ID')}
                   {...explain(
                     tr(
-                      'Only if your provider asks for one, e.g. 911 or 101; leave it empty otherwise. The connection then runs on an 802.1q VLAN device on the WAN port, which wan (and wan6) use instead of the port itself.',
+                      'Leave blank unless your provider requires a VLAN ID. Enter the number your provider gave you, such as 911 or 101.',
                     ),
                     ['network.wan.device', `network.${data?.vlanSection ?? 'wan_vlan'}.vid`],
                   )}
@@ -460,12 +448,9 @@ export function InternetPage(): ReactElement {
                 <Field
                   id="wan-macaddr"
                   label={tr('Custom MAC address')}
-                  {...explain(
-                    tr(
-                      'Override the hardware MAC address the router presents to your ISP modem/ONT. Leave blank to keep the factory MAC.',
-                    ),
-                    [`network.${form.vlan !== '' ? (form.vlanSection ?? 'wan_vlan') : (form.devSection ?? 'wan_dev')}.macaddr`],
-                  )}
+                  {...explain(tr('Use a different MAC address on the WAN connection. Leave blank for the factory address.'), [
+                    `network.${form.vlan !== '' ? (form.vlanSection ?? 'wan_vlan') : (form.devSection ?? 'wan_dev')}.macaddr`,
+                  ])}
                   error={errors.macaddr}
                 >
                   <div className="flex flex-wrap gap-2">
@@ -509,10 +494,12 @@ export function InternetPage(): ReactElement {
                   id="wan-mtu"
                   label="MTU"
                   {...explain(
-                    tr(
-                      'Maximum packet size on the WAN link (typically 1500 for Ethernet/DHCP, 1492 for PPPoE, or up to 9000 for jumbo frames). Leave blank for link default.',
-                    ),
-                    [`network.${form.vlan !== '' ? (form.vlanSection ?? 'wan_vlan') : (form.devSection ?? 'wan_dev')}.mtu`],
+                    tr('Leave blank to use the default packet size. Ethernet usually uses 1500 bytes and PPPoE uses 1492.'),
+                    [
+                      form.proto === 'pppoe'
+                        ? 'network.wan.mtu'
+                        : `network.${form.vlan !== '' ? (form.vlanSection ?? 'wan_vlan') : (form.devSection ?? 'wan_dev')}.mtu`,
+                    ],
                   )}
                   error={errors.mtu}
                 >
@@ -521,10 +508,10 @@ export function InternetPage(): ReactElement {
                     className="max-w-32 tabular"
                     inputMode="numeric"
                     placeholder={tr('Default')}
-                    value={form.mtu ?? ''}
+                    value={form[mtuKey] ?? ''}
                     aria-invalid={errors.mtu !== undefined}
                     onChange={(e) => {
-                      set('mtu', e.target.value.trim());
+                      set(mtuKey, e.target.value.trim());
                     }}
                   />
                 </Field>
