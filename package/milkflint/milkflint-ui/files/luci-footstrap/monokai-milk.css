@@ -1,0 +1,41 @@
+/* MilkFlint Monokai milk */
+@layer tokens {
+	:root:where(:not([data-palette]), [data-palette="monokai-milk"]) {
+		--fs-bg-base: #f7f4f8;
+		--fs-panel-base: #fcfcfa;
+		--fs-panel2-base: #f0ecf2;
+		--fs-border-base: #d4ced8;
+		--fs-text: #2d2a2e;
+		--fs-dim: #4a464c;
+		--fs-faint: #5c575e;
+		--fs-accent-base: #c73e66;
+		--fs-track: #ebe6ee;
+		--fs-good-base: #4a8a32;
+		--fs-warn-base: #9a7a18;
+		--fs-danger-base: #c73e66;
+		--fs-on-accent: #fcfcfa;
+		--fs-on-good: #fcfcfa;
+		--fs-on-warn: #fcfcfa;
+		--fs-on-danger: #fcfcfa;
+	}
+	:root:where(:not([data-palette]), [data-palette="monokai-milk"])[data-darkmode="true"] {
+		--fs-bg-base: #2d2a2e;
+		--fs-panel-base: #363337;
+		--fs-panel2-base: #403c41;
+		--fs-border-base: #5b575c;
+		--fs-text: #fcfcfa;
+		--fs-dim: #c1bdbf;
+		--fs-faint: #a3a0a2;
+		--fs-accent-base: #ff6188;
+		--fs-accent-soft: color-mix(in srgb,var(--fs-accent) 15%,transparent);
+		--fs-track: #3e3a3f;
+		--fs-good-base: #a9dc76;
+		--fs-warn-base: #ffd866;
+		--fs-danger-base: #ff6188;
+		--fs-on-accent: #2d2a2e;
+		--fs-on-good: #2d2a2e;
+		--fs-on-warn: #2d2a2e;
+		--fs-on-danger: #2d2a2e;
+	}
+}
+/* End MilkFlint Monokai milk */

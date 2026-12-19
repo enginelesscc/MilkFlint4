@@ -104,13 +104,7 @@ define Package/milkflint-ui/install
 	$(INSTALL_DATA) ./files/rpcd.uc $(1)/usr/share/rpcd/ucode/milkflint
 	$(INSTALL_BIN) ./files/uci-defaults.sh $(1)/etc/uci-defaults/90-milkflint-ui
 	$(INSTALL_BIN) ./files/features/mesh/uci-defaults-migrate $(1)/etc/uci-defaults/92-milkflint-mesh-migrate
-	# Footstrap Monokai milk overlays: ship privately, then copy in postinst so we
-	# do not fight luci-theme-footstrap's apk ownership of the same paths.
-	$(INSTALL_DIR) $(1)/usr/share/milkflint/luci-footstrap
-	$(INSTALL_DATA) ./files/luci-footstrap/cascade.css $(1)/usr/share/milkflint/luci-footstrap/cascade.css
-	$(INSTALL_DATA) ./files/luci-footstrap/fs-axes.js $(1)/usr/share/milkflint/luci-footstrap/fs-axes.js
-	$(INSTALL_DATA) ./files/luci-footstrap/fs-appearance.js $(1)/usr/share/milkflint/luci-footstrap/fs-appearance.js
-	$(INSTALL_DATA) ./files/luci-footstrap/partials/head.ut $(1)/usr/share/milkflint/luci-footstrap/head.ut
+	$(INSTALL_DATA) ./files/luci-footstrap/monokai-milk.css $(1)/usr/share/milkflint/monokai-milk.css
 	for f in ./files/features/*/; do \
 		id=$$$$(basename $$$$f); \
 		[ ! -f $$$$f/rpcd.uc ] || $(INSTALL_DATA) $$$$f/rpcd.uc $(1)/usr/share/rpcd/ucode/milkflint-$$$$id; \
@@ -126,25 +120,24 @@ define Package/milkflint-ui/install
 	done
 endef
 
-# Apply Monokai milk Footstrap overlays after luci-theme-footstrap is on the rootfs
-# (apk refuses two packages owning the same path).
+# Keep the LuCI theme's scripts and templates together. Its settings API
+# changes between releases. Only the default palette is specific to MilkFlint.
 define Package/milkflint-ui/postinst
 #!/bin/sh
 root="$${IPKG_INSTROOT}"
-src="$${root}/usr/share/milkflint/luci-footstrap"
+colors="$${root}/usr/share/milkflint/monokai-milk.css"
+css="$${root}/www/luci-static/footstrap/cascade.css"
 redirect="$${root}/usr/share/milkflint/luci-redirect.cgi"
 if [ -f "$$redirect" ]; then
 	cp -f "$$redirect" "$${root}/www/cgi-bin/luci"
 	chmod 0755 "$${root}/www/cgi-bin/luci"
 fi
-[ -f "$$src/cascade.css" ] || exit 0
-mkdir -p "$${root}/www/luci-static/footstrap" "$${root}/www/luci-static/resources" \
-	"$${root}/usr/share/ucode/luci/template/themes/footstrap/partials"
-cp -f "$$src/cascade.css" "$${root}/www/luci-static/footstrap/cascade.css"
-cp -f "$$src/fs-axes.js" "$${root}/www/luci-static/resources/fs-axes.js"
-cp -f "$$src/fs-appearance.js" "$${root}/www/luci-static/resources/fs-appearance.js"
-[ -f "$$src/head.ut" ] && cp -f "$$src/head.ut" \
-	"$${root}/usr/share/ucode/luci/template/themes/footstrap/partials/head.ut"
+if [ -f "$$colors" ] && [ -f "$$css" ]; then
+	sed -i '/^\/\* MilkFlint Monokai milk \*\//,/^\/\* End MilkFlint Monokai milk \*\//d' "$$css"
+	[ -z "$$(tail -c 1 "$$css")" ] || printf '\n' >> "$$css"
+	cat "$$colors" >> "$$css"
+fi
+exit 0
 endef
 
 $(eval $(call BuildPackage,milkflint-ui))
