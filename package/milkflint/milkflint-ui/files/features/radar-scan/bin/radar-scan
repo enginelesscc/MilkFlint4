@@ -1,26 +1,16 @@
 #!/usr/bin/ucode
-// DFS radar scan (ui feature "radar-scan"): listens for radar on the 5 GHz
-// radio's radar channels, block by block, for as long as asked, and writes
-// what it heard to /tmp/milkflint/radar-scan.json for the feature's rpcd
-// plugin, which starts this in the background with the request in
-// /tmp/milkflint/radar-scan-request.json.
+// The radar scan temporarily stops the 5 GHz network and listens on
+// each selected DFS channel block with a passive monitor interface.
+// mt76 enables radar detection in monitor mode on DFS channels. This
+// allows repeated or longer scans after the kernel's channel availability
+// check has already passed.
 //
-// It only listens. The radio's network goes down for the scan (wifi down)
-// and a monitor interface, which transmits nothing, is tuned to each block
-// in turn: mt76 arms the chip's radar detector in monitor mode on radar
-// channels (mt76_phy_dfs_state), so radar there is handled as in normal
-// use. The kernel puts the block's channels off limits for 30 minutes (DFS
-// state unavailable), which this watches for, and with the MilkFlint driver
-// the chip's reports (debugfs rdd_reports) say which radar pattern matched
-// and give its pulses: width, power, interval. Each block is listened to
-// for the whole time, keeping every report in it. (A radar check, the
-// kernel's CAC, would do for 60 s but won't run again on channels that
-// passed one, so it can't give a longer or a repeated scan.)
+// Watch for channels marked unavailable by the kernel. Where the driver
+// exposes rdd_reports, also record the radar pattern and pulse data.
+// Log detections in hostapd's DFS format so radar-log can read them.
 //
-// Its events go to the system log as radar-scan lines in hostapd's DFS
-// format, so radar-log keeps them with the rest. radar-scan-watchdog
-// brings the network back if this dies or overruns; a stop request
-// (/tmp/milkflint/radar-scan.stop) ends it within a second.
+// The RPC plugin writes the request and reads progress in /tmp/milkflint.
+// The watchdog restores Wi-Fi if the scan stops unexpectedly or times out.
 'use strict';
 
 import * as nl from 'nl80211';
@@ -73,7 +63,7 @@ function newly_off(now, before, ch) {
 		(before[ch]?.state != 'unavailable' || now[ch].since > before[ch].since + 1);
 }
 
-// the chip's radar reports (MilkFlint's mt7915 driver), oldest first; null
+// Radar reports from the driver, oldest first. Return null
 // when the driver doesn't keep them
 function reports(phy) {
 	const text = readfile(`/sys/kernel/debug/ieee80211/${phy}/mt76/rdd_reports`);

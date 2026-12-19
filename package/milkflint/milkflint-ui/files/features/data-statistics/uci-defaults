@@ -20,7 +20,7 @@ fi
 #   private WAN address) the router's own traffic shows up as a device:
 #   count the LAN only;
 # - it keeps its database in RAM, so every restart loses the month so far:
-#   keep it in flash (eMMC on the GL-MT6000; written daily and at shutdown).
+#   write it to persistent storage daily and at shutdown.
 s='nlbwmon.@nlbwmon[0]'
 uci -q get "$s" > /dev/null || exit 0
 if [ "$(uci -q get "$s.local_network")" = "192.168.0.0/16 172.16.0.0/12 10.0.0.0/8 lan" ]; then

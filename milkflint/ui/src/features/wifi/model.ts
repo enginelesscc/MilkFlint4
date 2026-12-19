@@ -393,7 +393,7 @@ function ruleWidth(rules: readonly RegRule[], rule: RegRule): number {
 /**
  * Whether the radio may start a network on a channel. By the country's
  * rules once they're loaded: iwinfo's own "restricted" marks some channels
- * the kernel allows (3, 6, 44 and 56 on the Flint 2 in GB).
+ * the kernel allows for the current regulatory domain.
  */
 export function usable(c: Frequency, rules: readonly RegRule[] | undefined): boolean {
   if (rules === undefined) return c.restricted !== true;
