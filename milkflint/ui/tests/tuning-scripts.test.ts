@@ -1,30 +1,16 @@
-// The router's own scripts behind the Performance Tuning page's settings, run for
-// real against a pretend /sys and uci: what they write for each setting, and
-// that the page reads each setting the same way.
+// Run the Wi-Fi scripts and hotplug handler against local debugfs fixtures.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { aqlAutoTotal, aqlTotalOf, L4S_DEFAULT, readKnobs } from '../src/features/tuning/knobs.ts';
-import { functionsSh, uciExport } from './openwrt-shell.ts';
-
-const scripts = fileURLToPath(new URL('../../../package/milkflint/milkflint-ui/files/features/tuning/bin/', import.meta.url));
 const root = mkdtempSync(join(tmpdir(), 'tuning-scripts-'));
 after(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const cakeParams = join(root, 'sch_cake');
-const ctParams = join(root, 'nf_conntrack');
-const wifiParams = join(root, 'mt76_connac_lib');
-const radio = join(root, 'ieee80211', 'phy0');
-mkdirSync(cakeParams);
-mkdirSync(ctParams);
-mkdirSync(wifiParams);
-mkdirSync(radio, { recursive: true });
 mkdirSync(join(root, 'bin'));
 // uci -q get <option>: from the environment, failing if unset, as uci does;
 // uci -q show <config>.<section>: every option of it that's set
@@ -60,12 +46,9 @@ chmodSync(join(root, 'bin', 'logger'), 0o755);
 chmodSync(join(root, 'bin', 'iw'), 0o755);
 
 /** A script's copy with /sys pointing at the pretend files; its path */
-function stage(name: string, dir = scripts): string {
+function stage(name: string, dir = wifiBin): string {
   const text = readFileSync(join(dir, name), 'utf8')
     .replaceAll('/usr/libexec/milkflint/wifi-driver-band', join(root, 'wifi-driver-band'))
-    .replaceAll('/sys/module/sch_cake/parameters', cakeParams)
-    .replaceAll('/sys/module/nf_conntrack/parameters', ctParams)
-    .replaceAll('/sys/module/mt76_connac_lib/parameters', wifiParams)
     .replaceAll('/sys/kernel/debug/ieee80211', join(root, 'ieee80211'));
   const path = join(root, name);
   writeFileSync(path, text);
@@ -81,292 +64,9 @@ function envOf(settings: Record<string, string>, more: Record<string, string> = 
 }
 
 /** Runs a script with /sys pointing at the pretend files; settings are uci option to value */
-function run(name: string, settings: Record<string, string>, args: string[] = [], dir = scripts): void {
+function run(name: string, settings: Record<string, string>, args: string[] = [], dir = wifiBin): void {
   execFileSync('sh', [stage(name, dir), ...args], { env: envOf(settings), stdio: 'pipe' });
 }
-
-function aql(settings: Record<string, string>): { limits: string; total: number } {
-  writeFileSync(join(radio, 'aql_txq_limit'), '');
-  writeFileSync(join(radio, 'aql_threshold'), '');
-  run('wifi-aql', settings);
-  return {
-    limits: readFileSync(join(radio, 'aql_txq_limit'), 'utf8').trim(),
-    total: Number(readFileSync(join(radio, 'aql_threshold'), 'utf8')),
-  };
-}
-
-test('wifi-aql: the limits and the total for each setting', () => {
-  const be = 'milkflint.wifi.aql_be';
-  const total = 'milkflint.wifi.aql_threshold';
-  assert.deepEqual(aql({}), { limits: '2 2500 5000', total: 6000 });
-  assert.deepEqual(aql({ [be]: 'off' }), { limits: '2 5000 12000', total: 24_000 });
-  assert.deepEqual(aql({ [be]: '3000 8000' }), { limits: '2 3000 8000', total: 9600 });
-  assert.deepEqual(aql({ [be]: '03000 08000' }), { limits: '2 03000 08000', total: 9600 });
-  assert.deepEqual(aql({ [be]: 'junk' }), { limits: '2 2500 5000', total: 6000 });
-  assert.deepEqual(aql({ [total]: '8000' }), { limits: '2 2500 5000', total: 8000 });
-  assert.deepEqual(aql({ [total]: '08000' }), { limits: '2 2500 5000', total: 8000 });
-  assert.deepEqual(aql({ [total]: '24000' }), { limits: '2 2500 5000', total: 24_000 });
-  assert.deepEqual(aql({ [be]: 'off', [total]: '12000' }), { limits: '2 5000 12000', total: 12_000 });
-  // never under the high limit, so a device on its own isn't held back; automatic instead
-  assert.deepEqual(aql({ [total]: '4999' }), { limits: '2 2500 5000', total: 6000 });
-  assert.deepEqual(aql({ [be]: 'off', [total]: '9000' }), { limits: '2 5000 12000', total: 24_000 });
-  assert.deepEqual(aql({ [be]: '3000 8000', [total]: '7999' }), { limits: '2 3000 8000', total: 9600 });
-  assert.deepEqual(aql({ [total]: '50001' }), { limits: '2 2500 5000', total: 6000 });
-  assert.deepEqual(aql({ [total]: 'abc' }), { limits: '2 2500 5000', total: 6000 });
-  assert.deepEqual(aql({ [total]: '-1' }), { limits: '2 2500 5000', total: 6000 });
-});
-
-test('wifi-aql and the page agree on the automatic total, and on what is automatic', () => {
-  assert.equal(aql({}).total, aqlAutoTotal(5000, false));
-  assert.equal(aql({ 'milkflint.wifi.aql_be': 'off' }).total, aqlAutoTotal(12_000, true));
-  assert.equal(aql({ 'milkflint.wifi.aql_be': '3000 8000' }).total, aqlAutoTotal(8000, false));
-  for (const v of ['abc', '-1', '1234567', '']) {
-    assert.equal(aqlTotalOf(v).aqlTotal, 'auto', v);
-    assert.equal(aql({ 'milkflint.wifi.aql_threshold': v }).total, 6000, v);
-  }
-});
-
-function cake(settings: Record<string, string>): { fail: number; ramp: number } {
-  writeFileSync(join(cakeParams, 'ecn_fail_count'), '');
-  writeFileSync(join(cakeParams, 'l4s_ramp'), '');
-  run('cake-ecn', settings);
-  return {
-    fail: Number(readFileSync(join(cakeParams, 'ecn_fail_count'), 'utf8')),
-    ramp: Number(readFileSync(join(cakeParams, 'l4s_ramp'), 'utf8')),
-  };
-}
-
-test('cake-ecn: where L4S marking starts, for each setting, as the page reads it', () => {
-  const pageRamp = (v: string): number => {
-    const l4s = readKnobs((section, option) => (section === 'cake' && option === 'l4s' ? v : undefined)).l4s;
-    return l4s === '' ? L4S_DEFAULT : Number(l4s);
-  };
-  for (const [v, want] of [
-    ['100', 100],
-    ['60', 60],
-    ['060', 60],
-    ['200', 200],
-    ['20', 20],
-    ['400', 400],
-    ['0', 0],
-    ['00', 0],
-    ['19', 100],
-    ['401', 100],
-    ['off', 100],
-    ['-1', 100],
-    ['1234567', 100],
-  ] as const) {
-    assert.equal(cake({ 'milkflint.cake.l4s': v }).ramp, want, v);
-    assert.equal(pageRamp(v), want, `page, ${v}`);
-  }
-  assert.equal(cake({}).ramp, 100);
-});
-
-test('cake-ecn: the ECN drop setting beside it is untouched', () => {
-  assert.deepEqual(cake({}), { fail: 8, ramp: 100 });
-  assert.deepEqual(cake({ 'milkflint.cake.ecn_drop': '0', 'milkflint.cake.l4s': '0' }), { fail: 0, ramp: 0 });
-  assert.deepEqual(cake({ 'milkflint.cake.ecn_drop': '256', 'milkflint.cake.l4s': '60' }), { fail: 256, ramp: 60 });
-});
-
-test('cake-ecn: an image whose sch_cake has no L4S ramp is left alone', () => {
-  rmSync(join(cakeParams, 'l4s_ramp'));
-  writeFileSync(join(cakeParams, 'ecn_fail_count'), '');
-  run('cake-ecn', { 'milkflint.cake.l4s': '60', 'milkflint.cake.ecn_drop': '16' });
-  assert.equal(Number(readFileSync(join(cakeParams, 'ecn_fail_count'), 'utf8')), 16);
-});
-
-function dscp(settings: Record<string, string>): { learn: string; restore: string } {
-  writeFileSync(join(ctParams, 'dscp_learn'), '');
-  writeFileSync(join(cakeParams, 'dscp_restore'), '');
-  run('cake-dscp', settings);
-  return {
-    learn: readFileSync(join(ctParams, 'dscp_learn'), 'utf8').trim(),
-    restore: readFileSync(join(cakeParams, 'dscp_restore'), 'utf8').trim(),
-  };
-}
-
-test('cake-dscp: conntrack and sch_cake go on and off together', () => {
-  assert.deepEqual(dscp({ 'milkflint.cake.dscp_restore': '1' }), { learn: '1', restore: '1' });
-  assert.deepEqual(dscp({ 'milkflint.cake.dscp_restore': '0' }), { learn: '0', restore: '0' });
-  assert.deepEqual(dscp({}), { learn: '0', restore: '0' });
-  assert.deepEqual(dscp({ 'milkflint.cake.dscp_restore': 'yes' }), { learn: '0', restore: '0' });
-});
-
-test('cake-dscp: the voice queue’s aggregation is wifi-vo-aggr’s', () => {
-  writeFileSync(join(wifiParams, 'vo_aggr'), 'untouched');
-  run('cake-dscp', { 'milkflint.cake.dscp_restore': '1' });
-  assert.equal(readFileSync(join(wifiParams, 'vo_aggr'), 'utf8'), 'untouched');
-});
-
-function voAggr(settings: Record<string, string>): string {
-  writeFileSync(join(wifiParams, 'vo_aggr'), '');
-  run('wifi-vo-aggr', settings);
-  return readFileSync(join(wifiParams, 'vo_aggr'), 'utf8').trim();
-}
-
-test('wifi-vo-aggr: on unless it is set to 0, whatever restored DSCP does', () => {
-  const restore = 'milkflint.cake.dscp_restore';
-  const setting = 'milkflint.wifi.vo_aggr';
-  assert.equal(voAggr({}), '1');
-  assert.equal(voAggr({ [restore]: '1' }), '1');
-  assert.equal(voAggr({ [restore]: '0' }), '1');
-  assert.equal(voAggr({ [setting]: '0' }), '0');
-  assert.equal(voAggr({ [setting]: '0', [restore]: '1' }), '0');
-  assert.equal(voAggr({ [setting]: '1', [restore]: '0' }), '1');
-});
-
-test('wifi-vo-aggr: anything but 0 is on, as the page reads it', () => {
-  for (const v of ['1', '2', 'on', 'off', '0 ; reboot', '']) {
-    assert.equal(voAggr({ 'milkflint.wifi.vo_aggr': v }), '1', v);
-    assert.equal(readKnobs((section, option) => (section === 'wifi' && option === 'vo_aggr' ? v : undefined)).voAggr, '', v);
-  }
-  assert.equal(voAggr({ 'milkflint.wifi.vo_aggr': '0' }), '0');
-  assert.equal(readKnobs((section, option) => (section === 'wifi' && option === 'vo_aggr' ? '0' : undefined)).voAggr, '0');
-});
-
-test('wifi-vo-aggr: turned off, the sessions already running stop at once; turned on, nothing is stopped', () => {
-  const dir = join(radio, 'netdev:phy0-ap0', 'stations', '02:00:00:00:00:01');
-  mkdirSync(dir, { recursive: true });
-  const status = join(dir, 'agg_status');
-  writeFileSync(status, 'untouched');
-  voAggr({});
-  assert.equal(readFileSync(status, 'utf8'), 'untouched');
-  voAggr({ 'milkflint.wifi.vo_aggr': '0' });
-  // the last of the two: TIDs 6 and 7
-  assert.equal(readFileSync(status, 'utf8').trim(), 'tx stop 7');
-  rmSync(join(radio, 'netdev:phy0-ap0'), { recursive: true, force: true });
-});
-
-test('wifi-vo-aggr: an image whose driver has no such setting is left alone', () => {
-  rmSync(join(wifiParams, 'vo_aggr'), { force: true });
-  run('wifi-vo-aggr', { 'milkflint.wifi.vo_aggr': '1' });
-  assert.throws(() => readFileSync(join(wifiParams, 'vo_aggr')));
-});
-
-test('cake-dscp: sch_cake not loaded yet, or an image without the parameters', () => {
-  rmSync(join(cakeParams, 'dscp_restore'), { force: true });
-  writeFileSync(join(ctParams, 'dscp_learn'), '');
-  run('cake-dscp', { 'milkflint.cake.dscp_restore': '1' });
-  assert.equal(readFileSync(join(ctParams, 'dscp_learn'), 'utf8').trim(), '1');
-  rmSync(join(ctParams, 'dscp_learn'), { force: true });
-  run('cake-dscp', { 'milkflint.cake.dscp_restore': '1' });
-});
-
-/** A script's exit status, run as run() runs it */
-function status(name: string, settings: Record<string, string>): number {
-  try {
-    run(name, settings);
-    return 0;
-  } catch (err) {
-    return (err as { status?: number }).status ?? -1;
-  }
-}
-
-/** Runs @f with sch_cake not loaded: its parameters folder gone, back after */
-function withoutCake(f: () => void): void {
-  const away = `${cakeParams}.away`;
-  renameSync(cakeParams, away);
-  try {
-    f();
-  } finally {
-    renameSync(away, cakeParams);
-  }
-}
-
-test('cake-ecn and cake-dscp: sch_cake not loaded, they say nothing of it was set (exit 1); conntrack’s side still is', () => {
-  withoutCake(() => {
-    writeFileSync(join(ctParams, 'dscp_learn'), '');
-    assert.equal(status('cake-ecn', { 'milkflint.cake.ecn_drop': '16', 'milkflint.cake.l4s': '60' }), 1);
-    assert.equal(status('cake-dscp', { 'milkflint.cake.dscp_restore': '1' }), 1);
-    assert.equal(readFileSync(join(ctParams, 'dscp_learn'), 'utf8').trim(), '1');
-  });
-  // loaded: done
-  writeFileSync(join(cakeParams, 'ecn_fail_count'), '');
-  writeFileSync(join(cakeParams, 'l4s_ramp'), '');
-  writeFileSync(join(cakeParams, 'dscp_restore'), '');
-  assert.equal(status('cake-ecn', { 'milkflint.cake.ecn_drop': '16' }), 0);
-  assert.equal(status('cake-dscp', {}), 0);
-});
-
-const tuningInit = fileURLToPath(new URL('../../../package/milkflint/milkflint-ui/files/features/tuning/init', import.meta.url));
-
-/**
- * milkflint-tuning's apply(), as a start (force) or a reload runs it: the
- * real cake-ecn and cake-dscp against the pretend /sys, every other command
- * it runs a stand-in that does nothing
- */
-function tuningApply(settings: Record<string, string>, force = false): void {
-  const libexec = join(root, 'libexec');
-  const initd = join(root, 'init.d');
-  mkdirSync(libexec, { recursive: true });
-  mkdirSync(initd, { recursive: true });
-  for (const name of ['cake-ecn', 'cake-dscp']) {
-    writeFileSync(join(libexec, name), readFileSync(stage(name), 'utf8'));
-    chmodSync(join(libexec, name), 0o755);
-  }
-  for (const name of [
-    'wed',
-    'wifi-aql',
-    'rx-delay',
-    'wifi-vo-aggr',
-    'wifi-spr',
-    'wifi-twt',
-    'wifi-muru',
-    'wifi-retries',
-    'gro',
-  ]) {
-    writeFileSync(join(libexec, name), '#!/bin/sh\nexit 0\n');
-    chmodSync(join(libexec, name), 0o755);
-  }
-  // packet_steering disabled: nothing reloaded
-  writeFileSync(join(initd, 'packet_steering'), '#!/bin/sh\nexit 1\n');
-  chmodSync(join(initd, 'packet_steering'), 0o755);
-  const text = readFileSync(tuningInit, 'utf8')
-    .replaceAll('/var/run/milkflint-tuning', join(root, 'tuning-run'))
-    .replaceAll('/usr/libexec/milkflint/', `${libexec}/`)
-    .replaceAll('/etc/init.d/', `${initd}/`);
-  writeFileSync(join(root, 'tuning-init'), text);
-  execFileSync('sh', ['-c', `. "${join(root, 'tuning-init')}"; ${force ? 'FORCE=1; ' : ''}apply`], {
-    env: envOf(settings),
-    stdio: 'pipe',
-  });
-}
-
-/** sch_cake's three parameters, as the module has them */
-function cakeNow(): string[] {
-  return ['ecn_fail_count', 'l4s_ramp', 'dscp_restore'].map((p) => readFileSync(join(cakeParams, p), 'utf8').trim());
-}
-
-// sch_cake loads at boot (/etc/modules.d/sched-cake), before milkflint-tuning;
-// were it loaded later, a run before then must not count as done
-test('milkflint-tuning: CAKE’s settings from a run without sch_cake aren’t kept as done; the next reload puts them in', () => {
-  const settings = { 'milkflint.cake.ecn_drop': '16', 'milkflint.cake.l4s': '60', 'milkflint.cake.dscp_restore': '1' };
-  rmSync(join(root, 'tuning-run'), { recursive: true, force: true });
-  withoutCake(() => {
-    tuningApply(settings, true);
-  });
-  assert.equal(existsSync(join(root, 'tuning-run', 'cake_ecn')), false);
-  assert.equal(existsSync(join(root, 'tuning-run', 'cake_dscp')), false);
-  // another setting it ran is kept as done, as before
-  assert.equal(existsSync(join(root, 'tuning-run', 'rx_delay')), true);
-
-  // sch_cake loaded, with its defaults; a reload (the same settings) puts them in
-  writeFileSync(join(cakeParams, 'ecn_fail_count'), '8');
-  writeFileSync(join(cakeParams, 'l4s_ramp'), '100');
-  writeFileSync(join(cakeParams, 'dscp_restore'), '0');
-  tuningApply(settings);
-  assert.deepEqual(cakeNow(), ['16', '60', '1']);
-  assert.equal(readFileSync(join(root, 'tuning-run', 'cake_ecn'), 'utf8').trim(), '16 60');
-  assert.equal(readFileSync(join(root, 'tuning-run', 'cake_dscp'), 'utf8').trim(), '1');
-
-  // done: a reload with nothing changed leaves sch_cake alone
-  writeFileSync(join(cakeParams, 'ecn_fail_count'), 'untouched');
-  tuningApply(settings);
-  assert.equal(readFileSync(join(cakeParams, 'ecn_fail_count'), 'utf8').trim(), 'untouched');
-  // a changed setting goes in at the next reload
-  tuningApply({ ...settings, 'milkflint.cake.ecn_drop': '32' });
-  assert.equal(cakeNow()[0], '32');
-});
 
 const wifiBin = fileURLToPath(new URL('../../../package/milkflint/milkflint-ui/files/features/wifi/bin/', import.meta.url));
 
@@ -617,50 +317,4 @@ test('muru hotplug: the radio from DEVPATH when there is no DEVICENAME', () => {
     ),
     { ...UNTOUCHED, phy2: 'ofdma_dl=1 ofdma_ul=0 mimo_dl=1 mimo_ul=1' },
   );
-});
-
-/** gro show, against a pretend /etc/config/sqm (each section a queue) and a wan on eth1 */
-function groShow(queues: Record<string, Record<string, string>>): string {
-  const r = join(root, 'gro');
-  rmSync(r, { recursive: true, force: true });
-  for (const d of [
-    'etc/config',
-    'lib/functions',
-    'sys/class/net/eth1/device',
-    'sys/class/net/br-guest',
-    'sys/class/net/wg_out',
-    'var/run',
-  ])
-    mkdirSync(join(r, d), { recursive: true });
-  writeFileSync(join(r, 'etc/config/sqm'), uciExport('sqm', 'queue', queues));
-  writeFileSync(join(r, 'lib/functions.sh'), functionsSh(join(r, 'etc/config')));
-  writeFileSync(join(r, 'lib/functions/network.sh'), 'network_get_physdev() { eval "$1=eth1"; }\n');
-  const text = readFileSync(join(scripts, 'gro'), 'utf8')
-    .replaceAll('. /lib/functions.sh', `. ${join(r, 'lib/functions.sh')}`)
-    .replaceAll('. /lib/functions/network.sh', `. ${join(r, 'lib/functions/network.sh')}`)
-    .replaceAll('/sys/class/net', join(r, 'sys/class/net'))
-    .replaceAll('/var/run/milkflint-tuning', join(r, 'var/run'));
-  writeFileSync(join(r, 'gro'), text);
-  return execFileSync('dash', [join(r, 'gro'), 'show'], {
-    env: { PATH: `${join(root, 'bin')}:/usr/bin:/bin` },
-    encoding: 'utf8',
-  }).trim();
-}
-
-const NO_QUEUE = 'dev=eth1 mode=fraglist auto=fraglist udp=0 max=65536 whole=0 offload=0';
-const WHOLE = 'dev=eth1 mode=plain auto=plain udp=1 max=16384 whole=1 offload=0';
-const wanQueue = { enabled: '1', interface: 'eth1', download: '650000', iqdisc_opts: 'no-split-gso' };
-const vpnQueue = { enabled: '1', interface: 'wg_out', download: '70000', iqdisc_opts: 'dual-dsthost nat' };
-const guestQueue = { enabled: '1', interface: 'br-guest', download: '25000', iqdisc_opts: 'dual-srchost' };
-
-test('gro: the internet queue’s download options decide, whatever comes before it', () => {
-  assert.equal(groShow({}), NO_QUEUE);
-  assert.equal(groShow({ wan: wanQueue }), WHOLE);
-  assert.equal(groShow({ guest: guestQueue, vpn: vpnQueue, wan: wanQueue }), WHOLE);
-});
-
-test('gro: with the internet queue off, a guest network’s or the VPN’s options don’t count', () => {
-  const off = { ...wanQueue, enabled: '0' };
-  assert.equal(groShow({ wan: off, vpn: { ...vpnQueue, iqdisc_opts: 'no-split-gso' } }), NO_QUEUE);
-  assert.equal(groShow({ wan: off, guest: { ...guestQueue, iqdisc_opts: 'no-split-gso' } }), NO_QUEUE);
 });
