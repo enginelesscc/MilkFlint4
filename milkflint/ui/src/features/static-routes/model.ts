@@ -80,14 +80,16 @@ export function newRouteDraft(family: RouteFamily, defaultInterface = 'lan'): Ro
 }
 
 function validIpv4CidrOrIp(v: string): boolean {
-  const [ip, prefix] = v.split('/');
+  const [ip, prefix, extra] = v.split('/');
+  if (extra !== undefined) return false;
   if (ip === undefined || ipToInt(ip) === undefined) return false;
   if (prefix === undefined) return true;
   return /^\d{1,2}$/.test(prefix) && Number(prefix) >= 0 && Number(prefix) <= 32;
 }
 
 function validIpv6CidrOrIp(v: string): boolean {
-  const [ip, prefix] = v.split('/');
+  const [ip, prefix, extra] = v.split('/');
+  if (extra !== undefined) return false;
   if (ip === undefined || ip === '' || !ip.includes(':') || !/^[0-9a-f:.]+$/i.test(ip)) return false;
   if (prefix === undefined) return true;
   return /^\d{1,3}$/.test(prefix) && Number(prefix) >= 0 && Number(prefix) <= 128;
@@ -99,7 +101,9 @@ export function validateRoute(d: RouteDraft): Partial<Record<keyof RouteDraft, s
   const target = d.target.trim();
   if (d.family === 'ipv4') {
     if (!validIpv4CidrOrIp(target)) e.target = tr('Enter an IPv4 network or host, e.g. 10.20.0.0/16 or 192.168.50.0.');
-    if (d.netmask.trim() !== '' && ipToInt(d.netmask.trim()) === undefined) {
+    if (d.netmask.trim() !== '' && target.includes('/')) {
+      e.netmask = tr('Leave the netmask blank when the target already includes a prefix length.');
+    } else if (d.netmask.trim() !== '' && ipToInt(d.netmask.trim()) === undefined) {
       e.netmask = tr('Enter a netmask like 255.255.255.0 or use CIDR in Target.');
     }
     if (d.gateway.trim() !== '' && ipToInt(d.gateway.trim()) === undefined) e.gateway = tr('Enter a valid IPv4 gateway.');

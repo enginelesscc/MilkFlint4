@@ -2512,6 +2512,7 @@
   "Leave it empty if the list has only IPv6.": "Leer lassen, wenn die Liste nur IPv6 enthält.",
   "Leave the WAN port disconnected": "WAN-Port nicht verbinden",
   "Leave the idle clock visible": "Uhr im Leerlaufmodus anzeigen",
+  "Leave the netmask blank when the target already includes a prefix length.": "Lassen Sie die Netzmaske leer, wenn das Ziel bereits eine Präfixlänge enthält.",
   "Leaves via": "Verlässt über",
   "Leaving through": "Verlassen über",
   "Left out \"{0}\": a run is {1} minutes at most.": "„{0}“ ausgeschlossen: Ein Lauf dauert höchstens {1} Minuten.",

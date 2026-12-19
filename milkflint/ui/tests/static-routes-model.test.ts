@@ -73,3 +73,11 @@ test('validateRoute and routeToChanges support adding, editing, toggling, and de
 
   assert.deepEqual(deleteRouteChanges('r1'), [{ op: 'delete', config: 'network', section: 'r1' }]);
 });
+
+test('a route accepts one prefix length or a separate netmask', () => {
+  const route = { ...newRouteDraft('ipv4', 'lan'), target: '10.20.0.0/16', netmask: '255.255.0.0' };
+  assert.notEqual(validateRoute(route).netmask, undefined);
+  assert.deepEqual(validateRoute({ ...route, target: '10.20.0.0' }), {});
+  assert.deepEqual(validateRoute({ ...route, netmask: '' }), {});
+  assert.notEqual(validateRoute({ ...route, target: '10.20.0.0/16/8', netmask: '' }).target, undefined);
+});
