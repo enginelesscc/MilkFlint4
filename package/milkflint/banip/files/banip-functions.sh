@@ -69,6 +69,7 @@ ban_loginbound="0"
 ban_logoutbound="0"
 ban_allowurl=""
 ban_allowflag=""
+ban_wgports=""
 ban_allowlistonly="0"
 ban_monitorallowed="0"
 ban_autoallowlist="1"
@@ -1154,6 +1155,22 @@ f_nftload() {
 	return "${load_rc}"
 }
 
+# A WireGuard exception must never apply to TCP or forwarded traffic.
+f_wg_input() {
+	local port
+	[ "${ban_allowlistonly}" != "1" ] || return 0
+	case "${ban_wgports}" in
+		*[!0-9\ ]*) return 0 ;;
+	esac
+	for port in ${ban_wgports}; do
+		case "${port}" in
+			0*|??????*) continue ;;
+		esac
+		[ "${port}" -le 65535 ] || continue
+		printf '%s\n' "add rule inet banIP wan-input udp dport ${port} ${nft_cnt} accept"
+	done
+}
+
 # build initial nft file with base table, chains and rules
 #
 f_nftinit() {
@@ -1307,6 +1324,7 @@ f_nftinit() {
 			printf '%s\n' "add rule inet banIP wan-input ${allow_dport} ${nft_cnt} accept"
 		[ "${ban_bcp38}" = "1" ] &&
 			printf '%s\n' "add rule inet banIP wan-input fib saddr . iif oif missing counter name cnt_bcp38 drop"
+		f_wg_input
 		if [ "${ban_loginbound}" = "1" ]; then
 			printf '%s\n' "add rule inet banIP wan-input meta mark set 1 ${nft_cnt} jump _inbound"
 		else

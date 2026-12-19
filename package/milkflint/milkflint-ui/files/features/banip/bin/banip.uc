@@ -1,12 +1,7 @@
-// banIP on MilkFlint (ui feature "banip"): what the page's rpcd methods
-// (milkflint.banip), the monitor (banip-monitor), the init script and the
-// first-boot defaults share. banIP itself (/etc/init.d/banip,
-// /usr/lib/banip-functions.sh) does the blocking, in its own nftables table
-// (inet banIP) and its own files; MilkFlint sets it up, checks every value
-// against banIP's own (banip-options.json), keeps its custom feed file as
-// banIP's catalogue plus the page's own feeds, changes its allowlist and
-// blocklist in the files and the loaded sets at once, and refuses what would
-// lock the household out or leave the router short of memory.
+// The banIP service owns the nftables rules. These helpers validate
+// settings, estimate memory use, maintain the feed catalogue and update
+// both the saved lists and the running sets. The RPC methods, monitor
+// and startup scripts share them.
 'use strict';
 
 import { readfile, writefile, rename, open, access, mkdir, unlink, stat, popen, lsdir, glob } from 'fs';
@@ -957,17 +952,67 @@ export function inside_networks(c, d) {
 	return filter(out, (x) => x.net && !seen[x.net] && (seen[x.net] = true));
 };
 
-// UDP ports WireGuard listens on (Remote access, and any other WireGuard
-// server): banIP lets them through whatever the lists say, so devices away
-// from home can still connect
+// Only explicit listen ports on enabled WireGuard interfaces can qualify.
 export function wireguard_ports(c) {
 	c ??= cursor();
 	const out = [];
 	c.foreach('network', 'interface', (s) => {
-		if (s.proto == 'wireguard' && s.disabled != '1' && match(s.listen_port ?? '', /^[0-9]{1,5}$/) && +s.listen_port > 0 && +s.listen_port < 65536)
-			push(out, s.listen_port);
+		if (s.proto == 'wireguard' && s.disabled != '1' && match(s.listen_port ?? '', /^[0-9]{1,5}$/)) {
+			const port = int(s.listen_port, 10);
+			if (port > 0 && port <= 65535)
+				push(out, `${port}`);
+		}
 	});
 	return uniq(out);
+};
+
+// Old releases added WireGuard to ban_allowflag, which applies every listed
+// protocol to every port, including forwarded traffic. Remove only the entries
+// MilkFlint recorded. Keep the optional local UDP exception separate.
+// Return true if the rules need a reload, false if unchanged, or null on error.
+export function sync_wireguard(c) {
+	c ??= cursor();
+	const managed = as_list(c.get('milkflint', 'banip', 'managed_ports'));
+	const udp = c.get('milkflint', 'banip', 'managed_udp');
+	const flags = as_list(c.get('banip', 'global', 'ban_allowflag'));
+	const own = filter(flags, (t) => index(managed, t) < 0);
+	// If the port was already listed for TCP, older versions added
+	// only UDP. Keep the port and remove just that protocol.
+	if (udp == '1' && (!length(managed) || length(own) < length(flags))) {
+		const i = index(own, 'udp');
+		if (i >= 0)
+			splice(own, i, 1);
+	}
+
+	const through = c.get('milkflint', 'banip', 'wg_through') == '1' &&
+		c.get('banip', 'global', 'ban_allowlistonly') != '1';
+	const ports = through ? join(' ', wireguard_ports(c)) : '';
+	const changed = length(own) != length(flags);
+	const update = (c.get('banip', 'global', 'ban_wgports') ?? '') != ports;
+	if (changed) {
+		const ok = length(own) ? c.set('banip', 'global', 'ban_allowflag', join(' ', own)) :
+			c.delete('banip', 'global', 'ban_allowflag');
+		if (!ok)
+			return null;
+	}
+	if (update) {
+		const ok = ports != '' ? c.set('banip', 'global', 'ban_wgports', ports) :
+			c.delete('banip', 'global', 'ban_wgports');
+		if (!ok)
+			return null;
+	}
+	if ((changed || update) && !c.commit('banip'))
+		return null;
+
+	// Keep the migration markers until the rule changes are on disk.
+	const migrating = length(managed) > 0 || udp != null;
+	if (migrating) {
+		c.delete('milkflint', 'banip', 'managed_ports');
+		c.delete('milkflint', 'banip', 'managed_udp');
+		if (!c.commit('milkflint'))
+			return null;
+	}
+	return changed || update || migrating;
 };
 
 // Devices with the router's pages open now (connections to its web

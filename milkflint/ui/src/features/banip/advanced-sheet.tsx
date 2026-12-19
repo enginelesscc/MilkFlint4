@@ -241,7 +241,7 @@ const FIELDS: Record<TabId, readonly { title: string; fields: readonly Def[] }[]
           },
           get hint(): string {
             return tr(
-              'Allow these incoming protocols and ports regardless of the blocklists, e.g. “tcp 22 443”. MilkFlint adds the WireGuard server port automatically.',
+              'These exceptions apply to the router and forwarded traffic. For example, “tcp 22 443” bypasses banIP on both TCP ports. Each protocol applies to every port in this list.',
             );
           },
           placeholder: 'tcp udp 443',
@@ -1390,11 +1390,11 @@ export function AdvancedSheet({
                       {g.title === 'The log monitor' && <LogTerms o={o} set={set} />}
                     </section>
                   ))}
-                  {t.id === 'firewall' && (c.managed?.wireguard.length ?? 0) > 0 && (
+                  {t.id === 'firewall' && (c.managed?.ports.length ?? 0) > 0 && (
                     <p className="text-xs text-muted-foreground">
                       {trNodes(
-                        'MilkFlint always allows UDP port {0} for the WireGuard server, even if a blocklist includes it.',
-                        c.managed?.wireguard.join(', '),
+                        'The WireGuard exception under Protection also allows UDP traffic to these router ports: {0}.',
+                        c.managed?.ports.join(', '),
                       )}
                     </p>
                   )}

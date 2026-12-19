@@ -1,12 +1,6 @@
 #!/bin/sh /etc/rc.common
-# banIP on MilkFlint (ui feature "banip"). banIP itself (/etc/init.d/banip)
-# does the blocking; this keeps what's around it in step with the router
-# (bin/banip-sync: banIP's own start at boot only while it's on and the
-# router isn't an access point, the update schedule in root's crontab,
-# Remote access's WireGuard ports always let through, the inside networks in
-# its allowlist), and runs the monitor while banIP is on (bin/banip-monitor:
-# its runs, drops and counters for the page; it only reads). Again whenever
-# banIP's, MilkFlint's, the network's or the firewall's settings change.
+# Sync the update schedule, local networks and WireGuard exceptions when
+# settings change. Run the monitor only while banIP is active.
 
 # after banIP's own (95)
 START=96

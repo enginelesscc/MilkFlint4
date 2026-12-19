@@ -1,16 +1,10 @@
-// rpcd plugin for the "banip" feature (ubus milkflint.banip): banIP's state
-// for its page and the Dashboard (cheap enough to poll: files only, and one
-// nft call), its settings (each value checked against banIP's own,
-// bin/banip-options.json; a feed selection the router hasn't the memory for,
-// allowlist-only mode with nothing allowed, and blocklist entries that would
-// reach this browser, the router's own networks, its gateway, DNS or time
-// servers or package feed, are refused), its runs (one at a time, after a
-// run in progress: bin/banip-action), its allowlist and blocklist (the file
-// and the loaded sets at once), the page's own feeds (banIP's custom feed
-// file), searching its sets, a set's contents (paged), its report, the drops
-// MilkFlint's monitor keeps, an address's registry record (RDAP), ending a
-// blocked address's open connections (conntrack), and the extra packages and
-// mail settings for it. Shared code: bin/banip.uc.
+// The dashboard polls banIP status, so use local files and one nft call
+// for that request. Check settings against bin/banip-options.json before
+// saving. Reject an empty allowlist in allowlist-only mode, selections
+// that exceed available memory and entries that would block local access.
+//
+// Use banip-action to serialize service operations. The shared helpers
+// in bin/banip.uc update the list files and active sets together.
 'use strict';
 
 import { readfile, writefile, access, mkdir, unlink, lsdir, stat, popen, open } from 'fs';
@@ -316,6 +310,7 @@ function config() {
 	const own = b.own_feeds();
 	const mem = b.meminfo();
 	const mf = {};
+	const ports = b.as_list(c.get('banip', 'global', 'ban_wgports'));
 	for (let k, o in b.spec().milkflint)
 		mf[k] = c.get('milkflint', 'banip', k) ?? o.default;
 	const radios = [];
@@ -328,8 +323,8 @@ function config() {
 		options: b.current(c),
 		milkflint: mf,
 		managed: {
-			ports: b.as_list(c.get('milkflint', 'banip', 'managed_ports')),
-			udp: c.get('milkflint', 'banip', 'managed_udp') == '1',
+			ports,
+			udp: length(ports) > 0,
 			wireguard: b.wireguard_ports(c)
 		},
 		catalogue: cat.feeds,
@@ -355,9 +350,7 @@ function config() {
 	};
 }
 
-// Saves options (null: unset, back to banIP's default) and MilkFlint's own
-// banIP settings, each checked; then banIP restarts if it's running and an
-// option it builds its table from changed.
+// Validate both sets of options before writing. A null value restores the default.
 function set_options(req) {
 	if (!b.installed())
 		return fail('not_installed');
@@ -420,27 +413,31 @@ function set_options(req) {
 		else
 			c.set('banip', 'global', name, v);
 	}
-	if (length(changed))
-		c.commit('banip');
+	if (length(changed) && !c.commit('banip'))
+		return fail('write');
 	let mchanged = false;
 	for (let name, v in mchanges) {
-		if (c.get('milkflint', 'banip') == null)
-			c.set('milkflint', 'banip', 'banip');
+		if (c.get('milkflint', 'banip') == null && !c.set('milkflint', 'banip', 'banip'))
+			return fail('write');
 		if (c.get('milkflint', 'banip', name) != v) {
-			c.set('milkflint', 'banip', name, v);
+			if (!c.set('milkflint', 'banip', name, v))
+				return fail('write');
 			mchanged = true;
 		}
 	}
-	if (mchanged)
-		c.commit('milkflint');
+	if (mchanged && !c.commit('milkflint'))
+		return fail('write');
 
-	// MilkFlint's part (the schedule's crontab, the always-allowed ports):
-	// a commit from here doesn't tell procd, so its init is asked itself
+	// Commit the port list before either service reloads. A combined change
+	// to feeds and WireGuard should need only one banIP restart.
+	const ports_changed = b.sync_wireguard(c);
+	if (ports_changed == null)
+		return fail('write');
 	if (length(changed) || mchanged)
 		system('/etc/init.d/milkflint-banip reload > /dev/null 2>&1 &');
 	let action = null;
 	const restart = filter(changed, (k) => spec[k].apply == 'restart');
-	if (length(restart) && after.ban_enabled == '1' && b.router_mode(c) != 'ap') {
+	if ((length(restart) || ports_changed) && after.ban_enabled == '1' && b.router_mode(c) != 'ap') {
 		const groups = uniq(filter(map(restart, (k) => spec[k].refetch), (g) => g != null));
 		b.drop_backups(c, groups);
 		background('restart');
@@ -456,8 +453,8 @@ function enable(req) {
 	const on = req.args.on === true;
 	if (on && b.router_mode(c) == 'ap')
 		return fail('access_point');
-	c.set('banip', 'global', 'ban_enabled', on ? '1' : '0');
-	c.commit('banip');
+	if (!c.set('banip', 'global', 'ban_enabled', on ? '1' : '0') || !c.commit('banip'))
+		return fail('write');
 	// banIP's init asks rpcd (rpc-sys) for its package list each time it's
 	// run, and rpcd is busy with this call: it runs once the call is answered
 	if (on) {

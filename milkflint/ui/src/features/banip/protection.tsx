@@ -1,8 +1,5 @@
-// The banIP page's Protection tab: how much to block (the presets, each with
-// what it costs), every list in banIP's catalogue by what it holds, the
-// countries and networks (ASNs) to block, and when the lists are updated.
-// The meter shows the memory the choice needs while banIP loads it; the
-// save bar writes only what changed.
+// The protection tab estimates peak memory while banIP loads the
+// selected lists. Save only the options the user changed.
 import { tr, trNodes } from '@/lib/i18n';
 import {
   BuildingIcon,
@@ -168,14 +165,14 @@ function MemoryMeter({ c, opts }: { c: BanipConfig; opts: Options }): ReactEleme
         {est.entries === 0
           ? tr('No lists chosen.')
           : tr(
-              'About {0} addresses: {1} kept, and {2} more while banIP loads them.',
+              'About {0} addresses. The lists use {1} of memory and need an extra {2} while loading.',
               formatNumber(Math.round(est.entries / 100) * 100),
               mb(est.keptKb),
               mb(est.loadKb),
             ) + ' '}
         {check.ok
           ? tr(
-              '{0} of the router’s {1} stays free while it loads; each update downloads about {2}.',
+              'An estimated {0} of {1} of memory will remain free while the lists load. Each update downloads about {2}.',
               mb(check.leftKb),
               mb(total),
               mb(est.downloadKb),
@@ -306,7 +303,7 @@ function FeedRow({
             {f.name}
           </label>
           {risk !== null && <Badge variant={risk.variant}>{risk.label}</Badge>}
-          {f.own && <Badge variant="secondary">{tr('yours')}</Badge>}
+          {f.own && <Badge variant="secondary">{tr('Custom')}</Badge>}
           {f.changed && !f.own && <Badge variant="outline">{tr('changed')}</Badge>}
         </div>
         <p id={`${id}-text`} className="text-sm text-muted-foreground">
@@ -315,7 +312,7 @@ function FeedRow({
           {authKey !== undefined && (
             <span className="text-xs">
               {trNodes(
-                'It needs an Auth-Key{0}: banIP skips it until one is set.',
+                'This list requires an Auth-Key{0}. banIP skips the download until you enter the key.',
                 info?.keyFrom === undefined ? (
                   ' ' + tr('from the list’s provider')
                 ) : (
@@ -437,7 +434,7 @@ function Catalogue({
         icon={ListIcon}
         title={tr('Lists')}
         description={tr(
-          'banIP updates these lists automatically. In blocks connections from listed addresses. Out blocks connections to them.',
+          'banIP updates these lists automatically. Inbound rules block connections from listed addresses. Outbound rules block connections to them.',
         )}
         action={
           <Button
@@ -466,8 +463,8 @@ function Catalogue({
             />
           </div>
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Switch checked={onlyOn} onCheckedChange={setOnlyOn} aria-label={tr('Only the lists that are on')} />
-            {trNodes('Only the ones on ({0})', feeds.filter((f) => f !== 'country' && f !== 'asn').length)}
+            <Switch checked={onlyOn} onCheckedChange={setOnlyOn} aria-label={tr('Show enabled lists only')} />
+            {trNodes('Enabled lists only ({0})', feeds.filter((f) => f !== 'country' && f !== 'asn').length)}
           </label>
         </div>
         {CATEGORIES.map((cat) => {
@@ -561,7 +558,7 @@ function Catalogue({
           <p className="flex items-start gap-2 text-sm text-warning">
             <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />{' '}
             {tr(
-              'banIP’s custom feed file was changed outside this page, so lists can’t be added here until it’s taken over or reset (Advanced, Downloads).',
+              'The custom list file was edited outside MilkFlint. Under Advanced → Downloads, import the changes or restore the default catalogue before adding lists.',
             )}
           </p>
         )}
@@ -608,7 +605,7 @@ function Countries({ c, opts, setOpts }: { c: BanipConfig; opts: Options; setOpt
         icon={GlobeIcon}
         title={tr('Countries')}
         description={tr(
-          'Country lists use IP registrations from ipdeny.com. In covers the router and forwarded ports. Out applies to connections from your devices.',
+          'IPdeny groups addresses by their country of registration. Inbound rules cover the router and forwarded ports. Outbound rules apply to connections from your devices.',
         )}
         action={
           countryFeed !== undefined && (
@@ -626,9 +623,9 @@ function Countries({ c, opts, setOpts }: { c: BanipConfig; opts: Options; setOpt
       />
       <CardContent className="flex flex-col gap-4">
         {blocked.size > 0 && (
-          <Note tone="info" icon={<InfoIcon />} title={tr('VPN exits often look “wrong”')}>
+          <Note tone="info" icon={<InfoIcon />} title={tr('How banIP identifies a VPN location')}>
             {tr(
-              'A commercial VPN set to Africa (or anywhere) usually still uses an address registered in another region. Port forwards are blocked when the source address is on these lists — paste that exit IP into Lookup at the top of this page to see if banIP would drop it.',
+              'A VPN server’s IP address may be registered in a different country from the location you selected. Use Lookup to check whether banIP blocks that address, including connections to forwarded ports.',
             )}
           </Note>
         )}
@@ -676,7 +673,7 @@ function Countries({ c, opts, setOpts }: { c: BanipConfig; opts: Options; setOpt
           <p className="flex items-start gap-2 text-sm text-warning">
             <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
             {trNodes(
-              '{0} is where this router is (its Wi-Fi country): blocking it blocks your own provider’s other customers, and, outbound, most local sites.',
+              'Your Wi-Fi country is {0}. Blocking this country can also block local connections. Outbound rules may prevent access to local websites.',
               byCode.get(warn[0] ?? '')?.name ?? warn[0],
             )}
           </p>
@@ -762,7 +759,7 @@ function Countries({ c, opts, setOpts }: { c: BanipConfig; opts: Options; setOpt
               setOpts({ ...opts, ban_countrysplit: v ? '1' : '0' });
             }}
           />
-          {tr('A set per country (each counted on its own in Activity)')}
+          {tr('Show separate counts for each country under Activity')}
         </div>
       </CardContent>
     </Card>
@@ -935,7 +932,7 @@ function Updates({ m, setM }: { m: Record<string, string>; setM: (m: Record<stri
             id="banip-time"
             label={schedule === '6h' || schedule === '12h' ? tr('Starting at') : tr('At')}
             hint={tr('Uses the router’s local time. Choose a time when the network is quiet.')}
-            error={timeOk ? undefined : tr('A time as 04:30.')}
+            error={timeOk ? undefined : tr('Enter a time such as 04:30.')}
           >
             <Input
               id="banip-time"
@@ -999,6 +996,7 @@ export function ProtectionTab({
   const ap = c.mode === 'ap';
   const regions = useMemo(() => new Map((c.countries ?? []).map((x) => [x.code, x.region])), [c.countries]);
   const all: Options = { ...(c.options ?? {}), ...draft.options };
+  const allowOnly = effective(all, 'ban_allowlistonly') === '1';
   const preset: PresetId = picked ?? (enabled ? presetOf(all, true) : 'off');
   const turnOn = picked !== undefined && picked !== 'off' && !enabled;
   const turnOff = picked === 'off' && enabled;
@@ -1042,13 +1040,13 @@ export function ProtectionTab({
           phase: 'done',
           nothingChanged: false,
           note: turnOn
-            ? tr('banIP is on: it’s downloading and loading the lists now.')
+            ? tr('banIP is on and is downloading the selected lists.')
             : turnOff
-              ? tr('banIP is off: nothing is blocked.')
+              ? tr('banIP is off.')
               : enabled && Object.keys(changes).length > 0
-                ? tr('banIP is loading the lists again: the ones it has stay as they are, new ones are downloaded.')
+                ? tr('banIP is updating the rules and downloading any new lists.')
                 : !enabled && Object.keys(changes).length > 0
-                  ? tr('Saved. banIP is off: choose a preset or turn it on at the top to start blocking.')
+                  ? tr('Settings saved. Turn on banIP to start blocking traffic.')
                   : undefined,
         });
         setPicked(undefined);
@@ -1070,10 +1068,37 @@ export function ProtectionTab({
         />
         <CardContent className="flex flex-col gap-4">
           <PresetPicker value={ap ? 'off' : preset} onChange={choosePreset} c={c} />
+          {!ap && (
+            <Field
+              id="banip-wireguard"
+              label={tr('Allow WireGuard from blocked addresses')}
+              hint={
+                allowOnly
+                  ? tr('This exception is inactive while banIP only allows listed addresses.')
+                  : tr(
+                      'Allow incoming UDP traffic to the router’s WireGuard ports even from addresses on a blocklist. Leave this off to apply country blocks to remote access.',
+                    )
+              }
+              status={
+                c.managed !== undefined && c.managed.wireguard.length > 0
+                  ? tr('WireGuard UDP ports: {0}', c.managed.wireguard.join(', '))
+                  : tr('No WireGuard listen ports are configured.')
+              }
+            >
+              <Switch
+                id="banip-wireguard"
+                checked={draft.milkflint['wg_through'] === '1'}
+                disabled={allowOnly}
+                onCheckedChange={(on) => {
+                  setDraft((d) => ({ ...d, milkflint: { ...d.milkflint, wg_through: on ? '1' : '0' } }));
+                }}
+              />
+            </Field>
+          )}
           {!ap && preset !== 'off' && <MemoryMeter c={c} opts={draft.options} />}
           {ap && (
             <p className="text-sm text-muted-foreground">
-              {tr('In access point mode banIP stays off: the main router faces the internet.')}
+              {tr('banIP is off in access point mode. Configure protection on your main router.')}
             </p>
           )}
         </CardContent>

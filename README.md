@@ -16,6 +16,10 @@ This is my fork of [REFFIXX/MilkFlint4](https://github.com/REFFIXX/MilkFlint4), 
 - **Guest and IoT networks** keep edits while switched off. You can set a different access point address for each band.
 - **Touchscreen** can show connected devices. Clear **List background opacity** for a solid background.
 
+## Upgrading from an earlier build
+
+If you use WireGuard for remote access, check **banIP → Protection** before you leave your local network. Blocked addresses can no longer reach the router’s WireGuard ports by default. **Allow WireGuard from blocked addresses** lets those addresses send UDP traffic to the router’s WireGuard ports. It does not open forwarded ports or override allowlist-only mode.
+
 ## Installation
 
 > [!IMPORTANT]

@@ -86,6 +86,7 @@
 		"logterm": "^[^\\x01-\\x1f\\x7f]{1,200}$"
 	},
 	"milkflint": {
+		"wg_through": { "type": "enum", "default": "0", "values": [ "0", "1" ] },
 		"schedule": { "type": "enum", "default": "daily", "values": [ "off", "6h", "12h", "daily", "weekly" ] },
 		"time": { "type": "string", "default": "04:00", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
 		"day": { "type": "int", "default": "0", "min": 0, "max": 6 },

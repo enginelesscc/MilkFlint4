@@ -1,8 +1,5 @@
-// banIP's options as the page sets them: the router's spec
-// (source/feed/milkflint-ui/files/features/banip/bin/banip-options.json,
-// which milkflint.banip checks every value against) mirrored here for the
-// page's own checks, then each option's words for the Advanced sheet.
-// tests/banip-model.test.ts checks the two specs agree.
+// Keep these validation rules in sync with banip-options.json in the
+// router's banIP feature. tests/banip-model.test.ts compares the two.
 
 export type OptionType = 'bool' | 'int' | 'enum' | 'string' | 'path' | 'list';
 export type Apply = 'own' | 'restart' | 'none';
@@ -147,6 +144,7 @@ export const ITEMS: Record<ItemKind, string> = {
 
 /** MilkFlint's own banIP settings (milkflint.banip) */
 export const MILKFLINT = {
+  wg_through: { type: 'enum', default: '0', values: ['0', '1'] },
   schedule: { type: 'enum', default: 'daily', values: ['off', '6h', '12h', 'daily', 'weekly'] },
   time: { type: 'string', default: '04:00', pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' },
   day: { type: 'int', default: '0', min: 0, max: 6 },
@@ -186,9 +184,8 @@ function addressOk(v: string): boolean {
 }
 
 /**
- * What's wrong with an option's value, as the router would say it (null:
- * fine), or the reason code milkflint.banip uses. `feeds`: the catalogue's
- * names; `countries`: banIP's country codes.
+ * Return the router's validation error code, or null for a valid option.
+ * Use the current feed catalogue and banIP country codes.
  */
 export function checkValue(
   name: OptionName,
@@ -254,9 +251,8 @@ const same = (a: OptionValue | undefined, z: OptionValue | undefined): boolean =
 };
 
 /**
- * Only what changed, for milkflint.banip set: a value that differs from
- * what's saved, or null to unset one that's set (back to banIP's default).
- * An empty list unsets.
+ * Send only changed options. A null value or an empty list restores
+ * the banIP default.
  */
 export function optionChanges(saved: Options, draft: Options): Options {
   const out: Options = {};
