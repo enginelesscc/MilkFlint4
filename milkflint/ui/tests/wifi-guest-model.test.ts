@@ -20,6 +20,7 @@ import {
   overlaps,
   removal,
   saveWarnings,
+  setsGuestLimit,
   toChanges,
   validate,
 } from '../src/features/wifi-guest/model.ts';
@@ -669,4 +670,16 @@ test('guest security follows the selected bands, including per-band settings', (
   const owe = { ...f, shared: { ...f.shared, encryption: 'owe', key: '' } };
   assert.deepEqual(validate(owe, net, d, []), {});
   assert.equal(add(toChanges(owe, net, d), 'guest_radio2')['key'], undefined);
+});
+
+test('only adding, changing or reactivating a guest limit needs an offloading decision', () => {
+  const limited = form({ downMbit: '50' });
+  const off = { ...limited, enabled: false };
+  assert.equal(setsGuestLimit(limited, undefined), true);
+  assert.equal(setsGuestLimit(off, undefined), false);
+  assert.equal(setsGuestLimit(limited, off), true);
+  assert.equal(setsGuestLimit(off, limited), false);
+  assert.equal(setsGuestLimit({ ...off, upMbit: '10' }, off), true);
+  assert.equal(setsGuestLimit(form(), limited), false);
+  assert.equal(setsGuestLimit({ ...limited, shared: { ...limited.shared, key: 'changed-password' } }, limited), false);
 });

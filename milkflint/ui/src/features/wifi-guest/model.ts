@@ -1,10 +1,6 @@
-// The guest networks' settings as the page edits them, and the UCI changes
-// that make them. Each network is its own interface (guest, guest2, guest3)
-// with a bridge, a DHCP pool, a firewall zone out to the internet only, an
-// optional speed limit (SQM) and an access point per band; a band can share
-// the network's name, security and password or have its own. What the page
-// calls a network ("Guests", "Smart home") is MilkFlint's own setting
-// (milkflint.<id>.label): OpenWrt has nowhere for it.
+// Each guest network has its own bridge, DHCP pool, firewall zone and
+// optional speed limit. Each band can inherit the network credentials
+// or use its own. MilkFlint stores the display name in milkflint.<id>.label.
 import { tr } from '@/lib/i18n';
 import { ipToInt, isValidUnicastMac, normalizeMac } from '@/lib/api/network';
 import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
@@ -310,6 +306,14 @@ export type Errors = Partial<Record<string, string>>;
 /** A speed limit as typed: '' (none) or Mbit/s, to a tenth. */
 export function speedOk(v: string): boolean {
   return v === '' || (/^\d+(\.\d)?$/.test(v) && Number(v) >= 0.5 && Number(v) <= 10000);
+}
+
+// The bridge can stay up while its radios are off. Editing an existing
+// limit still updates SQM, but changing a password must leave offloading alone.
+export function setsGuestLimit(form: NetForm, saved: NetForm | undefined): boolean {
+  if (form.downMbit === '' && form.upMbit === '') return false;
+  if (saved === undefined) return form.enabled;
+  return (form.enabled && !saved.enabled) || form.downMbit !== saved.downMbit || form.upMbit !== saved.upMbit;
 }
 
 // A simple switch-off must still work with credentials set outside MilkFlint.

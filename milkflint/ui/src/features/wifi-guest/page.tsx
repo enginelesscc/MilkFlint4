@@ -1,9 +1,4 @@
-// Guest Wi-Fi: networks of their own for visitors and smart-home devices. The
-// page opens on the answer (each guest network, on or off, the devices on it
-// now and the QR code to join it), then the chosen network's settings in
-// tiers, with what its devices may reach and who's on it beside them. A new
-// network starts from what it's for (visitors or smart home); every setting
-// can change before it's saved.
+// Guest Wi-Fi networks, connected devices and access rules.
 import { tr, trNodes } from '@/lib/i18n';
 import { PlusIcon, TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useCallback, useState } from 'react';
@@ -34,6 +29,7 @@ import {
   newForm,
   removal,
   saveWarnings,
+  setsGuestLimit,
   toChanges,
   validate,
 } from './model';
@@ -49,11 +45,12 @@ export function GuestWifiPage(): ReactElement {
   const [kinds, setKinds] = useState<Partial<Record<GuestId, Kind>>>({});
   const [adding, setAdding] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<NetData>();
-  // hardware offloading with WED turns the speed limits off; setting one here turns WED off
+  const [disableOffload, setDisableOffload] = useState(false);
   const wed = useWed();
   const reloadWed = wed.reload;
   const onApplied = useCallback(() => {
     setEdit(undefined);
+    setDisableOffload(false);
     setKinds({});
     reload();
     reloadWed();
@@ -80,9 +77,18 @@ export function GuestWifiPage(): ReactElement {
   };
   const changed = (f: NetForm): boolean => JSON.stringify(f) !== JSON.stringify(saved.find((s) => s.id === f.id));
   const dirty = edit !== undefined && (edit.length !== saved.length || edit.some(changed));
-  const invalid = forms.some((f) => changed(f) && Object.keys(errorsOf(f)).length > 0);
-  // a save would set a speed limit
-  const limitAsked = edit !== undefined && forms.some((f) => changed(f) && (f.downMbit !== '' || f.upMbit !== ''));
+  const limitAsked = forms.some((f) =>
+    setsGuestLimit(
+      f,
+      saved.find((s) => s.id === f.id),
+    ),
+  );
+  const hasLimits = forms.some((f) => f.enabled && (f.downMbit !== '' || f.upMbit !== ''));
+  const offloadConflict = !wed.on && wed.hardware && limitAsked && !disableOffload;
+  const invalid =
+    offloadConflict ||
+    (limitAsked && wed.hasQueues === undefined) ||
+    forms.some((f) => changed(f) && Object.keys(errorsOf(f)).length > 0);
   const current = forms.find((f) => f.id === selected) ?? forms[0];
   const currentNet = current === undefined ? undefined : netOf(current);
   const errors = current === undefined ? {} : errorsOf(current);
@@ -146,13 +152,33 @@ export function GuestWifiPage(): ReactElement {
       />
       <div className="flex flex-col gap-4">
         {wed.on && (
-          <WedNotice title={tr('Speed limits are off: hardware offloading (WED) is on')} turningOff={limitAsked}>
+          <WedNotice title={tr('An old WED setting is blocking guest speed limits')} turningOff={limitAsked}>
             {limitAsked
-              ? tr('Hardware offloading (WED) bypasses the queue that enforces the speed limit.')
-              : tr(
-                  'Hardware offloading (WED) bypasses speed limits. Setting a limit here turns off WED. Existing limits then apply again. Guest isolation is unaffected.',
-                )}
+              ? tr('Saving will turn off hardware flow offloading to enforce this limit.')
+              : tr('Set a speed limit to clear the saved WED setting. This does not change guest isolation.')}
           </WedNotice>
+        )}
+        {!wed.on && wed.hardware && (limitAsked || hasLimits) && (
+          <Alert variant="warning">
+            <TriangleAlertIcon />
+            <AlertDescription>
+              {limitAsked && disableOffload
+                ? tr('Saving will turn off hardware flow offloading to enforce this limit.')
+                : tr('Hardware flow offloading bypasses guest speed limits. Software offloading can stay on.')}
+              {offloadConflict && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-2 h-auto min-h-8 max-w-full py-1 whitespace-normal"
+                  onClick={() => {
+                    setDisableOffload(true);
+                  }}
+                >
+                  {tr('Disable hardware offloading when I save')}
+                </Button>
+              )}
+            </AlertDescription>
+          </Alert>
         )}
         <ApplyStatus state={state} />
         {error !== undefined && data === undefined ? (
@@ -218,11 +244,12 @@ export function GuestWifiPage(): ReactElement {
             const net = netOf(f);
             return net === undefined ? [] : toChanges(f, net, data);
           });
-          // a speed limit is WED off: its changes first, so this page's own stand
-          void apply([...(wed.on && limitAsked ? wed.offChanges() : []), ...changes]);
+          const prepare = limitAsked && (wed.on || (wed.hardware && disableOffload));
+          void apply([...(prepare ? wed.offChanges({ forShaping: true }) : []), ...changes]);
         }}
         onRevert={() => {
           setEdit(undefined);
+          setDisableOffload(false);
           setKinds({});
         }}
       />
