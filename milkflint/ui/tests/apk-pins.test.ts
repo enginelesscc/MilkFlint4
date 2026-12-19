@@ -31,7 +31,7 @@ const db: Pkg[] = [
   { name: 'gawk', version: '5.3.2-r2', origin: '/build/feed/overrides/gawk' },
   { name: 'sqm-scripts', version: '1.8.0-r3', origin: 'feeds/base/milkflint/sqm-scripts' },
   { name: 'banip', version: '1.9.1-r2', origin: 'feeds/packages/feeds/packages/net/banip' },
-  { name: 'adguardhome', version: '0.107.80-r1', origin: 'feeds/base/milkflint/adguardhome' },
+  { name: 'adguardhome', version: '1.0.2-r1', origin: 'feeds/base/milkflint/adguardhome' },
   { name: 'ucode', version: '2026.01.16~85922056-r2', origin: 'feeds/base/utils/ucode' },
   { name: 'kmod-mt7915e', version: '6.12.115.2026.10.08~467ae2e3-r3', origin: 'feeds/base/kernel/mt76' },
 ];
@@ -124,6 +124,18 @@ test('an entry the world already gives a version or a conflict is left alone, an
   assert.ok(!got.some((l) => l.startsWith('hostapd-common=') || l.startsWith('wpad-basic-mbedtls=') || l.startsWith('gawk=')));
 });
 
+test('pin the bundled AdGuard Home version unless a repository or version was explicitly selected', () => {
+  for (const entry of ['adguardhome', 'adguardhome@private', 'adguardhome=1.0.1-r1', 'adguardhome><abc']) {
+    const expected = entry === 'adguardhome' ? 'adguardhome=1.0.2-r1' : entry;
+    const updated = run(`${entry}\n`).world;
+    assert.deepEqual(
+      lines(updated).filter((s) => s.startsWith('adguardhome')),
+      [expected],
+    );
+    assert.equal(run(updated).world, updated);
+  }
+});
+
 test('a second run changes nothing', () => {
   const once = run(world).world;
   assert.equal(run(once).world, once);
@@ -144,10 +156,10 @@ test('without a package database it leaves the world alone, and succeeds', () =>
   assert.equal(r.world, world);
 });
 
-test('its lists: hostapd’s folder, the overrides by name and banIP; not AdGuard Home, nor kernel modules', () => {
+test('pin local package overrides and leave kernel modules to OpenWrt', () => {
   const block = /# BEGIN generated\n([\s\S]*?)# END generated/.exec(script)?.[1] ?? '';
-  for (const want of [HOSTAPD, 'feeds/base/network/config/firewall4', 'gawk', 'sqm-scripts', 'banip']) {
+  for (const want of [HOSTAPD, 'feeds/base/network/config/firewall4', 'adguardhome', 'gawk', 'sqm-scripts', 'banip']) {
     assert.ok(block.split(/\s+/).includes(want), want);
   }
-  assert.ok(!/adguardhome|feeds\/base\/kernel\//.test(block));
+  assert.ok(!block.includes('feeds/base/kernel/'));
 });
