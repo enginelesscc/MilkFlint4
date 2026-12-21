@@ -11,7 +11,7 @@ import {
   hintName,
   inAnySubnet,
   ipToInt,
-  isReachable,
+  isWiredReachable,
   isUplinkInterface,
   type Ipv4Subnet,
   localIpv4Subnets,
@@ -141,7 +141,7 @@ export async function loadClients(prev?: ClientsCounters): Promise<{ data: Clien
   for (const n of neighbors) {
     if (own.has(n.ip) || !inAnySubnet(n.ip, nets)) continue;
     const d = get(n.mac);
-    const online = isReachable(n);
+    const online = isWiredReachable(n);
     if (!d.online || online) d.ip = n.ip;
     d.online ||= online;
   }

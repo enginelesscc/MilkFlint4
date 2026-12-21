@@ -13,6 +13,7 @@ import {
   ipToInt,
   isPrivateMac,
   isReachable,
+  isWiredReachable,
   isUplinkInterface,
   localIpv4Subnets,
   subnetOf,
@@ -68,6 +69,45 @@ test('a neighbour is online while the kernel can still reach it, including an id
   assert.equal(isReachable(n(0x80)), true, 'permanent');
   assert.equal(isReachable(n(0x01)), false, 'incomplete');
   assert.equal(isReachable(n(0x20)), false, 'failed');
+});
+
+test('a stale bridge neighbour on a wireless port or flushed from the bridge is not treated as wired online', () => {
+  assert.equal(
+    isWiredReachable({
+      ip: '192.168.1.50',
+      mac: 'aa:00:00:00:00:10',
+      dev: 'br-lan',
+      state: 0x04,
+      bridge: true,
+      port: 'phy1-ap0',
+      wireless: true,
+    }),
+    false,
+  );
+  assert.equal(
+    isWiredReachable({
+      ip: '192.168.1.50',
+      mac: 'aa:00:00:00:00:10',
+      dev: 'br-lan',
+      state: 0x04,
+      bridge: true,
+    }),
+    false,
+  );
+  assert.equal(
+    isWiredReachable({
+      ip: '192.168.1.20',
+      mac: 'aa:00:00:00:00:20',
+      dev: 'br-lan',
+      state: 0x04,
+      bridge: true,
+      port: 'lan3',
+      wireless: false,
+    }),
+    true,
+  );
+  // Fallback when bridge FDB metadata isn't available (older rpcd / mock)
+  assert.equal(isWiredReachable({ ip: '192.168.1.20', mac: 'aa:00:00:00:00:20', dev: 'br-lan', state: 0x04 }), true);
 });
 
 test('local subnets are every interface except the internet side', () => {

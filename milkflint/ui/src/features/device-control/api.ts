@@ -6,7 +6,7 @@
 // time and resume go there too, applied at once without a firewall reload.
 import { tr } from '@/lib/i18n';
 import { z } from 'zod';
-import { getNeighbors, isPrivateMac, isReachable } from '@/lib/api/network';
+import { getNeighbors, isPrivateMac, isWiredReachable } from '@/lib/api/network';
 import { getConfig, type Section } from '@/lib/api/uci';
 import { parseFirewall } from '../firewall/model';
 import { getAccessPoints } from '@/lib/api/wireless';
@@ -148,7 +148,7 @@ export async function loadDeviceControl(): Promise<DcData> {
     getNeighbors().catch(() => []),
     getAccessPoints().catch(() => []),
   ]);
-  const online = new Set(neighbors.filter(isReachable).map((n) => n.mac.toLowerCase()));
+  const online = new Set(neighbors.filter(isWiredReachable).map((n) => n.mac.toLowerCase()));
   const ssid = new Map<string, string | undefined>();
   for (const ap of aps) {
     for (const s of ap.stations) {

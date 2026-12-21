@@ -5,7 +5,7 @@
 import { tr } from '@/lib/i18n';
 import type { FeatureId } from '@/features/ids';
 import { niceCeil } from '@/components/charts/path';
-import { inSubnet, isReachable, type Neighbor } from '@/lib/api/network';
+import { inSubnet, isWiredReachable, type Neighbor } from '@/lib/api/network';
 import { formatBitrate, formatNumber, formatPercent } from '@/lib/format';
 import type { Sample as ProbeSample } from '../network-quality/api';
 import { possibleSamples, possibleTime } from '../network-quality/plausible';
@@ -30,7 +30,7 @@ export function wiredDevices(
   for (const n of neighbors) {
     const mac = n.mac.toLowerCase();
     if (own.has(n.ip) || skipIps.has(n.ip) || wifiMacs.has(mac)) continue;
-    if (!lans.some((l) => inSubnet(n.ip, l.address, l.mask)) || !isReachable(n)) continue;
+    if (!lans.some((l) => inSubnet(n.ip, l.address, l.mask)) || !isWiredReachable(n)) continue;
     macs.add(mac);
   }
   return macs.size;

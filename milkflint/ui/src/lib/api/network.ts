@@ -117,7 +117,15 @@ export function ipv4(iface: NetworkInterface | undefined): string | undefined {
   return a === undefined ? undefined : `${a.address}/${String(a.mask)}`;
 }
 
-const neighborSchema = z.object({ ip: z.string(), mac: z.string(), dev: z.string(), state: z.number() });
+const neighborSchema = z.object({
+  ip: z.string(),
+  mac: z.string(),
+  dev: z.string(),
+  state: z.number(),
+  port: z.string().optional(),
+  wireless: z.boolean().optional(),
+  bridge: z.boolean().optional(),
+});
 export type Neighbor = z.output<typeof neighborSchema>;
 
 /** IPv4 neighbours from the kernel, with their reachability state. */
@@ -136,6 +144,12 @@ const NUD_PERMANENT = 0x80;
 
 export function isReachable(n: Neighbor): boolean {
   return (n.state & (NUD_REACHABLE | NUD_STALE | NUD_DELAY | NUD_PROBE | NUD_PERMANENT)) !== 0;
+}
+
+// A Wi-Fi client can leave an ARP entry behind after it disconnects.
+// Count it through the access point while associated, never as a wired client.
+export function isWiredReachable(n: Neighbor): boolean {
+  return isReachable(n) && n.wireless !== true && (n.bridge !== true || n.port !== undefined);
 }
 
 // Include common secondary uplinks such as wanb, wan2 and wwan.
