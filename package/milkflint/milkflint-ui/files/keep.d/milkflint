@@ -1,0 +1,5 @@
+/etc/nlbwmon
+/etc/milkflint/usage-history.json
+/etc/milkflint/netquality.json
+/root/milkflint-netquality
+/root/milkflint-wifi

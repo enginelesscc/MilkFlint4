@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=milkflint-ui
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=8
+PKG_RELEASE:=9
 PKG_LICENSE:=MIT
 PKG_BUILD_DEPENDS:=ucode/host
 
@@ -100,6 +100,9 @@ define Package/milkflint-ui/install
 	# handler in postinst to avoid an opkg file ownership collision.
 	$(INSTALL_DIR) $(1)/usr/share/milkflint
 	$(INSTALL_BIN) ./files/luci-redirect.cgi $(1)/usr/share/milkflint/luci-redirect.cgi
+	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
+	$(INSTALL_DATA) ./files/keep.d/milkflint $(1)/lib/upgrade/keep.d/milkflint
+	$(INSTALL_DATA) ./files/upgrade/milkflint.sh $(1)/lib/upgrade/milkflint.sh
 	$(INSTALL_DATA) ./files/acl.json $(1)/usr/share/rpcd/acl.d/milkflint-ui.json
 	$(INSTALL_DATA) ./files/rpcd.uc $(1)/usr/share/rpcd/ucode/milkflint
 	$(INSTALL_BIN) ./files/uci-defaults.sh $(1)/etc/uci-defaults/90-milkflint-ui

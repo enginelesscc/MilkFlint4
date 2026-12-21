@@ -1,21 +1,22 @@
 #!/usr/bin/ucode
-// MilkFlint 24 h data-usage history (procd instance on milkflint-data-statistics).
-// Every INTERVAL seconds it snapshots nlbwmon's per-MAC totals for the current
-// accounting period and keeps the last KEEP seconds in /tmp (RAM tmpfs — not
-// flash). Off by default (milkflint.datastats.history); when off the init script
-// deletes the state file. Samples are absolute counters; the UI diffs them.
+// Record per-device byte counts every five minutes. The UI calculates the
+// difference between samples. Turning off history removes both copies.
 'use strict';
 
+import { save_snapshot } from '/usr/libexec/milkflint/history.uc';
 import { cursor } from 'uci';
-import { readfile, writefile, rename, mkdir, popen, unlink, access } from 'fs';
+import { readfile, mkdir, popen, unlink, access } from 'fs';
 
 const DIR = '/tmp/milkflint';
 const STATE = DIR + '/usage-history.json';
+const SAVED_STATE = '/etc/milkflint/usage-history.json';
 const INTERVAL = 300;	// 5 minutes
+const SAVE_EVERY = 1800;	// 30 minutes between flash checkpoints
 const KEEP = 24 * 3600;
 
 function history_on() {
-	return cursor().get('milkflint', 'datastats', 'history') == '1';
+	const cfg = cursor().get_all('milkflint', 'datastats');
+	return cfg?.history == '1' && cfg.enabled != '0';
 }
 
 function now_ms() {
@@ -60,7 +61,8 @@ function snapshot() {
 
 function load_samples() {
 	try {
-		const prev = json(readfile(STATE) ?? 'null');
+		const raw = readfile(STATE) ?? readfile(SAVED_STATE) ?? 'null';
+		const prev = json(raw);
 		if (type(prev?.samples) == 'array')
 			return prev.samples;
 	}
@@ -70,34 +72,44 @@ function load_samples() {
 	return [];
 }
 
-function save(samples) {
+function save(samples, persist) {
 	mkdir(DIR);
-	writefile(STATE + '.tmp', sprintf('%J', { interval: INTERVAL, samples }));
-	rename(STATE + '.tmp', STATE);
+	const payload = sprintf('%J', { interval: INTERVAL, samples });
+	save_snapshot(STATE, payload);
+	if (persist) {
+		mkdir('/etc/milkflint');
+		save_snapshot(SAVED_STATE, payload);
+	}
 }
 
 function prune(samples, now) {
 	const cut = now - KEEP;
-	return filter(samples, (s) => (s?.t ?? 0) > cut);
+	return filter(samples, (s) => (s?.t ?? 0) > cut && s.t <= now);
 }
 
 if (!history_on()) {
 	unlink(STATE);
+	unlink(SAVED_STATE);
 	exit(0);
 }
 
 let samples = prune(load_samples(), time());
+let saved_at = time();
 
 while (true) {
 	if (!history_on()) {
 		unlink(STATE);
+		unlink(SAVED_STATE);
 		exit(0);
 	}
 	const started = now_ms();
 	const t = time();
 	push(samples, { t, d: snapshot() });
 	samples = prune(samples, t);
-	save(samples);
+	const persist = (t - saved_at >= SAVE_EVERY || t < saved_at);
+	save(samples, persist);
+	if (persist)
+		saved_at = t;
 
 	const wait = INTERVAL * 1000 - (now_ms() - started);
 	if (wait > 0)

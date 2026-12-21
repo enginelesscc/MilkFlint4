@@ -1,6 +1,6 @@
 #!/bin/sh
 # Data Statistics is on until it's turned off on its page.
-# Last 24 hours history stays off until turned on (samples live in /tmp only).
+# The optional 24-hour history starts disabled.
 [ -f /etc/config/milkflint ] || touch /etc/config/milkflint
 if ! uci -q get milkflint.datastats > /dev/null; then
 	uci -q batch <<-UCI
@@ -20,7 +20,7 @@ fi
 #   private WAN address) the router's own traffic shows up as a device:
 #   count the LAN only;
 # - it keeps its database in RAM, so every restart loses the month so far:
-#   write it to persistent storage daily and at shutdown.
+#   write it to persistent storage hourly and at shutdown.
 s='nlbwmon.@nlbwmon[0]'
 uci -q get "$s" > /dev/null || exit 0
 if [ "$(uci -q get "$s.local_network")" = "192.168.0.0/16 172.16.0.0/12 10.0.0.0/8 lan" ]; then
@@ -29,6 +29,9 @@ if [ "$(uci -q get "$s.local_network")" = "192.168.0.0/16 172.16.0.0/12 10.0.0.0
 fi
 if [ "$(uci -q get "$s.database_directory")" = "/var/lib/nlbwmon" ]; then
 	uci set "$s.database_directory=/etc/nlbwmon"
+fi
+if [ "$(uci -q get "$s.commit_interval")" = "24h" ] || [ -z "$(uci -q get "$s.commit_interval")" ]; then
+	uci set "$s.commit_interval=1h"
 fi
 uci commit nlbwmon
 exit 0

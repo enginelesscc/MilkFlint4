@@ -1,26 +1,12 @@
 #!/usr/bin/ucode
-// MilkFlint network quality probe (procd service milkflint-network-quality, ui
-// feature "network-quality"). Every `interval` seconds it times a ping to
-// the WAN gateway, a ping to an internet target and a DNS lookup at each DNS
-// server devices use (dns-path.uc: where dnsmasq sends their lookups, which
-// may be a DNS program set up outside MilkFlint, or a program answering on
-// port 53 instead of dnsmasq), and keeps the last hour of samples in RAM for the
-// milkflint.netquality rpcd object, with whether the gateway has ever
-// answered (many providers' gateways never answer pings: the page and the
-// log keeper leave those out rather than call them lost). Once a minute it
-// also pings one server each in the UK, Europe and the US (`routes`), to
-// tell a slower route abroad from a slower line: big DNS services answer
-// from the nearest city, so these are servers made for latency tests, each
-// in one place, pinged once each, their addresses looked up once an hour.
-// Each minute's rounds are summed up in one line of a day file under
-// /root (`history_days`, 7 by default), for the page's 24 h and 7 d views,
-// and each quarter hour's in a -15m file beside it: appended, never
-// rewritten, whole days deleted when they're too old.
-// It only reads and measures.
+// Measure gateway, internet and DNS response times. Keep one hour of live
+// samples in RAM. When history is enabled, save the live samples every
+// 15 minutes and append minute summaries to the daily files.
 'use strict';
 
+import { save_snapshot } from '/usr/libexec/milkflint/history.uc';
 import { cursor } from 'uci';
-import { readfile, writefile, rename, mkdir, popen, open, lsdir, unlink } from 'fs';
+import { readfile, mkdir, popen, open, lsdir, unlink } from 'fs';
 import * as dnspath from '/usr/libexec/milkflint/dns-path.uc';
 
 let resolv = null;
@@ -33,6 +19,8 @@ catch (e) {
 
 const DIR = '/tmp/milkflint';
 const STATE = DIR + '/netquality.json';
+const SAVED_STATE = '/etc/milkflint/netquality.json';
+const SAVE_EVERY = 900;		// s between flash checkpoints of the 1 h live buffer
 const HISTORY = '/root/milkflint-netquality';	// <YYYY-MM-DD>.jsonl, UTC days
 const ROUTE_EVERY = 60;		// s between route pings
 const RESOLVE_EVERY = 3600;	// s before a route's address is looked up again
@@ -297,11 +285,15 @@ let minute = null, minute_rounds = [];	// the rounds of the minute so far
 // since the gateway changed; kept when this starts again)
 let gw_addr = null, gw_answers = false;
 let route_at = 0;	// when the routes were last pinged
+let saved_at = time();	// when the live buffer was last copied to flash
 try {
-	const prev = json(readfile(STATE) ?? 'null');
-	if (type(prev?.samples) == 'array')
-		samples = prev.samples;
-	if (prev?.targets?.gateway != null && prev?.gateway_answers == true) {
+	const raw = readfile(STATE) ?? (settings().history_days > 0 ? readfile(SAVED_STATE) : null) ?? 'null';
+	const prev = json(raw);
+	if (type(prev?.samples) == 'array') {
+		const now = time();
+		samples = filter(prev.samples, (x) => (x?.t ?? 0) > now - 3600 && x.t <= now);
+	}
+	if (length(samples) && prev?.targets?.gateway != null && prev?.gateway_answers == true) {
 		gw_addr = prev.targets.gateway;
 		gw_answers = true;
 	}
@@ -350,10 +342,12 @@ while (true) {
 		minute_rounds = [];
 	minute = m;
 	push(minute_rounds, sample);
+	while (length(samples) && samples[0].t <= sample.t - 3600)
+		shift(samples);
 	if (length(samples) > keep)
 		samples = slice(samples, length(samples) - keep);
 
-	writefile(STATE + '.tmp', sprintf('%J', {
+	const payload = sprintf('%J', {
 		interval: s.interval,
 		targets: {
 			gateway: gw, internet: s.ping_target, dns_server: dns_ts[0].addr ?? dns_ts[0].host, dns_domain: s.dns_domain,
@@ -363,8 +357,13 @@ while (true) {
 		resolver: resolv ? 'resolv' : 'nslookup',
 		gateway_answers: (gw != null) ? gw_answers : null,
 		samples
-	}));
-	rename(STATE + '.tmp', STATE);
+	});
+	save_snapshot(STATE, payload);
+	if (s.history_days > 0 && (sample.t - saved_at >= SAVE_EVERY || sample.t < saved_at)) {
+		mkdir('/etc/milkflint');
+		save_snapshot(SAVED_STATE, payload);
+		saved_at = sample.t;
+	}
 
 	const wait = s.interval * 1000 - (now_ms() - started);
 	if (wait > 0)

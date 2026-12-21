@@ -1,0 +1,47 @@
+#!/usr/bin/ucode
+'use strict';
+
+import { lstat, lsdir, readfile, realpath } from 'fs';
+import { cursor } from 'uci';
+
+// The restore page accepts 32 MiB. Count uncompressed files and leave
+// room for archive headers, directory entries and changes during the backup.
+let remaining = 30 * 1024 * 1024;
+const saved = {};
+const list = readfile(ARGV[0]);
+if (list == null)
+	exit(1);
+for (let path in split(list, '\n')) {
+	if (!path || saved[path])
+		continue;
+	saved[path] = true;
+	remaining -= (lstat(path)?.size ?? 0) + 1024;
+}
+
+function include_file(path) {
+	if (remaining <= 0 || saved[path])
+		return;
+	const st = lstat(path);
+	if (st?.type != 'file' || st.size + 1024 > remaining || realpath(path) != path)
+		return;
+	remaining -= st.size + 1024;
+	saved[path] = true;
+	print(path, '\n');
+}
+
+// Only include known data files. The same directory holds active login sessions.
+const base = '/srv/adguardhome';
+include_file(base + '/data/stats.db');
+if (cursor().get('milkflint', 'logs', 'persist') == '1') {
+	for (let suffix in ['', '.old'])
+		for (let name in ['system', 'wifi', 'dns', 'debug', 'banip'])
+			include_file('/root/milkflint-logs/' + name + '.log' + suffix);
+	include_file(base + '/querylog/querylog.json');
+	include_file(base + '/querylog/querylog.json.1');
+}
+
+// AdGuard Home can download missing filter lists again.
+const filters = base + '/data/filters';
+for (let name in sort(lsdir(filters) ?? []))
+	if (match(name, /^[0-9]+\.txt$/))
+		include_file(filters + '/' + name);
