@@ -71,17 +71,15 @@ const failHints = [
 ];
 
 async function login(page) {
-  // The app polls ubus continuously; waiting for networkidle can never finish.
+  // The production loader fetches the manifest after DOMContentLoaded.
+  // Wait for the form and the signed-in navigation on each fresh browser context.
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
-  const password = page.locator('input[type="password"]');
-  if (await password.count()) {
-    await password.fill('sim');
-    await page
-      .getByRole('button', { name: /log in|sign in|continue/i })
-      .first()
-      .click();
-    await page.waitForTimeout(800);
-  }
+  await page.locator('input[type="password"]').fill('sim', { timeout: 15_000 });
+  await page
+    .getByRole('button', { name: /log in|sign in|continue/i })
+    .first()
+    .click();
+  await page.locator('nav[aria-label]').first().waitFor({ state: 'attached', timeout: 15_000 });
 }
 
 async function checkPage(page, id, require4k = false) {
@@ -101,16 +99,18 @@ async function checkPage(page, id, require4k = false) {
     const mainWidthPx = mainEl ? mainEl.getBoundingClientRect().width : 0;
     const theme = document.documentElement.getAttribute('data-theme');
     const darkmode = document.documentElement.getAttribute('data-darkmode');
-    return { body, logoHasFour, scrollW, innerW, rootFontPx, mainWidthPx, theme, darkmode };
+    const signedIn = document.querySelector('nav[aria-label]') !== null;
+    return { body, signedIn, logoHasFour, scrollW, innerW, rootFontPx, mainWidthPx, theme, darkmode };
   });
   const hits = failHints.filter((h) => metrics.body.includes(h));
   const overflow = metrics.scrollW > metrics.innerW + 1;
   const scaleBad = require4k && (metrics.rootFontPx < 18 || metrics.mainWidthPx <= 1536);
-  const ok = hits.length === 0 && !overflow && !scaleBad;
+  const ok = metrics.signedIn && hits.length === 0 && !overflow && !scaleBad;
   return {
     id,
     ok,
     hits,
+    signedIn: metrics.signedIn,
     overflow,
     scaleBad,
     scrollW: metrics.scrollW,
@@ -170,7 +170,8 @@ const allOk =
   uhd4k.consoleErrors.length === 0 &&
   uhd4k.theme === 'monokai-milk' &&
   uhd4k.darkmode === 'true' &&
-  desktop.logoOk;
+  desktop.logoOk &&
+  uhd4k.logoOk;
 
 console.log(JSON.stringify({ allOk, desktop, uhd4k }, null, 2));
 process.exit(allOk ? 0 : 1);
