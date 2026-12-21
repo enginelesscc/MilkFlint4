@@ -3,7 +3,7 @@
 // `ethtool -x`; it never changes anything. ubus object "milkflint".
 'use strict';
 
-import { readfile, lsdir, popen, realpath } from 'fs';
+import { access, readfile, lsdir, popen, realpath } from 'fs';
 
 let rtnl = null;
 try {
@@ -483,15 +483,37 @@ function signal_process(req) {
 }
 
 const methods = {
-	// IPv4 neighbours with the kernel's reachability state (NUD_*).
-	// The UI treats REACHABLE, STALE, DELAY, PROBE and PERMANENT as online.
+	// Match IPv4 neighbours to bridge ports. ARP entries can outlive a Wi-Fi connection.
 	neighbors: {
 		call: function() {
 			const out = [];
-			for (let n in (rtnl ? rtnl.request(rtnl.const.RTM_GETNEIGH, rtnl.const.NLM_F_DUMP, { family: rtnl.const.AF_INET }) : null) ?? []) {
+			if (!rtnl)
+				return { neighbors: out };
+			const fdb = {};
+			const wireless = {};
+			const entries = rtnl.request(rtnl.const.RTM_GETNEIGH, rtnl.const.NLM_F_DUMP, { family: rtnl.const.AF_BRIDGE });
+			for (let e in entries ?? []) {
+				// Skip local addresses and entries without a bridge master.
+				if (!e.master || !e.dev || !e.lladdr || e.dev == e.master || ((e.state ?? 0) & 0x80))
+					continue;
+				fdb[e.master] ??= {};
+				fdb[e.master][lc(e.lladdr)] = e.dev;
+			}
+			for (let n in rtnl.request(rtnl.const.RTM_GETNEIGH, rtnl.const.NLM_F_DUMP, { family: rtnl.const.AF_INET }) ?? []) {
 				if (n.dev == 'lo' || !n.lladdr || n.lladdr == '00:00:00:00:00:00')
 					continue;
-				push(out, { ip: n.dst, mac: n.lladdr, dev: n.dev, state: n.state });
+				const row = { ip: n.dst, mac: n.lladdr, dev: n.dev, state: n.state };
+				const table = fdb[n.dev];
+				if (table != null || (entries != null && access(`/sys/class/net/${n.dev}/bridge`))) {
+					row.bridge = true;
+					const port = table?.[lc(n.lladdr)];
+					if (port != null) {
+						row.port = port;
+						wireless[port] ??= !!(access(`/sys/class/net/${port}/phy80211`) || access(`/sys/class/net/${port}/wireless`));
+						row.wireless = wireless[port];
+					}
+				}
+				push(out, row);
 			}
 			return { neighbors: out };
 		}
