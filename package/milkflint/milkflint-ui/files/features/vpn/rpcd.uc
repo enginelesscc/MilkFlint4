@@ -3,7 +3,7 @@
 // Live WireGuard status excludes private and preshared keys.
 'use strict';
 
-import { access, popen, readfile, writefile, rename, mkdir, unlink } from 'fs';
+import { access, chmod, mkdtemp, popen, readfile, writefile, rename, mkdir, rmdir, unlink } from 'fs';
 import { cursor } from 'uci';
 
 const WG = '/usr/bin/wg';
@@ -163,10 +163,18 @@ function save_profiles(active, profiles) {
 	const text = sprintf('%J', { active, profiles });
 	if (length(text) > MAX_BYTES)
 		return { error: 'size' };
-	mkdir(DIR);
-	if (!writefile(`${PROFILES}.tmp`, text) || !rename(`${PROFILES}.tmp`, PROFILES))
+	mkdir(DIR, 0o700);
+	// The parent directory also contains files used by other services.
+	// Keep the new profiles private even before the final rename.
+	const dir = mkdtemp(DIR + '/.vpn.XXXXXX');
+	if (!dir)
 		return { error: 'write' };
-	return null;
+	const tmp = dir + '/profiles.json';
+	const ok = writefile(tmp, text) == length(text) && chmod(tmp, 0o600) && rename(tmp, PROFILES);
+	if (!ok)
+		unlink(tmp);
+	rmdir(dir);
+	return ok ? null : { error: 'write' };
 }
 
 function wg_dump() {

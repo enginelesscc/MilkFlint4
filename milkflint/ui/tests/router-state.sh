@@ -167,3 +167,180 @@ assert(load_profiles().error == 'read');
 UCODE
 ucode "$tmp/profiles.uc"
 echo "VPN profile store checks passed"
+
+cat > "$tmp/save.uc" <<'UCODE'
+const DIR = '/etc/milkflint', PROFILES = 'test.json', MAX_BYTES = 131072;
+let short = false, private_file = false, installed = 0, removed = 0, allowed = true;
+function mkdir() {}
+function mkdtemp() { return 'private'; }
+function rmdir() {}
+function writefile(path, text) { return length(text) - (short ? 1 : 0); }
+function chmod(path, mode) { private_file = mode == 0o600; return allowed; }
+function rename(tmp, file) {
+	if (file == PROFILES) assert(private_file);
+	installed++;
+	return true;
+}
+function unlink(path) { removed++; }
+UCODE
+sed -n '/^function save_profiles(/,/^}/p' vpn/rpcd.uc >> "$tmp/save.uc"
+sed -n '/^export function save_snapshot(/,/^};/p' data-statistics/bin/history.uc | sed 's/^export //' >> "$tmp/save.uc"
+cat >> "$tmp/save.uc" <<'UCODE'
+assert(save_profiles(null, []) == null && installed == 1);
+allowed = false;
+assert(save_profiles(null, []).error == 'write' && installed == 1 && removed == 1);
+allowed = true;
+short = true;
+assert(save_profiles(null, []).error == 'write' && installed == 1 && removed == 2);
+save_snapshot('history', 'data');
+assert(installed == 1 && removed == 3);
+short = false;
+save_snapshot('history', 'data');
+assert(installed == 2);
+UCODE
+ucode "$tmp/save.uc"
+
+sed -n '/^function connection(/,/^}/p' notifications/rpcd.uc > "$tmp/notification.uc"
+cat >> "$tmp/notification.uc" <<'UCODE'
+const c = { server: 'https://example.org', token: 'fixture', topic: 'old' };
+const a = { server: c.server, topic: 'new', token: '', token_set: false };
+assert(connection(c, a) == null && c.topic == 'new' && c.token == 'fixture');
+a.server = 'https://different.example.org';
+assert(connection(c, a).error && c.server != a.server);
+a.token_set = true;
+a.token = 'line\nbreak';
+assert(connection(c, a).error && c.token == 'fixture');
+a.token = '';
+assert(connection(c, a) == null && c.server == a.server && c.token == '');
+UCODE
+ucode "$tmp/notification.uc"
+
+cat > "$tmp/neighbors.uc" <<'UCODE'
+let entries = [
+	{ dev: 'wifi', master: 'br-lan', lladdr: 'AA' },
+	{ dev: 'lan1', master: 'br-lan', lladdr: 'bb' },
+	{ dev: 'lan2', master: 'br-lan', lladdr: 'aa', state: 0x80 },
+	{ dev: 'lan3', master: 'br-guest', lladdr: 'aa' }
+];
+function access(path) { return path == '/sys/class/net/wifi/phy80211' || path == '/sys/class/net/br-lan/bridge'; }
+const rtnl = {
+	const: { AF_BRIDGE: 7, AF_INET: 2 },
+	request: function(cmd, flags, args) {
+		return args.family == 7 ? entries : map(['aa', 'bb', 'cc'], (mac) => ({ dev: 'br-lan', lladdr: mac, state: 4 }));
+	}
+};
+const methods = {
+UCODE
+sed -n '/^[[:space:]]*neighbors: {$/,/^	},$/p' ../rpcd.uc >> "$tmp/neighbors.uc"
+cat >> "$tmp/neighbors.uc" <<'UCODE'
+};
+const rows = methods.neighbors.call().neighbors;
+assert(rows[0].wireless === true && rows[0].port == 'wifi');
+assert(rows[1].wireless === false && rows[1].port == 'lan1');
+assert(rows[2].bridge && rows[2].port == null);
+entries = [];
+assert(methods.neighbors.call().neighbors[0].bridge);
+entries = null;
+assert(!methods.neighbors.call().neighbors[0].bridge);
+UCODE
+ucode "$tmp/neighbors.uc"
+
+cat > "$tmp/upnp.uc" <<'UCODE'
+let enabled = '0', starts = 0, files = [], fail = false;
+function cursor() { return { get: () => enabled }; }
+function lease_file() { return 'v4'; }
+function lease_file6() { return 'v6'; }
+function access() { return true; }
+function unlink(file) { push(files, file); return !fail; }
+function system(cmd) {
+	if (index(cmd, ' start ') >= 0) starts++;
+	return 0;
+}
+const methods = {
+UCODE
+sed -n '/^		clear: {$/,/^		}$/p' upnp/rpcd.uc >> "$tmp/upnp.uc"
+cat >> "$tmp/upnp.uc" <<'UCODE'
+};
+assert(methods.clear.call().cleared && !starts && join(',', files) == 'v4,v6');
+enabled = '1';
+assert(methods.clear.call().cleared && starts == 1);
+fail = true;
+assert(!methods.clear.call().cleared && starts == 2);
+UCODE
+ucode "$tmp/upnp.uc"
+echo "Private files, history, notifications, bridge ports and UPnP passed"
+
+# Run the actual backup selector with a small file listing. The same
+# decisions apply to the backup download, sysupgrade -l and a normal upgrade.
+cat > "$tmp/backup.uc" <<'UCODE'
+function cursor() { return { get: () => ARGV[1] }; }
+function readfile() { return '/etc/config/network\n/root/milkflint-logs/debug.log\n'; }
+function lsdir() { return ['1.txt', '20.txt', 'readme', '2.txt.old', '3.txt']; }
+function realpath(path) { return path == '/srv/adguardhome/data/filters/3.txt' ? '/other' : path; }
+function lstat(path) {
+	if (path == '/etc/config/network') return { type: 'file', size: int(ARGV[2]) * 1024 * 1024 };
+	if (path == '/root/milkflint-logs/wifi.log') return { type: 'link', size: 20 };
+	if (path == '/srv/adguardhome/data/filters/20.txt') return { type: 'file', size: 40 * 1024 * 1024 };
+	return { type: 'file', size: 1024 };
+}
+UCODE
+sed '/^#!/d; /^import /d' backup-reset/bin/backup-history >> "$tmp/backup.uc"
+ucode "$tmp/backup.uc" list 0 1 > "$tmp/basic"
+printf '%s\n' /srv/adguardhome/data/stats.db /srv/adguardhome/data/filters/1.txt > "$tmp/expected"
+cmp "$tmp/expected" "$tmp/basic"
+ucode "$tmp/backup.uc" list 1 1 > "$tmp/persist"
+grep -Fxq /root/milkflint-logs/system.log "$tmp/persist"
+grep -Fxq /srv/adguardhome/querylog/querylog.json "$tmp/persist"
+if grep -Eq 'sessions|wifi\.log$|debug\.log$|20\.txt|3\.txt|readme' "$tmp/persist"; then exit 1; fi
+ucode "$tmp/backup.uc" list 1 30 > "$tmp/full"
+[ ! -s "$tmp/full" ]
+
+# Check that the normal OpenWrt backup runs the selector after listing settings.
+append() { sysupgrade_init_conffiles="$sysupgrade_init_conffiles $2"; }
+sysupgrade_init_conffiles=build_list_of_backup_config_files
+sed "s|/usr/bin/ucode /usr/libexec/milkflint/backup-history|ucode \"$tmp/backup.uc\"|; s|\"\$1\" >>|\"\$1\" 0 1 >>|" ../upgrade/milkflint.sh > "$tmp/upgrade.sh"
+. "$tmp/upgrade.sh"
+[ "$sysupgrade_init_conffiles" = "build_list_of_backup_config_files milkflint_backup_history" ]
+echo /etc/config/network > "$tmp/list"
+SAVE_OVERLAY=1 milkflint_backup_history "$tmp/list"
+[ "$(cat "$tmp/list")" = /etc/config/network ]
+SAVE_OVERLAY=0 milkflint_backup_history "$tmp/list"
+grep -Fxq /etc/config/network "$tmp/list"
+grep -Fxq /srv/adguardhome/data/stats.db "$tmp/list"
+
+# Run the shutdown hooks with a temporary filesystem.
+uci() {
+	case "$3" in
+		milkflint.datastats.history) echo "$history" ;;
+		milkflint.datastats.enabled) echo "$counting" ;;
+		milkflint.netquality.history_days) echo "$days" ;;
+		*) exit 1 ;;
+	esac
+}
+mkdir "$tmp/ram" "$tmp/disk"
+for service in data-statistics network-quality; do
+	sed "s|/tmp/milkflint|$tmp/ram|g; s|/etc/milkflint|$tmp/disk|g" "$service/init" > "$tmp/init.sh"
+	unset STOP
+	. "$tmp/init.sh"
+	# rc.common needs a stop order to run the save hook at shutdown.
+	[ -n "${STOP:-}" ]
+	if [ "$service" = data-statistics ]; then
+		history=1 counting=1
+		echo sample > "$HISTORY_STATE"
+		stop_service
+		cmp "$HISTORY_STATE" "$SAVED_HISTORY"
+		counting=0
+		stop_service
+		[ ! -e "$HISTORY_STATE" ] && [ ! -e "$SAVED_HISTORY" ] || exit 1
+	else
+		days=7
+		echo sample > "$tmp/ram/netquality.json"
+		stop_service
+		cmp "$tmp/ram/netquality.json" "$SAVED"
+		days=0
+		rm "$SAVED"
+		stop_service
+		[ ! -e "$SAVED" ]
+	fi
+done
+echo "History and log backup settings passed"

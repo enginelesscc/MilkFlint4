@@ -102,14 +102,14 @@ function validate_target(raw) {
 
 function run_bounded(cmd, timeout_s) {
 	const started = now_ms();
-	const wrapped = `( ${cmd} ) & p=$!; ( sleep ${timeout_s}; kill -TERM $p 2>/dev/null; sleep 1; kill -KILL $p 2>/dev/null ) >/dev/null 2>&1 & w=$!; wait $p; rc=$?; kill $w 2>/dev/null; exit $rc`;
-	const fd = popen(wrapped, 'r');
+	// BusyBox runs the tool directly and stops its timer when the tool exits.
+	const fd = popen(`exec /bin/busybox timeout -s KILL ${timeout_s} ${cmd}`, 'r');
 	if (!fd)
 		return { error: 'Could not start the diagnostic tool.' };
 	const raw = fd.read('all') ?? '';
 	const rc = fd.close();
 	const duration_ms = int(now_ms() - started);
-	const timed_out = rc == 143 || rc == 137 || duration_ms >= timeout_s * 1000 - 150;
+	const timed_out = rc == -9 || rc == 137 || duration_ms >= timeout_s * 1000 - 150;
 	const truncated = length(raw) > MAX_OUTPUT;
 	const output = truncated ? substr(raw, 0, MAX_OUTPUT) : raw;
 	return { output, truncated, timed_out, exit_code: rc, duration_ms };

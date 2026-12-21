@@ -1,6 +1,8 @@
 #!/bin/sh
-# MilkFlint VPN client DNS (ui feature "vpn"): enabled so its reload triggers
-# stay registered with procd; it only starts a forwarder and nftables rules
-# while wg_out is enabled with "Use VPN's DNS" on.
+# Protect profiles restored from older firmware before starting the service.
+profiles=/etc/milkflint/vpn-profiles.json
+[ ! -f "$profiles" ] || chmod 0600 "$profiles" || exit 1
+
+# Register the reload triggers even when VPN DNS is off.
 /etc/init.d/milkflint-vpn enable
 exit 0

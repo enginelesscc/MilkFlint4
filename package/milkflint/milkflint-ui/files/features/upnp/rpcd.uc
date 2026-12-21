@@ -2,7 +2,7 @@
 // through UPnP / NAT-PMP (miniupnpd's lease file), and clearing them.
 'use strict';
 
-import { readfile, unlink } from 'fs';
+import { access, readfile, unlink } from 'fs';
 import { cursor } from 'uci';
 
 function lease_file() {
@@ -64,11 +64,17 @@ return {
 		// mapping in the lease file when it starts, so remove that in between.
 		clear: {
 			call: function() {
-				system('/etc/init.d/miniupnpd stop > /dev/null 2>&1');
-				unlink(lease_file());
-				unlink(lease_file6());
-				system('/etc/init.d/miniupnpd start > /dev/null 2>&1');
-				return { cleared: true };
+				const on = cursor().get('upnpd', 'config', 'enabled') == '1';
+				if (system('/etc/init.d/miniupnpd stop >/dev/null 2>&1') != 0 &&
+				    system('/etc/init.d/miniupnpd running >/dev/null 2>&1') == 0)
+					return { cleared: false };
+				let cleared = true;
+				for (let file in [lease_file(), lease_file6()])
+					if (access(file) && !unlink(file))
+						cleared = false;
+				if (on && system('/etc/init.d/miniupnpd start >/dev/null 2>&1') != 0)
+					return { cleared, restart_failed: true };
+				return { cleared };
 			}
 		}
 	}
