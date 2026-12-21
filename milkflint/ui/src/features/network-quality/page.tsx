@@ -193,7 +193,7 @@ function liveChart(samples: readonly Sample[], interval: number, now: number): C
 function historyChart(span: Span, history: History | undefined, loading: boolean, now: number, interval: number): ChartData {
   const step = (span.step ?? 60) / 60;
   const description = tr(
-    'Measured every {0} s. Each point covers {1} min: the line is the typical time, the shading reaches the slowest.',
+    'The router checks every {0} s. For each {1} min period, the line shows the typical response time and the shading shows the slowest response.',
     String(interval),
     String(step),
   );
@@ -214,9 +214,11 @@ function historyChart(span: Span, history: History | undefined, loading: boolean
     source: { history },
     note:
       history.days === 0
-        ? tr('History is off (milkflint.netquality.history_days).')
+        ? tr('History is off. Only the last hour is available.')
         : history.buckets.length === 0
-          ? tr('No history yet: a point is added every {0}.', history.step % 900 === 0 ? tr('15 minutes') : tr('minute'))
+          ? history.step % 900 === 0
+            ? tr('Waiting for the first reading. This chart updates every 15 minutes.')
+            : tr('Waiting for the first reading. This chart updates every minute.')
           : undefined,
   };
 }
@@ -250,7 +252,9 @@ function Routes({
       <CardContent>
         <div className="pb-3 sm:hidden">{picker}</div>
         <p className="pb-3 text-xs text-muted-foreground">
-          {tr("If all three get slower together, it's your line; if only the far ones do, it's the route there.")}
+          {tr(
+            'If all three response times rise together, check your internet connection. If only one rises, the delay may be farther along that route.',
+          )}
         </p>
         {chart.note !== undefined || chart.source === undefined ? (
           <ChartNote>{chart.note}</ChartNote>
@@ -459,10 +463,8 @@ export function NetworkQualityPage(): ReactElement {
               <Field
                 id="nq-target"
                 label={tr('Internet target')}
-                hint={tr('Pinged every round.')}
-                why={tr(
-                  'An IP address avoids timing a DNS lookup as well as the ping. Saved as milkflint.netquality.ping_target.',
-                )}
+                hint={tr('The router pings this address to measure your internet connection.')}
+                why={tr('Use an IP address so the router can measure latency without a DNS lookup.')}
               >
                 <Select
                   value={form.pingTarget}
@@ -499,9 +501,9 @@ export function NetworkQualityPage(): ReactElement {
               <Field
                 id="nq-dns"
                 label={tr('DNS test domain')}
-                hint={tr('Looked up at each DNS server your devices’ lookups go to.')}
+                hint={tr('The router asks each DNS server for this domain’s IP address.')}
                 why={tr(
-                  'The DNS page’s servers, your internet provider’s when DNS is Automatic, or a DNS program on the router set up outside MilkFlint (ctrld, AdGuard Home, Unbound…). Saved as milkflint.netquality.dns_domain.',
+                  'The test uses the DNS servers your devices use. These can include your provider’s servers or a local service such as AdGuard Home.',
                 )}
                 error={errors.dnsDomain}
               >
@@ -518,9 +520,9 @@ export function NetworkQualityPage(): ReactElement {
               <Field
                 id="nq-dns-server"
                 label={tr('DNS server to test')}
-                hint={tr('Leave empty to test the servers your devices’ lookups go to.')}
+                hint={tr('Leave this blank to test your usual DNS servers.')}
                 why={tr(
-                  'For a setup the router can’t follow by itself. An IPv4 address, with #port when it isn’t 53: 127.0.0.1#5354 for a program on the router. Saved as milkflint.netquality.dns_server.',
+                  'Enter an IPv4 address to test a specific server. For a port other than 53, add the port number after #, for example 127.0.0.1#5354.',
                 )}
                 error={errors.dnsServer}
               >
@@ -538,8 +540,7 @@ export function NetworkQualityPage(): ReactElement {
               <Field
                 id="nq-interval"
                 label={tr('Measure every')}
-                hint={tr('How often a round of measurements runs.')}
-                why={tr('Saved as milkflint.netquality.interval.')}
+                hint={tr('Choose how often the router checks latency and DNS.')}
               >
                 <Select
                   value={form.interval}
@@ -565,8 +566,8 @@ export function NetworkQualityPage(): ReactElement {
               <Field
                 id="nq-routes"
                 label={tr('Compare routes')}
-                hint={tr('Once a minute, one ping each to test servers in London, Frankfurt and New Jersey.')}
-                why={tr('Vultr’s, made for latency tests. They’re not part of the score. Saved as milkflint.netquality.routes.')}
+                hint={tr('Ping servers in London, Frankfurt and New Jersey once a minute.')}
+                why={tr('These tests use Vultr’s servers. The results help you compare routes and do not affect your score.')}
               >
                 <Switch
                   id="nq-routes"

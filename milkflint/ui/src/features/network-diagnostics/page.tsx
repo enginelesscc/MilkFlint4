@@ -597,13 +597,17 @@ export function NetworkDiagnosticsPage(): ReactElement {
         description={tr('Test connectivity and DNS, trace routes and view neighbouring devices.')}
       />
       <div className="flex flex-col gap-4">
-        <HealthStrip
-          overview={overview.data}
-          refreshing={overview.loading}
-          onRefresh={() => {
-            overview.reload();
-          }}
-        />
+        {overview.error !== undefined && overview.data === undefined ? (
+          <LoadError error={overview.error} retry={overview.reload} />
+        ) : (
+          <HealthStrip
+            overview={overview.data}
+            refreshing={overview.loading}
+            onRefresh={() => {
+              overview.reload();
+            }}
+          />
+        )}
 
         <Tabs label={tr('Diagnostics')} prefix="diag" items={TABS} value={tab} onChange={setTab} className="mt-1" />
 

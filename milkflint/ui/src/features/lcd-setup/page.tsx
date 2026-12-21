@@ -94,9 +94,7 @@ export function LcdSetupPage(): ReactElement {
                 <TriangleAlertIcon />
                 <AlertTitle>{tr('Panel status is unavailable')}</AlertTitle>
                 <AlertDescription>
-                  {tr(
-                    'The controller may not be installed yet. Settings can still be edited and will take effect when the GL.iNet panel controller is available.',
-                  )}
+                  {tr('You can still save changes. The touchscreen will use them when the GL.iNet controller starts.')}
                 </AlertDescription>
               </Alert>
             ) : !data.liveStatus.display_present ? (
@@ -130,9 +128,7 @@ export function LcdSetupPage(): ReactElement {
                   <Field
                     id="lcd-brightness"
                     label={tr('Brightness')}
-                    {...explain(tr('Panel brightness as a percentage. The upstream controller supports 10–100%.'), [
-                      'glinet_panel.panel.brightness',
-                    ])}
+                    {...explain(tr('Set the screen brightness between 10% and 100%.'), ['glinet_panel.panel.brightness'])}
                   >
                     <Input
                       id="lcd-brightness"
@@ -140,20 +136,18 @@ export function LcdSetupPage(): ReactElement {
                       min={10}
                       max={100}
                       className="w-28"
-                      value={form.brightness}
+                      value={Number.isFinite(form.brightness) ? form.brightness : ''}
                       onChange={(event) => {
-                        const value = Number(event.target.value);
-                        if (Number.isFinite(value)) set('brightness', value);
+                        set('brightness', event.target.valueAsNumber);
                       }}
                     />
                   </Field>
                   <Field
                     id="lcd-auto-lock"
                     label={tr('Idle after')}
-                    {...explain(
-                      tr('Minutes without a touchscreen tap before the panel enters its idle state. Range: 1–30 minutes.'),
-                      ['glinet_panel.panel.auto_lock'],
-                    )}
+                    {...explain(tr('Choose how long the screen stays active after the last tap, from 1 to 30 minutes.'), [
+                      'glinet_panel.panel.auto_lock',
+                    ])}
                   >
                     <div className="flex items-center gap-2">
                       <Input
@@ -162,10 +156,9 @@ export function LcdSetupPage(): ReactElement {
                         min={1}
                         max={30}
                         className="w-28"
-                        value={form.autoLock}
+                        value={Number.isFinite(form.autoLock) ? form.autoLock : ''}
                         onChange={(event) => {
-                          const value = Number(event.target.value);
-                          if (Number.isFinite(value)) set('autoLock', value);
+                          set('autoLock', event.target.valueAsNumber);
                         }}
                       />
                       <span className="text-sm text-muted-foreground">{tr('minutes')}</span>
@@ -174,7 +167,7 @@ export function LcdSetupPage(): ReactElement {
                   <Field
                     id="lcd-idle-mode"
                     label={tr('Idle display')}
-                    {...explain(tr('Choose whether the clock remains visible or the backlight turns off after the idle timer.'), [
+                    {...explain(tr('When the timer runs out, show the clock or turn off the backlight.'), [
                       'glinet_panel.panel.idle_mode',
                     ])}
                   >
@@ -200,10 +193,9 @@ export function LcdSetupPage(): ReactElement {
                       min={0}
                       max={8}
                       className="w-28"
-                      value={form.background}
+                      value={Number.isFinite(form.background) ? form.background : ''}
                       onChange={(event) => {
-                        const value = Number(event.target.value);
-                        if (Number.isFinite(value)) set('background', value);
+                        set('background', event.target.valueAsNumber);
                       }}
                     />
                   </Field>
@@ -233,7 +225,7 @@ export function LcdSetupPage(): ReactElement {
                   <Field
                     id="lcd-scroll"
                     label={tr('Smooth scrolling')}
-                    {...explain(tr('When enabled, lists follow a finger swipe. Turn this off for page-by-page scrolling.'), [
+                    {...explain(tr('Swipe to scroll through a list. Turn this off to move one page at a time.'), [
                       'glinet_panel.panel.scroll',
                     ])}
                   >
@@ -275,7 +267,7 @@ export function LcdSetupPage(): ReactElement {
                     label={tr('Pages')}
                     {...explain(
                       tr(
-                        'Wi-Fi QR codes may reveal network credentials to someone near the router. Wi-Fi switches and reboot are physical controls.',
+                        'Anyone who can scan the Wi-Fi code can join your network. The touchscreen can also let them turn Wi-Fi on or off and restart the router.',
                       ),
                       ['glinet_panel.panel.pages'],
                     )}
@@ -360,7 +352,9 @@ export function LcdSetupPage(): ReactElement {
                         id="lcd-longitude"
                         label={tr('Weather longitude')}
                         {...explain(
-                          tr('Longitude from −180 to 180. These coordinates are sent to the weather provider by the panel app.'),
+                          tr(
+                            'Enter a longitude from −180 to 180. The touchscreen app sends both coordinates to the weather service.',
+                          ),
                           ['glinet_panel.panel.longitude'],
                         )}
                       >
@@ -385,10 +379,7 @@ export function LcdSetupPage(): ReactElement {
                   <Field
                     id="lcd-pin-enabled"
                     label={tr('Require a six-digit PIN')}
-                    {...explain(
-                      tr('The PIN is stored on the router and never shown back in MilkFlint. Enter a new PIN to replace it.'),
-                      ['glinet_panel.panel.pin'],
-                    )}
+                    {...explain(tr('MilkFlint hides the saved PIN. Enter a new PIN to change it.'), ['glinet_panel.panel.pin'])}
                   >
                     <Switch
                       id="lcd-pin-enabled"

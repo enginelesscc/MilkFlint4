@@ -219,6 +219,14 @@ function coordinate(value: string, min: number, max: number): boolean {
 }
 
 export function validateLcd(form: LcdForm): string | undefined {
+  if (!Number.isInteger(form.brightness) || form.brightness < 10 || form.brightness > 100)
+    return tr('For brightness, enter a whole number from 10 to 100.');
+  if (!Number.isInteger(form.autoLock) || form.autoLock < 1 || form.autoLock > 30)
+    return tr('Set the idle timer to a whole number of minutes from 1 to 30.');
+  if (!Number.isInteger(form.background) || form.background < 0 || form.background > 8)
+    return tr('Choose a background pattern from 0 to 8.');
+  if (form.listOpacity !== null && (!Number.isInteger(form.listOpacity) || form.listOpacity < 0 || form.listOpacity > 100))
+    return tr('For opacity, enter a whole number from 0 to 100 or leave the field blank.');
   if (form.pages.length === 0) return tr('Keep at least one touchscreen page enabled.');
   if (form.pages.includes('weather')) {
     const latitudeSet = form.latitude.trim() !== '';

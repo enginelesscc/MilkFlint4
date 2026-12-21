@@ -5,15 +5,14 @@ import { DownloadIcon, LoaderCircleIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn, errorMessage } from '@/lib/utils';
-import { saveBackup } from './api';
+import { largeBackupMessage, saveBackup } from './api';
 
 export function BackupFirst(): ReactElement {
-  const [state, setState] = useState<'idle' | 'busy' | 'done' | { error: string }>('idle');
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'large' | { error: string }>('idle');
   const run = async (): Promise<void> => {
     setState('busy');
     try {
-      await saveBackup();
-      setState('done');
+      setState(await saveBackup());
     } catch (err) {
       setState({ error: errorMessage(err) });
     }
@@ -24,12 +23,20 @@ export function BackupFirst(): ReactElement {
         {state === 'busy' ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}
         {tr('Download a backup first')}
       </Button>
-      <span role="status" className={cn('text-xs', typeof state === 'object' ? 'text-destructive' : 'text-muted-foreground')}>
+      <span
+        role="status"
+        className={cn(
+          'text-xs',
+          typeof state === 'object' ? 'text-destructive' : state === 'large' ? 'text-warning' : 'text-muted-foreground',
+        )}
+      >
         {state === 'done'
           ? tr('Saved to your downloads.')
-          : typeof state === 'object'
-            ? tr('Backup failed: {0}', state.error)
-            : ''}
+          : state === 'large'
+            ? largeBackupMessage()
+            : typeof state === 'object'
+              ? tr('Backup failed. {0}', state.error)
+              : ''}
       </span>
     </div>
   );

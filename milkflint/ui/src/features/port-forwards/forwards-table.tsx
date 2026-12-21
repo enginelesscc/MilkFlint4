@@ -96,7 +96,7 @@ function Notes({ r, data }: { r: Redirect; data: FirewallData }): ReactElement |
         variant="warning"
         className="h-5 px-2 font-normal"
         title={tr(
-          'The device can get another address, and then the forward stops working: reserve it (edit, or the Clients page).',
+          'Reserve this IP address when you edit the rule or on the All devices page. If the device gets a different address, the forward will stop working.',
         )}
       >
         {tr('address not reserved')}
@@ -181,8 +181,8 @@ function RowAction({ r, actions }: { r: Redirect; actions: Actions }): ReactElem
           title: tr('Delete {0}?', title),
           body:
             managed === undefined
-              ? tr('It’s gone for good; turning it off keeps it for later.')
-              : tr('The {0} page made it, and adds it back when you next save there.', managed.title),
+              ? tr('This permanently deletes the rule. To use it again later, disable it instead.')
+              : tr('The next time you save changes on the {0} page, the router will recreate this rule.', managed.title),
           action: tr('Delete'),
           changes: [{ op: 'delete', config: 'firewall', section: r.section }],
         });
@@ -250,7 +250,7 @@ function UpnpHeader({ data, count, colSpan }: { data: FirewallData; count: numbe
       action={
         <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground" asChild>
           <a href={href('upnp')}>
-            {data.upnp === true ? 'UPnP settings' : tr('Turn UPnP on')} <ChevronRightIcon />
+            {data.upnp === true ? tr('UPnP settings') : tr('Turn UPnP on')} <ChevronRightIcon />
           </a>
         </Button>
       }
@@ -260,9 +260,9 @@ function UpnpHeader({ data, count, colSpan }: { data: FirewallData; count: numbe
 
 function upnpEmpty(data: FirewallData, mappings: readonly UpnpMapping[] | undefined): string | undefined {
   if (data.upnp !== true)
-    return tr('UPnP is off: games and consoles can’t open the ports they need themselves, and may report a strict NAT type.');
+    return tr('UPnP is off. Games and consoles can’t open ports automatically and may report a strict NAT type.');
   if (mappings === undefined) return tr('Loading…');
-  return mappings.length === 0 ? tr('No device has opened a port right now.') : undefined;
+  return mappings.length === 0 ? tr('No temporary ports are open.') : undefined;
 }
 
 const upnpLeft = (m: UpnpMapping): string =>
@@ -321,11 +321,7 @@ export function ForwardsTable({
                   colSpan={columns.length}
                   {...(g.internet ? { action: openPort } : {})}
                 />
-                {g.rows.length === 0 && (
-                  <EmptyRow>
-                    {tr('No ports are forwarded. Games and consoles that use UPnP open what they need themselves.')}
-                  </EmptyRow>
-                )}
+                {g.rows.length === 0 && <EmptyRow>{tr('You haven’t set up any manual port forwards.')}</EmptyRow>}
                 {g.rows.map((r) => (
                   <tr
                     key={r.section}
@@ -496,7 +492,7 @@ export function ForwardsTable({
       </Card>
       <p className="max-w-prose text-xs text-muted-foreground">
         {tr(
-          'To test a forward, connect from outside, e.g. a phone on mobile data: from home it only works with NAT loopback. Hits count connections since the firewall last started.',
+          'Test a port forward from another network, for example on a phone using mobile data. Testing from home requires NAT loopback. Hits count connections since the firewall last started.',
         )}
       </p>
     </div>

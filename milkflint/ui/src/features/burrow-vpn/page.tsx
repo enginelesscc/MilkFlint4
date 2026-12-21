@@ -138,6 +138,13 @@ export function BurrowVpnPage(): ReactElement {
   const [protonCodes, setProtonCodes] = useState<Record<string, string>>({});
   const [removeTarget, setRemoveTarget] = useState<{ kind: 'account' | 'instance'; id: string }>();
   const [settingsDrafts, setSettingsDrafts] = useState<Record<string, BurrowSettings | undefined>>({});
+  const updateSettings = (instance: string, saved: BurrowSettings, patch: Partial<BurrowSettings>): void => {
+    setSettingsDrafts((drafts) => ({
+      ...drafts,
+      [instance]: { ...(drafts[instance] ?? saved), ...patch },
+    }));
+  };
+
   const [listDrafts, setListDrafts] = useState<
     Record<string, Partial<Record<'source_networks' | 'locations' | 'entry_locations', string>> | undefined>
   >({});
@@ -413,7 +420,7 @@ export function BurrowVpnPage(): ReactElement {
                           id={`burrow-proton-user-${account.id}`}
                           label={tr('Proton username')}
                           hint={tr(
-                            'The password is processed in this browser to create Proton’s SRP proof. MilkFlint sends the proof to Burrow; your password is never sent to the router.',
+                            'Use your Proton account password. Your browser verifies it with Proton without sending it to the router. OpenVPN and IKEv2 passwords won’t work here.',
                           )}
                         >
                           <Input
@@ -614,7 +621,7 @@ export function BurrowVpnPage(): ReactElement {
                           id={`burrow-networks-${tunnel.instance}`}
                           label={tr('Routed networks')}
                           hint={tr(
-                            'Comma-separated OpenWrt network names sent through this tunnel. Leave empty to use Burrow defaults.',
+                            'Enter the networks that should use this tunnel, separated by commas. Leave blank for Burrow’s defaults.',
                           )}
                         >
                           <Input
@@ -626,10 +633,7 @@ export function BurrowVpnPage(): ReactElement {
                                 ...drafts,
                                 [tunnel.instance]: { ...drafts[tunnel.instance], source_networks: raw },
                               }));
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, source_networks: parseList(raw) },
-                              }));
+                              updateSettings(tunnel.instance, settings, { source_networks: parseList(raw) });
                             }}
                           />
                         </Field>
@@ -647,10 +651,7 @@ export function BurrowVpnPage(): ReactElement {
                                 ...drafts,
                                 [tunnel.instance]: { ...drafts[tunnel.instance], locations: raw },
                               }));
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, locations: parseList(raw) },
-                              }));
+                              updateSettings(tunnel.instance, settings, { locations: parseList(raw) });
                             }}
                           />
                         </Field>
@@ -670,27 +671,21 @@ export function BurrowVpnPage(): ReactElement {
                                 ...drafts,
                                 [tunnel.instance]: { ...drafts[tunnel.instance], entry_locations: raw },
                               }));
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, entry_locations: parseList(raw) },
-                              }));
+                              updateSettings(tunnel.instance, settings, { entry_locations: parseList(raw) });
                             }}
                           />
                         </Field>
                         <Field
                           id={`burrow-exit-mode-${tunnel.instance}`}
                           label={tr('Exit selection')}
-                          hint={tr('Choose a permitted location or a specific server in Burrow’s provider configuration.')}
+                          hint={tr('Let Burrow choose a server in one of your locations or select a specific server.')}
                         >
                           <select
                             id={`burrow-exit-mode-${tunnel.instance}`}
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"
                             value={settings.exit_mode}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, exit_mode: event.target.value },
-                              }));
+                              updateSettings(tunnel.instance, settings, { exit_mode: event.target.value });
                             }}
                           >
                             <option value="locations">{tr('Location list')}</option>
@@ -701,18 +696,13 @@ export function BurrowVpnPage(): ReactElement {
                           <Field
                             id={`burrow-fixed-server-${tunnel.instance}`}
                             label={tr('Fixed exit server ID')}
-                            hint={tr(
-                              'Enter a server ID from this provider’s Burrow server list, such as DE#1. Burrow checks the selected server when it applies the tunnel.',
-                            )}
+                            hint={tr('Enter the server ID from your provider’s list, for example DE#1.')}
                           >
                             <Input
                               id={`burrow-fixed-server-${tunnel.instance}`}
                               value={settings.fixed_server}
                               onChange={(event) => {
-                                setSettingsDrafts((drafts) => ({
-                                  ...drafts,
-                                  [tunnel.instance]: { ...settings, fixed_server: event.target.value },
-                                }));
+                                updateSettings(tunnel.instance, settings, { fixed_server: event.target.value });
                               }}
                             />
                           </Field>
@@ -727,10 +717,7 @@ export function BurrowVpnPage(): ReactElement {
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"
                             value={settings.entry_mode}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, entry_mode: event.target.value },
-                              }));
+                              updateSettings(tunnel.instance, settings, { entry_mode: event.target.value });
                             }}
                           >
                             <option value="auto">{tr('Automatic')}</option>
@@ -742,18 +729,13 @@ export function BurrowVpnPage(): ReactElement {
                           <Field
                             id={`burrow-entry-fixed-server-${tunnel.instance}`}
                             label={tr('Fixed entry server ID')}
-                            hint={tr(
-                              'For multi-hop providers, enter the entry server ID from this provider’s Burrow server list.',
-                            )}
+                            hint={tr('Enter the ID of the first server in the connection.')}
                           >
                             <Input
                               id={`burrow-entry-fixed-server-${tunnel.instance}`}
                               value={settings.entry_fixed_server}
                               onChange={(event) => {
-                                setSettingsDrafts((drafts) => ({
-                                  ...drafts,
-                                  [tunnel.instance]: { ...settings, entry_fixed_server: event.target.value },
-                                }));
+                                updateSettings(tunnel.instance, settings, { entry_fixed_server: event.target.value });
                               }}
                             />
                           </Field>
@@ -761,25 +743,20 @@ export function BurrowVpnPage(): ReactElement {
                         <Field
                           id={`burrow-hop-${tunnel.instance}`}
                           label={tr('Hop mode')}
-                          hint={tr(
-                            'Provider-specific mode identifier. The installed provider validates supported modes when applying the tunnel.',
-                          )}
+                          hint={tr('Enter a hop mode your provider supports. Burrow checks the mode when you connect.')}
                         >
                           <Input
                             id={`burrow-hop-${tunnel.instance}`}
                             value={settings.hop_mode ?? ''}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, hop_mode: event.target.value },
-                              }));
+                              updateSettings(tunnel.instance, settings, { hop_mode: event.target.value });
                             }}
                           />
                         </Field>
                         <Field
                           id={`burrow-mtu-${tunnel.instance}`}
                           label="MTU"
-                          hint={tr('Tunnel MTU from 1280 to 1500 bytes. Set 0 for automatic provider defaults.')}
+                          hint={tr('Enter a packet size from 1280 to 1500 bytes, or 0 to use your provider’s default.')}
                         >
                           <Input
                             id={`burrow-mtu-${tunnel.instance}`}
@@ -788,26 +765,20 @@ export function BurrowVpnPage(): ReactElement {
                             max={1500}
                             value={settings.mtu ?? 0}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, mtu: Number(event.target.value) },
-                              }));
+                              updateSettings(tunnel.instance, settings, { mtu: Number(event.target.value) });
                             }}
                           />
                         </Field>
                         <Field
                           id={`burrow-dns-${tunnel.instance}`}
                           label={tr('VPN DNS')}
-                          hint={tr('Provider DNS mode identifier, or off to keep the router’s current resolver.')}
+                          hint={tr('Enter your provider’s DNS mode or use off to keep the router’s DNS settings.')}
                         >
                           <Input
                             id={`burrow-dns-${tunnel.instance}`}
                             value={settings.vpn_dns}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, vpn_dns: event.target.value },
-                              }));
+                              updateSettings(tunnel.instance, settings, { vpn_dns: event.target.value });
                             }}
                           />
                         </Field>
@@ -821,10 +792,7 @@ export function BurrowVpnPage(): ReactElement {
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"
                             value={settings.ipv6_mode}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, ipv6_mode: event.target.value },
-                              }));
+                              updateSettings(tunnel.instance, settings, { ipv6_mode: event.target.value });
                             }}
                           >
                             <option value="block">{tr('Block on routed networks')}</option>
@@ -835,17 +803,14 @@ export function BurrowVpnPage(): ReactElement {
                         <Field
                           id={`burrow-rotation-mode-${tunnel.instance}`}
                           label={tr('Rotation schedule')}
-                          hint={tr('Rotate by elapsed interval or at a daily local time.')}
+                          hint={tr('Switch servers at regular intervals or at the same time each day.')}
                         >
                           <select
                             id={`burrow-rotation-mode-${tunnel.instance}`}
                             className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground"
                             value={settings.rotation_mode}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, rotation_mode: event.target.value },
-                              }));
+                              updateSettings(tunnel.instance, settings, { rotation_mode: event.target.value });
                             }}
                           >
                             <option value="interval">{tr('Interval')}</option>
@@ -855,7 +820,7 @@ export function BurrowVpnPage(): ReactElement {
                         <Field
                           id={`burrow-rotation-interval-${tunnel.instance}`}
                           label={tr('Rotation interval (minutes)')}
-                          hint={tr('Allowed range: 5 minutes to 31 days. Used for interval scheduling.')}
+                          hint={tr('Choose how often to switch servers, from 5 minutes to 31 days.')}
                         >
                           <Input
                             id={`burrow-rotation-interval-${tunnel.instance}`}
@@ -864,86 +829,68 @@ export function BurrowVpnPage(): ReactElement {
                             max={44640}
                             value={settings.rotation_interval}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, rotation_interval: Number(event.target.value) },
-                              }));
+                              updateSettings(tunnel.instance, settings, { rotation_interval: Number(event.target.value) });
                             }}
                           />
                         </Field>
                         <Field
                           id={`burrow-rotation-time-${tunnel.instance}`}
                           label={tr('Daily rotation time')}
-                          hint={tr('Local router time in 24-hour HH:MM format. Used for daily scheduling.')}
+                          hint={tr('Use the router’s local time in 24-hour format, for example 18:30.')}
                         >
                           <Input
                             id={`burrow-rotation-time-${tunnel.instance}`}
                             type="time"
                             value={settings.rotation_time}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, rotation_time: event.target.value },
-                              }));
+                              updateSettings(tunnel.instance, settings, { rotation_time: event.target.value });
                             }}
                           />
                         </Field>
                         <Field
                           id={`burrow-table-${tunnel.instance}`}
                           label={tr('Routing table')}
-                          hint={tr('Optional numeric table identifier. Leave empty for Burrow’s default table.')}
+                          hint={tr('Enter a routing table number or leave this blank to use Burrow’s default.')}
                         >
                           <Input
                             id={`burrow-table-${tunnel.instance}`}
                             inputMode="numeric"
                             value={settings.routing_table ?? ''}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: {
-                                  ...settings,
-                                  routing_table: event.target.value.length > 0 ? event.target.value : null,
-                                },
-                              }));
+                              updateSettings(tunnel.instance, settings, {
+                                routing_table: event.target.value.length > 0 ? event.target.value : null,
+                              });
                             }}
                           />
                         </Field>
                         <Field
                           id={`burrow-country-${tunnel.instance}`}
                           label={tr('Country code')}
-                          hint={tr('Optional two-letter country code used by provider location selection.')}
+                          hint={tr('To choose a country, enter its two-letter code, such as DE for Germany.')}
                         >
                           <Input
                             id={`burrow-country-${tunnel.instance}`}
                             maxLength={2}
                             value={settings.country_code ?? ''}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: {
-                                  ...settings,
-                                  country_code: event.target.value.length > 0 ? event.target.value : null,
-                                },
-                              }));
+                              updateSettings(tunnel.instance, settings, {
+                                country_code: event.target.value.length > 0 ? event.target.value : null,
+                              });
                             }}
                           />
                         </Field>
                         <Field
                           id={`burrow-city-${tunnel.instance}`}
                           label={tr('City code')}
-                          hint={tr('Optional provider city/location code.')}
+                          hint={tr('Enter your provider’s city code if you want a specific location.')}
                         >
                           <Input
                             id={`burrow-city-${tunnel.instance}`}
                             value={settings.city_code ?? ''}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: {
-                                  ...settings,
-                                  city_code: event.target.value.length > 0 ? event.target.value : null,
-                                },
-                              }));
+                              updateSettings(tunnel.instance, settings, {
+                                city_code: event.target.value.length > 0 ? event.target.value : null,
+                              });
                             }}
                           />
                         </Field>
@@ -959,17 +906,14 @@ export function BurrowVpnPage(): ReactElement {
                             max={30}
                             value={settings.verify_timeout}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, verify_timeout: Number(event.target.value) },
-                              }));
+                              updateSettings(tunnel.instance, settings, { verify_timeout: Number(event.target.value) });
                             }}
                           />
                         </Field>
                         <Field
                           id={`burrow-retries-${tunnel.instance}`}
                           label={tr('Connection retries')}
-                          hint={tr('Maximum provider endpoint attempts when establishing a tunnel (1–50).')}
+                          hint={tr('How many times Burrow tries to connect before it stops (1–50).')}
                         >
                           <Input
                             id={`burrow-retries-${tunnel.instance}`}
@@ -978,10 +922,7 @@ export function BurrowVpnPage(): ReactElement {
                             max={50}
                             value={settings.max_retries}
                             onChange={(event) => {
-                              setSettingsDrafts((drafts) => ({
-                                ...drafts,
-                                [tunnel.instance]: { ...settings, max_retries: Number(event.target.value) },
-                              }));
+                              updateSettings(tunnel.instance, settings, { max_retries: Number(event.target.value) });
                             }}
                           />
                         </Field>
@@ -992,7 +933,7 @@ export function BurrowVpnPage(): ReactElement {
                             [
                               'rotation_enabled',
                               tr('Enable scheduled rotation'),
-                              tr('Automatically rotate this tunnel using the selected schedule.'),
+                              tr('Switch VPN servers on the schedule you set above.'),
                             ],
                             [
                               'watchdog',
@@ -1002,12 +943,12 @@ export function BurrowVpnPage(): ReactElement {
                             [
                               'auto_routing',
                               tr('Automatic routing'),
-                              tr('Let Burrow maintain provider routing for the selected networks.'),
+                              tr('Let Burrow route traffic from the selected networks through the VPN.'),
                             ],
                             [
                               'killswitch',
                               tr('Kill switch'),
-                              tr('Block routed network traffic from falling back to the WAN when the tunnel is down.'),
+                              tr('If the tunnel disconnects, block internet access for the networks that use it.'),
                             ],
                             [
                               'require_ipv6',
@@ -1022,10 +963,7 @@ export function BurrowVpnPage(): ReactElement {
                               type="checkbox"
                               checked={settings[key]}
                               onChange={(event) => {
-                                setSettingsDrafts((drafts) => ({
-                                  ...drafts,
-                                  [tunnel.instance]: { ...settings, [key]: event.target.checked },
-                                }));
+                                updateSettings(tunnel.instance, settings, { [key]: event.target.checked });
                               }}
                             />
                             <span>
@@ -1042,24 +980,23 @@ export function BurrowVpnPage(): ReactElement {
                             void run(
                               tunnel.instance,
                               async () => {
-                                const raw = listDrafts[tunnel.instance];
-                                const payload: BurrowSettings =
-                                  raw === undefined
-                                    ? settings
-                                    : {
-                                        ...settings,
-                                        ...(raw.source_networks !== undefined
-                                          ? { source_networks: parseList(raw.source_networks) }
-                                          : {}),
-                                        ...(raw.locations !== undefined ? { locations: parseList(raw.locations) } : {}),
-                                        ...(raw.entry_locations !== undefined
-                                          ? { entry_locations: parseList(raw.entry_locations) }
-                                          : {}),
-                                      };
-                                await setBurrowInstanceSettings(tunnel.instance, payload);
-                                if (connected) await connectBurrowInstance(tunnel.instance);
-                                setSettingsDrafts((drafts) => ({ ...drafts, [tunnel.instance]: undefined }));
-                                setListDrafts((drafts) => ({ ...drafts, [tunnel.instance]: undefined }));
+                                const id = tunnel.instance;
+                                const submitted = settingsDrafts[id];
+                                const lists = listDrafts[id];
+                                await setBurrowInstanceSettings(id, settings);
+                                try {
+                                  if (connected) await connectBurrowInstance(id);
+                                } catch (err) {
+                                  throw new Error(tr('Settings saved. The tunnel could not reconnect. {0}', errorMessage(err)), {
+                                    cause: err,
+                                  });
+                                } finally {
+                                  // Keep the submitted values visible during reconnect and preserve any later edits.
+                                  setSettingsDrafts((drafts) =>
+                                    drafts[id] === submitted ? { ...drafts, [id]: undefined } : drafts,
+                                  );
+                                  setListDrafts((drafts) => (drafts[id] === lists ? { ...drafts, [id]: undefined } : drafts));
+                                }
                               },
                               tr('Burrow tunnel settings saved.'),
                             )

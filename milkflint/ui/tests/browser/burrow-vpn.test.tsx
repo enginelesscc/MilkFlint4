@@ -10,6 +10,8 @@ const router = vi.hoisted(() => ({
   settings: [] as unknown[],
   connects: 0,
   failNextSave: false,
+  failNextConnect: false,
+  reconnect: undefined as Promise<void> | undefined,
 }));
 
 vi.mock('@/features/burrow-vpn/api', async (importOriginal) => {
@@ -84,7 +86,11 @@ vi.mock('@/features/burrow-vpn/api', async (importOriginal) => {
     },
     connectBurrowInstance: () => {
       router.connects++;
-      return Promise.resolve();
+      if (router.failNextConnect) {
+        router.failNextConnect = false;
+        return Promise.reject(new Error('provider endpoint unreachable'));
+      }
+      return router.reconnect ?? Promise.resolve();
     },
   };
 });
@@ -92,7 +98,9 @@ vi.mock('@/features/burrow-vpn/api', async (importOriginal) => {
 beforeEach(() => {
   router.settings = [];
   router.connects = 0;
+  router.reconnect = undefined;
   router.failNextSave = false;
+  router.failNextConnect = false;
 });
 
 afterEach(async () => {
@@ -134,4 +142,40 @@ test('comma-separated fields preserve trailing commas while typing and surface s
   router.failNextSave = true;
   await screen.getByRole('button', { name: 'Save tunnel settings' }).click();
   await expect.element(screen.getByText('invalid value for Burrow setting: mtu')).toBeVisible();
+});
+
+test('drafts clear once settings save even if reconnecting fails', async () => {
+  const screen = await drawPage();
+  await screen.getByLabelText('Fixed exit server ID').fill('SE#9');
+  router.failNextConnect = true;
+  await screen.getByRole('button', { name: 'Save tunnel settings' }).click();
+  await expect
+    .element(screen.getByText('Settings saved. The tunnel could not reconnect. provider endpoint unreachable'))
+    .toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Discard changes' })).toBeDisabled();
+});
+
+test('edits made during reconnect keep the settings that were just saved', async () => {
+  const screen = await drawPage();
+  const networks = screen.getByLabelText('Routed networks');
+  const server = screen.getByLabelText('Fixed exit server ID');
+  const save = screen.getByRole('button', { name: 'Save tunnel settings' });
+  const pending = Promise.withResolvers<undefined>();
+  router.reconnect = pending.promise;
+  await networks.fill('lan, guest');
+  await server.fill('SE#2');
+  await save.click();
+  await vi.waitFor(() => {
+    expect(router.connects).toBe(1);
+  });
+  await expect.element(networks).toHaveValue('lan, guest');
+  await expect.element(server).toHaveValue('SE#2');
+  await server.fill('SE#3');
+  pending.resolve(undefined);
+  await expect.element(save).toBeEnabled();
+  await expect.element(server).toHaveValue('SE#3');
+  await save.click();
+  await vi.waitFor(() => {
+    expect(router.settings[1]).toMatchObject({ source_networks: ['lan', 'guest'], fixed_server: 'SE#3' });
+  });
 });

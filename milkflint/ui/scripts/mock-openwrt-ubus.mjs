@@ -619,7 +619,16 @@ function modeStatus() {
   };
 }
 
-/** Soft stubs that still satisfy common zod status shapes. */
+let notifications = {
+  enabled: false,
+  server: 'https://ntfy.sh',
+  topic: '',
+  token_set: false,
+  new_device: true,
+  interface_down: true,
+};
+let mappingsCleared = false;
+
 function milkflintStub(object, method, params = {}) {
   const key = `${object} ${method}`;
   switch (key) {
@@ -1031,7 +1040,11 @@ function milkflintStub(object, method, params = {}) {
       return { stopping: true };
     case 'milkflint.radarscan start':
       return { error: 'busy' };
+    case 'milkflint.upnp clear':
+      mappingsCleared = true;
+      return { cleared: true };
     case 'milkflint.upnp mappings':
+      if (mappingsCleared) return { mappings: [] };
       return {
         mappings: [
           {
@@ -1039,8 +1052,8 @@ function milkflintStub(object, method, params = {}) {
             ext_port: 3074,
             int_addr: '192.168.1.50',
             int_port: 3074,
-            desc: 'Xbox Live',
-            expires: 3200,
+            description: 'Xbox Live',
+            remaining: 3200,
             family: 'ipv4',
           },
           {
@@ -1048,8 +1061,8 @@ function milkflintStub(object, method, params = {}) {
             ext_port: 51413,
             int_addr: 'fd00::50',
             int_port: 51413,
-            desc: 'PCP Pin',
-            expires: 1800,
+            description: 'PCP Pin',
+            remaining: 1800,
             family: 'ipv6',
             remote_addr: '2001:db8::1',
             uid: 12,
@@ -1077,14 +1090,19 @@ function milkflintStub(object, method, params = {}) {
         ],
       };
     case 'milkflint.notifications get':
-      return {
-        enabled: false,
-        server: 'https://ntfy.sh',
-        topic: '',
-        token_set: false,
-        new_device: true,
-        interface_down: true,
+      return notifications;
+    case 'milkflint.notifications set':
+      notifications = {
+        enabled: params.enabled,
+        server: params.server,
+        topic: params.topic,
+        token_set: params.token_set ? Boolean(params.token) : notifications.token_set,
+        new_device: params.new_device,
+        interface_down: params.interface_down,
       };
+      return { saved: true, token_set: notifications.token_set };
+    case 'milkflint.notifications test':
+      return params.server && params.topic ? { sent: true } : { error: 'Enter the server address and topic.' };
     case 'milkflint.diagnostics overview':
       return {
         mode: 'router',
@@ -1254,7 +1272,7 @@ function milkflintStub(object, method, params = {}) {
         packages: [
           { name: 'base-files', version: '1664-r33311', description: 'Base filesystem for OpenWrt', size: 124928 },
           { name: 'milkflint-ui', version: '1.10.2-3', description: 'MilkFlint web interface', size: 524288 },
-          { name: 'milkflint4-lcd-splash', version: '1.1.0-1', description: 'Front panel LCD service', size: 49152 },
+          { name: 'milkflint4-lcd-control', version: '1.1.0-1', description: 'Front panel LCD service', size: 49152 },
         ],
       };
     case 'milkflint signal_process':

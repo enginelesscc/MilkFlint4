@@ -16,14 +16,22 @@ export async function downloadBackup(): Promise<Blob> {
   return res.blob();
 }
 
-/** Download a backup and hand it to the browser as router-backup-<date>.tar.gz. */
-export async function saveBackup(): Promise<void> {
-  const url = URL.createObjectURL(await downloadBackup());
+export const largeBackupMessage = (): string =>
+  tr(
+    'This backup is larger than 32 MB. You can’t restore it here. Make a smaller backup before resetting or upgrading the router.',
+  );
+
+/** Save the file even when it exceeds this page’s restore limit. */
+export async function saveBackup(): Promise<'done' | 'large'> {
+  const backup = await downloadBackup();
+  if (backup.size === 0) throw new Error(tr('The router returned an empty backup. Try again.'));
+  const url = URL.createObjectURL(backup);
   const a = document.createElement('a');
   a.href = url;
   a.download = `router-backup-${new Date().toISOString().slice(0, 10)}.tar.gz`;
   a.click();
   URL.revokeObjectURL(url);
+  return backup.size > MAX_BACKUP_BYTES ? 'large' : 'done';
 }
 
 /** Upload an OpenWrt backup to router RAM through the authenticated cgi-io endpoint. */

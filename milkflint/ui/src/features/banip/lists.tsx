@@ -12,7 +12,7 @@ import {
   TriangleAlertIcon,
   UploadIcon,
 } from 'lucide-react';
-import { type ChangeEvent, type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
 import { Field } from '@/components/field';
@@ -81,19 +81,32 @@ function ListEditor({ list, c, onSaved }: { list: ListName; c: BanipConfig; onSa
   const [importing, setImporting] = useState<string>();
   const gutter = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
-  const load = (): void => {
-    getList(list).then(
-      (r) => {
-        setSaved(r.text);
-        setText(r.text);
-        setTooBig(r.tooBig);
-      },
-      (err: unknown) => {
-        setLoadError(errorMessage(err));
-      },
-    );
-  };
-  useEffect(load, [list]);
+  const request = useRef<symbol | undefined>(undefined);
+  const load = useCallback(
+    (submitted?: string): void => {
+      const id = Symbol();
+      request.current = id;
+      getList(list).then(
+        (r) => {
+          if (request.current !== id) return;
+          setLoadError(undefined);
+          setSaved(r.text);
+          setText((current) => (submitted === undefined || current === submitted ? r.text : current));
+          setTooBig(r.tooBig);
+        },
+        (err: unknown) => {
+          if (request.current === id) setLoadError(errorMessage(err));
+        },
+      );
+    },
+    [list],
+  );
+  useEffect(() => {
+    load();
+    return () => {
+      request.current = undefined;
+    };
+  }, [load]);
   const lines = useMemo(() => text.replace(/\n$/, '').split('\n'), [text]);
   const entries = useMemo(() => lines.map(parseEntry), [lines]);
   const summary = summarize(entries);
@@ -122,9 +135,9 @@ function ListEditor({ list, c, onSaved }: { list: ListName; c: BanipConfig; onSa
                 )
               : r.applied === true
                 ? tr('Updated the active lists. Added {0} and removed {1}.', String(r.added ?? 0), String(r.removed ?? 0))
-                : tr('Saved: banIP reads it when it next starts.'),
+                : tr('Saved. banIP will use this list the next time it starts.'),
         });
-        load();
+        load(text);
         onSaved();
       },
       (err: unknown) => {
@@ -190,7 +203,7 @@ function ListEditor({ list, c, onSaved }: { list: ListName; c: BanipConfig; onSa
               setState({ phase: 'applying' });
               listEntry(list, 'add', quick.trim()).then(
                 () => {
-                  setState({ phase: 'done', nothingChanged: false, note: tr('Added, and in effect now.') });
+                  setState({ phase: 'done', nothingChanged: false, note: tr('The new entry is active.') });
                   setQuick('');
                   load();
                 },
@@ -402,7 +415,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
         setState({
           phase: 'done',
           nothingChanged: false,
-          note: c.enabled === true ? tr('banIP is loading its lists again with these.') : undefined,
+          note: c.enabled === true ? tr('banIP is reloading the lists with your settings.') : undefined,
         });
         onSaved();
       },
@@ -426,7 +439,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
               id="banip-autoallow"
               checked={effective(o, 'ban_autoallowlist') === '1'}
               onCheckedChange={(v) => {
-                setO({ ...o, ban_autoallowlist: v ? '1' : '0' });
+                setO((current) => ({ ...current, ban_autoallowlist: v ? '1' : '0' }));
               }}
             />
           </Field>
@@ -439,7 +452,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
               value={effective(o, 'ban_autoallowuplink') as string}
               disabled={effective(o, 'ban_autoallowlist') !== '1'}
               onValueChange={(v) => {
-                setO({ ...o, ban_autoallowuplink: v });
+                setO((current) => ({ ...current, ban_autoallowuplink: v }));
               }}
             >
               <SelectTrigger id="banip-uplink">
@@ -455,7 +468,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
           <Field
             id="banip-allowurl"
             label={tr('Allowlists from the internet')}
-            hint={tr('Web addresses of lists to allow as well, e.g. a country’s networks in allowlist-only mode.')}
+            hint={tr('Enter the URL of an allowlist you trust. banIP will also allow addresses from that list.')}
           >
             <div className="flex flex-col gap-2">
               {urls.map((u) => (
@@ -465,7 +478,10 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
                     size="sm"
                     variant="ghost"
                     onClick={() => {
-                      setO({ ...o, ban_allowurl: urls.filter((x) => x !== u) });
+                      setO((current) => ({
+                        ...current,
+                        ban_allowurl: (effective(current, 'ban_allowurl') as readonly string[]).filter((x) => x !== u),
+                      }));
                     }}
                   >
                     {tr('Remove')}
@@ -476,7 +492,11 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
                 className="flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (URL_RE.test(url) && !urls.includes(url)) setO({ ...o, ban_allowurl: [...urls, url] });
+                  if (URL_RE.test(url))
+                    setO((current) => {
+                      const entries = effective(current, 'ban_allowurl') as readonly string[];
+                      return entries.includes(url) ? current : { ...current, ban_allowurl: [...entries, url] };
+                    });
                   setUrl('');
                 }}
               >
@@ -506,7 +526,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
               checked={only}
               onCheckedChange={(v) => {
                 if (v) setConfirmOnly(true);
-                else setO({ ...o, ban_allowlistonly: '0' });
+                else setO((current) => ({ ...current, ban_allowlistonly: '0' }));
               }}
             />
           </Field>
@@ -522,7 +542,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
                 id="banip-monitorallowed"
                 checked={effective(o, 'ban_monitorallowed') === '1'}
                 onCheckedChange={(v) => {
-                  setO({ ...o, ban_monitorallowed: v ? '1' : '0' });
+                  setO((current) => ({ ...current, ban_monitorallowed: v ? '1' : '0' }));
                 }}
               />
             </Field>
@@ -567,7 +587,7 @@ function AllowOptions({ c, onSaved }: { c: BanipConfig; onSaved: () => void }): 
             <Button
               variant="destructive"
               onClick={() => {
-                setO({ ...o, ban_allowlistonly: '1' });
+                setO((current) => ({ ...current, ban_allowlistonly: '1' }));
                 setConfirmOnly(false);
               }}
             >

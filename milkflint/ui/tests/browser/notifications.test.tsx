@@ -16,7 +16,7 @@ const router = vi.hoisted(() => ({
     interface_down: true,
   },
   saves: [] as unknown[],
-  tests: 0,
+  tests: [] as unknown[],
 }));
 
 vi.mock('@/features/notifications/api', async (importOriginal) => {
@@ -44,8 +44,8 @@ vi.mock('@/features/notifications/api', async (importOriginal) => {
       };
       return Promise.resolve();
     },
-    sendTestNotification: () => {
-      router.tests++;
+    sendTestNotification: (value: unknown) => {
+      router.tests.push(value);
       return Promise.resolve();
     },
   };
@@ -61,7 +61,7 @@ beforeEach(() => {
     interface_down: true,
   };
   router.saves = [];
-  router.tests = 0;
+  router.tests = [];
 });
 
 afterEach(async () => {
@@ -102,7 +102,22 @@ test('test notification is available after entering a topic', async () => {
   await screen.getByRole('button', { name: 'Send test' }).click();
 
   await vi.waitFor(() => {
-    expect(router.tests).toBe(1);
+    expect(router.tests).toEqual([{ server: 'https://ntfy.sh', topic: 'private-router-topic', token: '', token_set: false }]);
+    expect(router.saves).toHaveLength(0);
   });
   await expect.element(screen.getByText('Test notification sent.')).toBeVisible();
+});
+
+test('a different server cannot use the saved token', async () => {
+  const screen = await drawPage();
+  await screen.getByLabelText('Topic').fill('alerts');
+  await screen.getByLabelText('ntfy server URL').fill('https://example.org');
+  const send = screen.getByRole('button', { name: 'Send test' });
+  await send.click();
+  await expect.element(screen.getByText('Enter a token for the new server or remove the saved token.')).toBeVisible();
+  expect(router.tests).toHaveLength(0);
+  await screen.getByLabelText('Access token').fill('test-token');
+  await send.click();
+  expect(router.tests).toEqual([{ server: 'https://example.org', topic: 'alerts', token: 'test-token', token_set: true }]);
+  expect(router.saves).toHaveLength(0);
 });

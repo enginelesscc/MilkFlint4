@@ -1,8 +1,5 @@
-// UPnP: letting games and apps open ports on the internet address
-// themselves (miniupnpd: UPnP IGD and NAT-PMP/PCP). It opens on the answer:
-// on or off, secure mode, and the ports devices have open now, which Port
-// forwards lists too. Settings are upnpd.config's; the open ports come from
-// the router side (milkflint.upnp), live.
+// Settings come from upnpd.config. The router reads open IPv4 and IPv6 ports
+// from miniupnpd so this page and Port forwards show the same devices.
 import { tr, trNodes } from '@/lib/i18n';
 import { ChevronRightIcon, EraserIcon, ShieldAlertIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useCallback, useState } from 'react';
@@ -18,6 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useApply } from '@/hooks/use-apply';
@@ -27,7 +25,7 @@ import { getHostHints, getLeases } from '@/lib/api/network';
 import { bool, type Change, getConfig, type Section } from '@/lib/api/uci';
 import { formatDuration } from '@/lib/format';
 import { href } from '@/lib/router';
-import { call, exec } from '@/lib/ubus';
+import { call } from '@/lib/ubus';
 import { MoreSettings } from '@/components/more-settings';
 
 const mappingSchema = z.object({
@@ -106,7 +104,7 @@ function Cell({ title, status, children }: { title: string; status: ReactNode; c
 
 const plural = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`;
 
-/** The answer: on or off as saved, secure mode, and the ports devices have open now. */
+/** Show the saved settings alongside the current mappings. */
 function Answer({ saved, mappings }: { saved: UpnpForm; mappings: readonly Mapping[] | undefined }): ReactElement {
   const open = mappings?.length;
   const devices = new Set(mappings?.map((m) => m.int_addr)).size;
@@ -122,7 +120,7 @@ function Answer({ saved, mappings }: { saved: UpnpForm; mappings: readonly Mappi
                 'Devices on your network can request temporary port forwards. The router closes each port when the device releases it or the lease expires.',
               )
             : tr(
-                'Devices can’t open ports themselves, so games and consoles may report a strict NAT type. Ports you open by hand still work.',
+                'Games and consoles can’t open ports automatically and may report a strict NAT type. Manual port forwards still work.',
               )}
         </Cell>
         <Cell
@@ -153,11 +151,11 @@ function Answer({ saved, mappings }: { saved: UpnpForm; mappings: readonly Mappi
               : open === 0
                 ? saved.enabled
                   ? tr('No device has opened a port.')
-                  : tr('None: UPnP is off.')
+                  : tr('UPnP is off.')
                 : tr('Opened by {0}, listed below.', plural(devices, tr('device'), tr('devices')))}
           </p>
           <a href={href('port-forwards')} className={link}>
-            {tr('Port forwards, which lists them too')}
+            {tr('View port forwards')}
             <ChevronRightIcon className="size-4" />
           </a>
         </Cell>
@@ -166,7 +164,8 @@ function Answer({ saved, mappings }: { saved: UpnpForm; mappings: readonly Mappi
   );
 }
 
-const expires = (m: Mapping): string => (m.remaining === null ? tr('when UPnP restarts') : `in ${formatDuration(m.remaining)}`);
+const expires = (m: Mapping): string =>
+  m.remaining === null ? tr('when UPnP restarts') : tr('in {0}', formatDuration(m.remaining));
 const app = (m: Mapping): string => (m.description === '' ? tr('No description') : m.description);
 const mappingKey = (m: Mapping, i: number): string =>
   `${m.family}-${m.proto}-${String(m.ext_port)}-${m.int_addr}-${String(m.int_port)}-${String(m.uid ?? i)}`;
@@ -187,8 +186,8 @@ function OpenPorts({
   return (
     <Card className="pb-0">
       <CardHeading
-        title={tr('Ports devices opened')}
-        description={tr('Live IPv4 mappings and IPv6 pinholes. To open a permanent port, use Port forwards.')}
+        title={tr('Temporary ports')}
+        description={tr('These ports are open for IPv4 or IPv6. To keep a port open, go to Port forwards.')}
         action={
           <Button variant="outline" size="sm" disabled={rows.length === 0} onClick={onClear}>
             <EraserIcon /> {tr('Clear all')}
@@ -201,8 +200,8 @@ function OpenPorts({
             {mappings === undefined
               ? tr('Asking the router…')
               : enabled
-                ? tr('No device has opened a port right now.')
-                : tr('None: UPnP is off.')}
+                ? tr('No temporary ports are open.')
+                : tr('UPnP is off.')}
           </p>
         </CardContent>
       ) : (
@@ -276,6 +275,29 @@ function OpenPorts({
 export function UpnpPage(): ReactElement {
   const { data, error, loading, reload } = useLoad(loadUpnp);
   const mappings = usePoll(getMappings, 5000);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState<string>();
+  const clear = async (): Promise<void> => {
+    setClearing(true);
+    setClearError(undefined);
+    try {
+      const result = await call(
+        'milkflint.upnp',
+        'clear',
+        {},
+        z.object({ cleared: z.boolean(), restart_failed: z.boolean().optional() }),
+      );
+      if (result.restart_failed === true) setClearError(tr('UPnP could not restart. Check the system log.'));
+      else if (!result.cleared) setClearError(tr('Could not clear all temporary ports.'));
+    } catch {
+      setClearError(tr('Could not clear all temporary ports.'));
+    } finally {
+      setClearing(false);
+      setConfirmClear(false);
+      mappings.refresh();
+    }
+  };
   const [edit, setEdit] = useState<UpnpForm>();
   const onApplied = useCallback(() => {
     setEdit(undefined);
@@ -291,7 +313,9 @@ export function UpnpPage(): ReactElement {
   };
   const dirty = edit !== undefined && JSON.stringify(edit) !== JSON.stringify(data);
   const unusual =
-    form === undefined ? [] : [!form.upnp && 'UPnP IGD off', !form.natpmp && 'NAT-PMP off'].filter((x) => x !== false);
+    form === undefined
+      ? []
+      : [!form.upnp && tr('UPnP IGD off'), !form.natpmp && tr('NAT-PMP / PCP off')].filter((x) => x !== false);
 
   return (
     <>
@@ -307,11 +331,7 @@ export function UpnpPage(): ReactElement {
             <ShieldAlertIcon />
             <AlertTitle>{tr('Not in this firmware')}</AlertTitle>
             <AlertDescription>
-              <p>
-                {tr(
-                  'The miniupnpd package isn’t installed, so devices can’t open ports themselves. Open the ports a game or a console needs by hand instead.',
-                )}
-              </p>
+              <p>{tr('This firmware doesn’t include miniupnpd. You can still open ports manually on the Port forwards page.')}</p>
               <Button variant="outline" size="sm" className="mt-2" asChild>
                 <a href={href('port-forwards')}>
                   {tr('Port forwards')} <ChevronRightIcon />
@@ -330,7 +350,7 @@ export function UpnpPage(): ReactElement {
                     <Field
                       id="upnp-enabled"
                       label={tr('Automatic port opening')}
-                      hint={tr('Consoles, games and calls often work better with it on.')}
+                      hint={tr('Allow apps and game consoles to open temporary ports on the router.')}
                     >
                       <Switch
                         id="upnp-enabled"
@@ -343,13 +363,11 @@ export function UpnpPage(): ReactElement {
                     <Field
                       id="upnp-secure"
                       label={tr('Secure mode')}
-                      hint={tr('A device can only open ports to itself. Keep this on.')}
+                      hint={tr('Keep this on so each device can open ports only for itself.')}
                       why={
                         <>
-                          {tr(
-                            'Without it, any device on your network can open a port on your internet address to any other device, a camera or a printer say. It’s miniupnpd’s',
-                          )}{' '}
-                          <span className="font-mono">secure_mode</span> {tr('option.')}
+                          {tr('Without secure mode, another device could expose your camera or printer to the internet.')}{' '}
+                          <code>secure_mode</code>
                         </>
                       }
                     >
@@ -374,8 +392,7 @@ export function UpnpPage(): ReactElement {
                       hint={tr('Used by most consoles, games and apps.')}
                       why={
                         <>
-                          {tr('The UPnP Internet Gateway Device protocol. It’s miniupnpd’s')}{' '}
-                          <span className="font-mono">enable_upnp</span> {tr('option.')}
+                          {tr('Keep this on for apps that use UPnP to request a port.')} <code>enable_upnp</code>
                         </>
                       }
                     >
@@ -393,8 +410,8 @@ export function UpnpPage(): ReactElement {
                       hint={tr('Used by Apple devices and some apps.')}
                       why={
                         <>
-                          {tr('NAT Port Mapping Protocol and the Port Control Protocol that followed it. It’s miniupnpd’s')}{' '}
-                          <span className="font-mono">enable_natpmp</span> {tr('option.')}
+                          {tr('NAT-PMP and PCP let devices request temporary ports without using UPnP IGD.')}{' '}
+                          <code>enable_natpmp</code>
                         </>
                       }
                     >
@@ -409,17 +426,58 @@ export function UpnpPage(): ReactElement {
                   </MoreSettings>
                 </CardContent>
               </Card>
+              {clearError !== undefined && (
+                <Alert variant="destructive">
+                  <ShieldAlertIcon />
+                  <AlertTitle>{clearError}</AlertTitle>
+                </Alert>
+              )}
               <OpenPorts
                 mappings={mappings.data}
                 enabled={data.enabled}
                 onClear={() => {
-                  void exec('milkflint.upnp', 'clear').then(mappings.refresh);
+                  setConfirmClear(true);
                 }}
               />
             </div>
           </>
         )}
       </div>
+      <Dialog
+        open={confirmClear}
+        onOpenChange={(open) => {
+          if (!clearing) setConfirmClear(open);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{tr('Close all temporary ports?')}</DialogTitle>
+            <DialogDescription>
+              {tr('This may interrupt games and calls. Apps can request new ports. Manual port forwards stay active.')}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={clearing}
+              onClick={() => {
+                setConfirmClear(false);
+              }}
+            >
+              {tr('Cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={clearing}
+              onClick={() => {
+                void clear();
+              }}
+            >
+              {tr('Clear all')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <SaveBar
         visible={dirty}
         busy={state.phase === 'applying'}

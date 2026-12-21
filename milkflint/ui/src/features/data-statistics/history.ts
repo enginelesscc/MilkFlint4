@@ -1,6 +1,6 @@
 // Last 24 hours data-usage samples: a ring pruned by age (5‑minute snapshots
 // of nlbwmon's absolute per-MAC counters). The UI diffs them for windows of
-// 1 / 4 / 8 / 24 hours. Storage on the router is /tmp only (flash-safe).
+// 1 / 4 / 8 / 24 hours. The router saves a copy every 30 minutes.
 
 import { tr } from '@/lib/i18n';
 export const HISTORY_INTERVAL = 300;

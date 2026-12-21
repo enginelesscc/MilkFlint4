@@ -37,38 +37,37 @@ function fromSettings(settings: NotificationSettings): Form {
 
 export function NotificationsPage(): ReactElement {
   const loadedSettings = useLoad(getNotificationSettings);
-  const [form, setForm] = useState<Form>(empty);
-  const [synced, setSynced] = useState<NotificationSettings>();
+  const [edit, setEdit] = useState<Form>();
+  const form = edit ?? (loadedSettings.data === undefined ? empty : fromSettings(loadedSettings.data));
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
 
-  if (loadedSettings.data !== undefined && loadedSettings.data !== synced) {
-    setSynced(loadedSettings.data);
-    setForm(fromSettings(loadedSettings.data));
-  }
-
   const update = <K extends keyof Form>(key: K, value: Form[K]): void => {
-    setForm((current) => ({ ...current, [key]: value }));
+    setEdit((current) => ({ ...(current ?? form), [key]: value }));
     setResult(undefined);
+  };
+
+  const connection = () => {
+    const server = form.server.trim();
+    const token = form.clear_token ? '' : form.token.trim();
+    const replace = form.clear_token || token !== '';
+    if (!replace && form.token_set && server !== loadedSettings.data?.server)
+      throw new Error(tr('Enter a token for the new server or remove the saved token.'));
+    return { server, topic: form.topic.trim(), token, token_set: replace };
   };
 
   const save = async (): Promise<void> => {
     setSaving(true);
     setResult(undefined);
     try {
-      const replaceToken = form.token.trim() !== '' || form.clear_token;
       await saveNotificationSettings({
         enabled: form.enabled,
-        server: form.server.trim(),
-        topic: form.topic.trim(),
-        token: form.clear_token ? '' : form.token.trim(),
-        token_set: replaceToken,
+        ...connection(),
         new_device: form.new_device,
         interface_down: form.interface_down,
       });
-      const saved = await getNotificationSettings();
-      setForm(fromSettings(saved));
+      setEdit(undefined);
       loadedSettings.reload();
       setResult({ ok: true, text: tr('Notification settings saved.') });
     } catch (error) {
@@ -82,7 +81,7 @@ export function NotificationsPage(): ReactElement {
     setTesting(true);
     setResult(undefined);
     try {
-      await sendTestNotification();
+      await sendTestNotification(connection());
       setResult({ ok: true, text: tr('Test notification sent.') });
     } catch (error) {
       setResult({ ok: false, text: errorMessage(error) });
@@ -95,7 +94,7 @@ export function NotificationsPage(): ReactElement {
   if (loadedSettings.error !== undefined) return <LoadError error={loadedSettings.error} retry={loadedSettings.reload} />;
 
   return (
-    <div className="flex flex-col gap-5">
+    <fieldset disabled={saving || testing} className="flex min-w-0 flex-col gap-5">
       <PageHeader
         title={tr('Notifications')}
         description={tr('Send selected router events to an ntfy server you control or trust.')}
@@ -113,15 +112,12 @@ export function NotificationsPage(): ReactElement {
         }
       />
       <Card>
-        <CardHeading
-          title={tr('ntfy connection')}
-          status={tr('Credentials stay on the router and are never returned to the browser.')}
-        />
+        <CardHeading title={tr('ntfy connection')} status={tr('The router never sends saved tokens back to this page.')} />
         <CardContent className="flex flex-col gap-5 pt-4">
           <Field
             id="notifications-enabled"
             label={tr('Send event notifications')}
-            hint={tr('When off, no event messages are sent. The connection can still be tested.')}
+            hint={tr('You can send a test even when notifications are off.')}
           >
             <Switch
               id="notifications-enabled"
@@ -134,7 +130,7 @@ export function NotificationsPage(): ReactElement {
           <Field
             id="notifications-server"
             label={tr('ntfy server URL')}
-            hint={tr('Use https://ntfy.sh or the base URL of your self hosted ntfy server. Do not include the topic here.')}
+            hint={tr('Enter https://ntfy.sh or your own server address. Put the topic in the next field.')}
           >
             <Input
               id="notifications-server"
@@ -149,7 +145,7 @@ export function NotificationsPage(): ReactElement {
           <Field
             id="notifications-topic"
             label={tr('Topic')}
-            hint={tr('Choose a private, hard to guess topic name. Anyone who knows a public ntfy topic can subscribe to it.')}
+            hint={tr('Choose a name that’s hard to guess. Anyone who knows the name of a public topic can read its messages.')}
           >
             <Input
               id="notifications-topic"
@@ -167,13 +163,16 @@ export function NotificationsPage(): ReactElement {
             label={tr('Access token')}
             hint={
               form.token_set
-                ? tr('A token is saved. Leave this blank to keep it, or enter a new token to replace it.')
-                : tr('Optional for public topics; required by many private servers.')
+                ? tr(
+                    'Leave this blank to keep the saved token for this server. If you change servers, enter a new token or remove the saved one.',
+                  )
+                : tr('Enter a token if your server requires one.')
             }
           >
             <Input
               id="notifications-token"
               type="password"
+              disabled={form.clear_token}
               value={form.token}
               autoComplete="new-password"
               placeholder={form.token_set ? tr('Saved on router') : tr('Optional bearer token')}
@@ -201,7 +200,7 @@ export function NotificationsPage(): ReactElement {
       </Card>
 
       <Card>
-        <CardHeading title={tr('Events')} status={tr('Choose which events may include router or device details in a message.')} />
+        <CardHeading title={tr('Events')} status={tr('Choose which events trigger a notification.')} />
         <CardContent className="flex flex-col gap-5 pt-4">
           <Field
             id="notifications-new-device"
@@ -230,7 +229,7 @@ export function NotificationsPage(): ReactElement {
             />
           </Field>
           <Note tone="info" icon={<BellRingIcon />}>
-            {tr('Test delivery before enabling events. Keep the token private and use HTTPS whenever the server supports it.')}
+            {tr('You can test these settings before you save them. Use HTTPS to protect your token.')}
           </Note>
           {result !== undefined && (
             <Note tone={result.ok ? 'success' : 'warning'} icon={result.ok ? <CheckCircle2Icon /> : <CircleAlertIcon />}>
@@ -249,6 +248,6 @@ export function NotificationsPage(): ReactElement {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </fieldset>
   );
 }

@@ -1,7 +1,4 @@
-// Backup & reset: save the settings to a file (restoring one is LuCI's, in a
-// new tab), restart the router, or erase everything. A factory reset asks
-// for "reset" typed out, and says what the router is afterwards: no
-// password and Wi-Fi off, so only a cable reaches it.
+// Download and restore settings, restart the router or reset it to factory defaults.
 import { tr, trNodes } from '@/lib/i18n';
 import { DownloadIcon, LoaderCircleIcon, PowerIcon, RotateCcwIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useId, useRef, useState } from 'react';
@@ -15,7 +12,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { reboot } from '@/lib/api/system';
 import { errorMessage } from '@/lib/utils';
-import { factoryReset, MAX_BACKUP_BYTES, restoreBackup, saveBackup, uploadBackup, waitForRouterAndReload } from './api';
+import {
+  factoryReset,
+  largeBackupMessage,
+  MAX_BACKUP_BYTES,
+  restoreBackup,
+  saveBackup,
+  uploadBackup,
+  waitForRouterAndReload,
+} from './api';
 import { BackupFirst } from './backup-first';
 
 type Busy = 'restarting' | 'resetting' | 'restoring' | undefined;
@@ -47,6 +52,7 @@ export function BackupResetPage(): ReactElement {
   const [busy, setBusy] = useState<Busy>();
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const [largeBackup, setLargeBackup] = useState(false);
   const [confirmText, setConfirmText] = useState('');
   const [restoreFile, setRestoreFile] = useState<File>();
   const restoreInput = useRef<HTMLInputElement>(null);
@@ -54,8 +60,9 @@ export function BackupResetPage(): ReactElement {
   const backup = async (): Promise<void> => {
     setError(undefined);
     setSaving(true);
+    setLargeBackup(false);
     try {
-      await saveBackup();
+      setLargeBackup((await saveBackup()) === 'large');
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -161,8 +168,13 @@ export function BackupResetPage(): ReactElement {
               </>
             }
           >
-            <p>{tr('The backup contains all router settings, including passwords. Store it somewhere secure.')}</p>
-            <p className="mt-1">{tr('Select a compatible OpenWrt backup archive (.tar.gz).')}</p>
+            <p>{tr('Store backups securely. They can contain passwords, device history and DNS requests.')}</p>
+            <p className="mt-1">{tr('To restore settings, choose an OpenWrt backup (.tar.gz) up to 32 MB.')}</p>
+            {largeBackup && (
+              <p role="alert" className="mt-1 text-warning">
+                {largeBackupMessage()}
+              </p>
+            )}
           </Action>
           <Action
             title={tr('Restart')}

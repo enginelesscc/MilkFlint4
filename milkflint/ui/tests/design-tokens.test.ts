@@ -10,7 +10,7 @@
 // (UPDATE_TOKEN_BASELINE=1 pnpm test rewrites it), so the ratchet holds.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { splitHint } from '@/lib/hint';
@@ -52,7 +52,7 @@ function scan(): Record<string, number> {
     const text = readFileSync(path, 'utf8');
     let n = 0;
     for (const { pattern } of RULES) n += [...text.matchAll(pattern)].length;
-    if (n > 0) counts[relative(root, path)] = n;
+    if (n > 0) counts[relative(root, path).split(sep).join('/')] = n;
   }
   return counts;
 }

@@ -177,7 +177,7 @@ function UsageList({
 
 interface Form {
   enabled: boolean;
-  /** Last 24 hours samples; off by default (flash-safe /tmp). */
+  /** Last 24 hours samples; off by default. */
   history: boolean;
   day: string;
 }
@@ -257,7 +257,7 @@ function HistoryCard({
     <Card className="gap-0 pb-0">
       <CardHeading
         title={tr('Last 24 hours')}
-        description={tr('The router stores five-minute samples in memory. Turning this off clears the history.')}
+        description={tr('The router records usage every five minutes. Turn off history to delete these records.')}
         action={
           <Segmented<WindowKey>
             label={tr('Window')}
@@ -276,7 +276,7 @@ function HistoryCard({
           <FormSkeleton />
         ) : data.samples.length < 2 && rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {tr('Waiting for samples (every 5 minutes). The chart fills in after the second snapshot.')}
+            {tr('The chart needs two readings. The router takes one every five minutes.')}
           </p>
         ) : (
           <>
@@ -459,7 +459,7 @@ export function DataStatisticsPage(): ReactElement {
         ) : off ? (
           <Card className="px-5 py-5">
             <Note tone="info" icon={<ChartColumnIcon />} title={tr('Data usage is off')}>
-              <p>{tr('Nothing is counted while it’s off; the counts from before are kept.')}</p>
+              <p>{tr('Turn counting back on to see your previous monthly totals.')}</p>
               {form !== undefined && saved?.toggle === true && !form.enabled && (
                 <Button
                   size="sm"
@@ -539,10 +539,10 @@ export function DataStatisticsPage(): ReactElement {
                   label={tr('Count data usage')}
                   {...explain(
                     tr(
-                      'Counts what each device downloads and uploads. While it’s off nothing is counted; the counts from before are kept.',
+                      'Track uploads and downloads for each device. Turning this off keeps the monthly totals but deletes the 24-hour history.',
                     ),
                     ['milkflint.datastats.enabled'],
-                    <p>{tr('The counting is nlbwmon reading the router’s connection tracking.')}</p>,
+                    <p>{tr('nlbwmon reads the byte counts the router keeps for each connection.')}</p>,
                   )}
                 >
                   <Switch
@@ -563,14 +563,14 @@ export function DataStatisticsPage(): ReactElement {
                   label={tr('Last 24 hours')}
                   {...explain(
                     tr(
-                      'Keeps a 5‑minute sample of each device’s usage for the last day, so you can see 1 / 4 / 8 / 24 hour windows. Off by default. Samples live in /tmp (RAM) only — not flash — and are deleted when you turn this off or reboot.',
+                      'Track each device’s usage for the past 24 hours. The router saves a copy every 30 minutes. Turning off history or traffic counting deletes these records.',
                     ),
                     ['milkflint.datastats.history'],
                     <p>
                       {trNodes(
-                        'Needs counting on. The sampler writes {0}; nothing is stored under {1}.',
+                        'The router records samples in {0} and restores them from {1} after a restart.',
                         <code className="text-xs">/tmp/milkflint/usage-history.json</code>,
-                        <code className="text-xs">/etc</code>,
+                        <code className="text-xs">/etc/milkflint/usage-history.json</code>,
                       )}
                     </p>,
                   )}
@@ -589,7 +589,7 @@ export function DataStatisticsPage(): ReactElement {
                 <Field
                   id="ds-day"
                   label={tr('Start counting again on')}
-                  {...explain(tr('The day of the month your plan’s allowance resets. Changing it starts a fresh count.'), [
+                  {...explain(tr('Choose the day your monthly allowance resets. Changing this day starts a new count.'), [
                     `nlbwmon.${saved.section}.database_interval`,
                   ])}
                 >

@@ -175,7 +175,7 @@ export function LogSettingsCard({
                   label={tr('Keep logs across restarts')}
                   {...explain(
                     tr(
-                      'Save system, kernel, Wi-Fi, debug and DNS entries in /root/milkflint-logs. With this off, restarting the router clears these logs.',
+                      'Keep logs after restarts. When there’s room, the router backs up logs and AdGuard Home DNS requests. These can reveal device names and IP addresses.',
                     ),
                     [uci('persist')],
                   )}

@@ -30,17 +30,17 @@ export function saveNotificationSettings(value: {
     value,
     z.object({ saved: z.boolean().optional(), error: z.string().optional() }),
   ).then((r) => {
-    if (r.error !== undefined) throw new Error(r.error);
+    if (r.saved !== true) throw new Error(r.error ?? 'Could not save notification settings.');
   });
 }
 
-export function sendTestNotification(): Promise<void> {
+export function sendTestNotification(value: { server: string; topic: string; token: string; token_set: boolean }): Promise<void> {
   return call(
     'milkflint.notifications',
     'test',
-    {},
+    value,
     z.object({ sent: z.boolean().optional(), error: z.string().optional() }),
   ).then((r) => {
-    if (r.error !== undefined) throw new Error(r.error);
+    if (r.sent !== true) throw new Error(r.error ?? 'The router could not send the test notification.');
   });
 }
