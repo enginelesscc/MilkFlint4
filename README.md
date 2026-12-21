@@ -10,9 +10,12 @@ This is my fork of [REFFIXX/MilkFlint4](https://github.com/REFFIXX/MilkFlint4), 
 
 ## What changed in 2.3
 
-- **OpenWrt** has been updated to the December 19 snapshot with Linux 6.18.68 and a newer MediaTek Wi-Fi driver.
+- **OpenWrt** is now based on the December 21 snapshot with Linux 6.18.68.
 - **Wi-Fi** can now switch to or from 160 MHz without restarting the radio in more cases.
 - **Wireless uplinks** stay connected when the access point on the same radio requests a wider channel than the uplink supports.
+- The **All devices** page no longer shows disconnected Wi-Fi devices as wired.
+- **Network quality** and optional **Data usage** history survive restarts and upgrades when you keep settings.
+- **Burrow VPN** now uses version 0.4.0. If Proton rejects a login, the page shows the reason when Proton provides one.
 
 ## Upgrading from an earlier build
 
