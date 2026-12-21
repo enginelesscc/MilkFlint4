@@ -8,5 +8,5 @@ src-git telephony https://git.openwrt.org/feed/telephony.git
 #src-git targets https://github.com/openwrt/targets.git
 #src-git oldpackages http://git.openwrt.org/packages.git
 #src-link custom /usr/src/openwrt/custom-feed
-# Burrow 0.3.2. The native settings patch targets this revision.
-src-git burrow https://github.com/Aladex/burrow.git^01156582bc4d0c0403e6925c5fec81271ec90ab3
+# Burrow 0.4.0. The native settings patch targets this revision.
+src-git burrow https://github.com/Aladex/burrow.git^9a768284918676bb7e01041ffa972b7dc7516ab1

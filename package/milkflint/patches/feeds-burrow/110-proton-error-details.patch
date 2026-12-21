@@ -1,0 +1,15 @@
+diff --git a/providers/proton/files/usr/share/ucode/burrow/provider/proton/api.uc b/providers/proton/files/usr/share/ucode/burrow/provider/proton/api.uc
+index 95d7d97..730b58e 100644
+--- a/providers/proton/files/usr/share/ucode/burrow/provider/proton/api.uc
++++ b/providers/proton/files/usr/share/ucode/burrow/provider/proton/api.uc
+@@ -161,7 +161,9 @@ function message_of(res) {
+ 	let d = (type(res.data) == 'object') ? res.data : null;
+ 	if (!d || !d.Error)
+ 		return clean(((d && d.Code != null) ? 'Code ' + d.Code + ', ' : '') + 'HTTP ' + res.status, MAX_MESSAGE);
+-	let msg = d.Error + ' (Code ' + (d.Code != null ? d.Code : '?') + ', HTTP ' + res.status + ')';
++	let reason = (type(d.Details) == 'object' && type(d.Details.LoginFailedReason) == 'string' && d.Details.LoginFailedReason != '')
++		? ' [' + d.Details.LoginFailedReason + ']' : '';
++	let msg = d.Error + reason + ' (Code ' + (d.Code != null ? d.Code : '?') + ', HTTP ' + res.status + ')';
+ 	// 5003 is the version gate: Proton says the app is too old, and the
+ 	// package stamps that version, so the override is the actionable step.
+ 	if (d.Code == 5003)
