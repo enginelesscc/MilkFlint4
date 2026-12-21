@@ -72,6 +72,17 @@ static int read_password(char *buf, size_t size)
 	return 0;
 }
 
+static int ct_equal(const char *a, const char *b)
+{
+	size_t la = strlen(a), lb = strlen(b);
+	size_t n = la < lb ? la : lb;
+	unsigned char diff = la != lb;
+
+	for (size_t i = 0; i < n; i++)
+		diff |= (unsigned char)a[i] ^ (unsigned char)b[i];
+	return diff == 0;
+}
+
 int main(int argc, char **argv)
 {
 	char password[MAX_PASSWORD + 3];
@@ -81,30 +92,37 @@ int main(int argc, char **argv)
 	int fd;
 
 	if (read_password(password, sizeof(password)) < 0) {
+		explicit_bzero(password, sizeof(password));
 		fprintf(stderr, "bcrypt: a password of 1 to %d bytes on one line\n", MAX_PASSWORD);
 		return 2;
 	}
 
 	if (argc == 3 && strcmp(argv[1], "check") == 0) {
 		hash = crypt(password, argv[2]);
-		memset(password, 0, sizeof(password));
-		return hash && hash[0] == '$' && strcmp(hash, argv[2]) == 0 ? 0 : 1;
+		explicit_bzero(password, sizeof(password));
+		return hash && hash[0] == '$' && ct_equal(hash, argv[2]) ? 0 : 1;
 	}
 	if (argc != 1) {
+		explicit_bzero(password, sizeof(password));
 		fprintf(stderr, "usage: bcrypt [check HASH] < password\n");
 		return 2;
 	}
 
 	fd = open("/dev/urandom", O_RDONLY);
 	if (fd < 0 || read(fd, raw, sizeof(raw)) != (ssize_t)sizeof(raw)) {
+		if (fd >= 0)
+			close(fd);
+		explicit_bzero(password, sizeof(password));
+		explicit_bzero(raw, sizeof(raw));
 		fprintf(stderr, "bcrypt: no random salt\n");
 		return 1;
 	}
 	close(fd);
 	encode_salt(raw, setting + 7);
+	explicit_bzero(raw, sizeof(raw));
 
 	hash = crypt(password, setting);
-	memset(password, 0, sizeof(password));
+	explicit_bzero(password, sizeof(password));
 	/* a failed crypt() gives NULL or a string that isn't a hash ("*0") */
 	if (!hash || strncmp(hash, "$2b$" COST "$", 7) != 0 || strlen(hash) != 60) {
 		fprintf(stderr, "bcrypt: this libc's crypt() has no bcrypt\n");
