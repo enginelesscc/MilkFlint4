@@ -2,24 +2,24 @@
   <img src="milkflint/logo.svg" width="104" alt="MilkFlint4">
 </p>
 
-# MilkFlint4 2.3
+# MilkFlint4 3.0.1
 
 This is my fork of [REFFIXX/MilkFlint4](https://github.com/REFFIXX/MilkFlint4), based on version **2.0.0**. It runs on the **GL.iNet Flint 4 (GL-BE14000)** and uses OpenWrt `main` with Linux 6.18.
 
-[Download firmware](https://github.com/enginelesscc/MilkFlint4/releases) · [Release notes](docs/RELEASE-2.3.md) · [Report an issue](https://github.com/enginelesscc/MilkFlint4/issues)
+[Download firmware](https://github.com/enginelesscc/MilkFlint4/releases) · [Release notes](docs/RELEASE-3.0.1.md) · [Report an issue](https://github.com/enginelesscc/MilkFlint4/issues)
 
-## What changed in 2.3
+## What changed in 3.0.1
 
 - **OpenWrt** is now based on the December 21 snapshot with Linux 6.18.68.
-- **Wi-Fi** can now switch to or from 160 MHz without restarting the radio in more cases.
-- **Wireless uplinks** stay connected when the access point on the same radio requests a wider channel than the uplink supports.
 - The **All devices** page no longer shows disconnected Wi-Fi devices as wired.
 - **Network quality** and optional **Data usage** history survive restarts and upgrades when you keep settings.
 - **Burrow VPN** now uses version 0.4.0. If Proton rejects a login, the page shows the reason when Proton provides one.
 
 ## Upgrading from an earlier build
 
-**banIP applies its blocklists to WireGuard by default.** If you rely on WireGuard for remote access, upgrade while you have local access to the router. After upgrading, you can restore the exception under **banIP → Protection → Allow WireGuard from blocked addresses**. The [release notes](docs/RELEASE-2.3.md) explain which ports this affects.
+Back up your settings before upgrading from MilkFlint4 2.x. To keep your current setup, turn on **Keep settings** before installing 3.0.1. MilkFlint4 2.3 leaves this option off when the major version changes.
+
+**banIP applies its blocklists to WireGuard by default.** If you rely on WireGuard for remote access, upgrade while you have local access to the router. After upgrading, you can restore the exception under **banIP → Protection → Allow WireGuard from blocked addresses**. The [release notes](docs/RELEASE-3.0.1.md) explain which ports this affects.
 
 ## Installation
 

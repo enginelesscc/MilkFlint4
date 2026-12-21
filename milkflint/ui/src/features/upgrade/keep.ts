@@ -52,8 +52,9 @@ export function keepChoice({
     };
   }
   switch (kind) {
-    case 'milkflint':
-      if (!/^2\.\d+(?:\.\d+)?(?:$|[-+\s])/.test(version?.trim() ?? '') || MILKFLINT_IMAGE.exec(image.trim())?.[1] !== '2') {
+    case 'milkflint': {
+      const series = /^([23])\.\d+(?:\.\d+)?(?:$|[-+\s])/.exec(version?.trim() ?? '')?.[1];
+      if (series === undefined || MILKFLINT_IMAGE.exec(image.trim())?.[1] !== series) {
         return {
           keep: false,
           allowed: true,
@@ -65,8 +66,9 @@ export function keepChoice({
         keep: true,
         allowed: true,
         kind,
-        reason: tr('MilkFlint4 keeps your settings by default when you upgrade from one 2.x version to another.'),
+        reason: tr('MilkFlint4 keeps your settings by default for this upgrade.'),
       };
+    }
     case 'openwrt':
       return {
         keep: false,

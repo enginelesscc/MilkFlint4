@@ -2801,7 +2801,7 @@
   "MilkFlint test bench": "MilkFlint Netzwerktest",
   "MilkFlint turns off Smart Queue on the WAN port, UPnP and guest Wi-Fi. Router settings disappear from the menu.": "MilkFlint schaltet Smart Queue am WAN-Anschluss, UPnP und das Gast-WLAN aus. Die Routereinstellungen verschwinden aus dem Menü.",
   "MilkFlint will restore your saved router settings.": "MilkFlint stellt Ihre gespeicherten Routereinstellungen wieder her.",
-  "MilkFlint4 keeps your settings by default when you upgrade from one 2.x version to another.": "Bei einem Wechsel zwischen zwei 2.x-Versionen von MilkFlint4 bleiben Ihre Einstellungen standardmäßig erhalten.",
+  "MilkFlint4 keeps your settings by default for this upgrade.": "Bei diesem Upgrade behält MilkFlint4 Ihre Einstellungen standardmäßig bei.",
   "MilkFlint4 release image": "MilkFlint4-Release-Image",
   "MilkFlint’s package server": "der Paketserver von MilkFlint",
   "Milky Monokai Pro: soft milk panels with pink, cyan and green accents.": "Milky Monokai Pro: Weiche Milch-Panels mit Pink-, Cyan- und Grün-Akzenten.",

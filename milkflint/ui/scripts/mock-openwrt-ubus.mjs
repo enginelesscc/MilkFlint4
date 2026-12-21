@@ -7,8 +7,13 @@
  *   node scripts/mock-openwrt-ubus.mjs
  *   MILKFLINT_VM=http://127.0.0.1:8088 pnpm exec vite
  */
+import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
+
+const config = readFileSync(new URL('../../diffconfig', import.meta.url), 'utf8');
+const version = /^CONFIG_VERSION_NUMBER="([^"]+)"/m.exec(config)?.[1];
+if (!version) throw new Error('Missing CONFIG_VERSION_NUMBER in milkflint/diffconfig');
 
 const PORT = Number(process.env.MOCK_UBUS_PORT ?? 8088);
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -768,7 +773,7 @@ function milkflintStub(object, method, params = {}) {
     case 'milkflint.logs read':
       return { lines: ['sim: mock log line 1', 'sim: mock log line 2'], truncated: false };
     case 'milkflint.upgrade check':
-      return { available: false, current: '25.12-SNAPSHOT', latest: null };
+      return { available: false, current: version, latest: null };
     case 'milkflint.themes get':
       return themeSettings;
     case 'milkflint.themes set':
@@ -1315,10 +1320,10 @@ function handleCall(session, object, method, params = {}) {
       kernel: '6.12.0',
       system: 'x86_64',
       release: {
-        distribution: 'MilkFlint',
-        version: '25.12-SNAPSHOT',
+        distribution: 'MilkFlint4',
+        version,
         revision: 'r99999-sim',
-        description: 'MilkFlint 1.x (OpenWrt 25.12 simulated)',
+        description: `MilkFlint4 ${version} (simulated)`,
       },
     });
   }
@@ -1655,5 +1660,5 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Mock OpenWrt ubus on http://127.0.0.1:${PORT}/ubus`);
-  console.log('Login: any password · board: MilkFlint 25.12 simulated · all sidebar pages stubbed');
+  console.log(`Simulating MilkFlint4 ${version}. Sign in with any password.`);
 });

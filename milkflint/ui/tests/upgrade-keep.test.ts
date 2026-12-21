@@ -25,7 +25,7 @@ test('recognise Flint 4 sysupgrade names with or without a revision', () => {
   }
 });
 
-test('default to keeping settings only within the supported 2.x series', () => {
+test('keep the existing defaults for 2.x images', () => {
   for (const allowBackup of [true, undefined]) {
     const choice = keepChoice({ running: 'MilkFlint4', version: '2.1.0', image: MILKFLINT, allowBackup });
     assert.equal(choice.keep, true);
@@ -38,6 +38,25 @@ test('default to keeping settings only within the supported 2.x series', () => {
   const old = keepChoice({ running: 'MilkFlint4', version: '2.2.0', image: `milkflint4-1.14.1-${SUFFIX}`, allowBackup: true });
   assert.equal(old.keep, false);
   assert.equal(old.allowed, true);
+});
+
+test('MilkFlint4 3.0.1 keeps settings within 3.x and requires a choice across major versions', () => {
+  const running = 'MilkFlint4';
+  const image = `milkflint4-3.0.1-r12345-abcdef-${SUFFIX}`;
+  assert.equal(imageKind(image), 'milkflint');
+  for (const version of ['3.0', '3.0.1', '3.0.1-r12345']) {
+    assert.equal(keepChoice({ running, version, image, allowBackup: true }).keep, true);
+  }
+  assert.equal(keepChoice({ running, version: '3.0.1', image: `milkflint4-3.0.2-${SUFFIX}`, allowBackup: undefined }).keep, true);
+  for (const version of ['2.3', '2.2.7', '3.', '3.x', '4.0.0', undefined]) {
+    const choice = keepChoice({ running, version, image, allowBackup: true });
+    assert.equal(choice.keep, false);
+    assert.equal(choice.allowed, true);
+  }
+  assert.equal(keepChoice({ running, version: '3.0.1', image: MILKFLINT, allowBackup: true }).keep, false);
+  const blocked = keepChoice({ running, version: '3.0.1', image, allowBackup: false });
+  assert.equal(blocked.keep, false);
+  assert.equal(blocked.allowed, false);
 });
 
 test('stock OpenWrt and GL.iNet images start with factory settings, and say why', () => {
