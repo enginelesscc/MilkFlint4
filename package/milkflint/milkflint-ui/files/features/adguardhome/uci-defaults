@@ -3,18 +3,19 @@
 # OpenWrt's package from replacing it between upgrades.
 [ -x /usr/bin/AdGuardHome ] || exit 0
 
-# An upgrade that kept all of /etc may have copied the old feed file.
-# Disable only the unedited default, and leave explicitly tagged packages
-# and custom repositories alone.
+# Old images tagged AdGuard Home for a feed that no longer exists.
+# Keep custom repositories, version pins and other tagged packages intact.
 list=/etc/apk/repositories.d/milkflint.list
 world=/etc/apk/world
 arch=$(head -n 1 /etc/apk/arch 2> /dev/null)
-if [ -n "$arch" ] && [ -f "$list" ] && [ -s "$world" ] && ! grep -q '@milkflint' "$world"; then
-	old="# MilkFlint's own packages (AdGuard Home), tagged: only what asks for
-# @milkflint comes from here
-@milkflint https://milkflint-packages.pages.dev/packages/$arch/milkflint/packages.adb"
-	if [ "$(cat "$list")" = "$old" ]; then
-		sed -i 's/^@milkflint /# @milkflint /' "$list" || exit 1
+if [ -n "$arch" ] && [ -f "$list" ] && [ -s "$world" ]; then
+	old="@milkflint https://milkflint-packages.pages.dev/packages/$arch/milkflint/packages.adb"
+	if grep -Fxq "$old" "$list" &&
+	   ! grep -h '^[[:space:]]*@milkflint[[:space:]]' /etc/apk/repositories.d/*.list /etc/apk/repositories 2>/dev/null | grep -Fvxq "$old" &&
+	   ! grep '@milkflint' "$world" | grep -Fvxq 'adguardhome@milkflint'; then
+		sed -i 's/^adguardhome@milkflint$/adguardhome/' "$world" || exit 1
+		awk -v old="$old" '$0 == old { $0 = "# " $0 } { print }' "$list" > "$list.tmp" &&
+			mv "$list.tmp" "$list" || { rm -f "$list.tmp"; exit 1; }
 	fi
 fi
 

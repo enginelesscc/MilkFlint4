@@ -30,5 +30,21 @@ grep -q '^@milkflint https://packages.example.org/' "$list"
 cp "$tmp/old" "$list"
 echo 'adguardhome@milkflint' > "$tmp/world"
 sh "$tmp/migrate.sh"
+grep -q '^# @milkflint https://' "$list"
+[ "$(cat "$tmp/world")" = adguardhome ]
+
+cp "$tmp/old" "$list"
+echo 'adguardhome@milkflint=1.2.3' > "$tmp/world"
+sh "$tmp/migrate.sh"
 cmp "$tmp/old" "$list"
+echo 'adguardhome@milkflint' > "$tmp/world"
+echo '@milkflint https://packages.example.org/custom' > "$tmp/repositories.d/custom.list"
+sh "$tmp/migrate.sh"
+cmp "$tmp/old" "$list"
+[ "$(cat "$tmp/world")" = 'adguardhome@milkflint' ]
+rm "$tmp/repositories.d/custom.list"
+echo 'https://packages.example.org/other' >> "$list"
+sh "$tmp/migrate.sh"
+grep -Fxq 'https://packages.example.org/other' "$list"
+[ "$(cat "$tmp/world")" = adguardhome ]
 echo "AdGuard Home feed migration passed"
