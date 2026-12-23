@@ -15,7 +15,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
-import { errorMessage } from '@/lib/utils';
 import { loadSsh, restartDropbear } from './api';
 import { interfaceChoices, type SshForm, toChanges, validateSsh } from './model';
 
@@ -24,21 +23,11 @@ const ANY = '__any__';
 export function SshSettingsPanel(): ReactElement {
   const { data, error, loading, reload } = useLoad(loadSsh);
   const [edit, setEdit] = useState<SshForm>();
-  const [restartErr, setRestartErr] = useState<string>();
   const form = edit ?? data?.form;
 
   const onApplied = useCallback(() => {
     setEdit(undefined);
-    void (async () => {
-      try {
-        setRestartErr(undefined);
-        await restartDropbear();
-      } catch (err) {
-        setRestartErr(errorMessage(err));
-      } finally {
-        reload();
-      }
-    })();
+    reload();
   }, [reload]);
 
   const { state, apply, reset } = useApply(onApplied);
@@ -67,11 +56,6 @@ export function SshSettingsPanel(): ReactElement {
   return (
     <div className="flex flex-col gap-4">
       <ApplyStatus state={state} />
-      {restartErr !== undefined && (
-        <ApplyStatus
-          state={{ phase: 'failed', message: tr('Settings were saved, but Dropbear did not restart: {0}', restartErr) }}
-        />
-      )}
       {error !== undefined && data === undefined ? (
         <LoadError
           error={error}
@@ -212,7 +196,7 @@ export function SshSettingsPanel(): ReactElement {
         onSave={() => {
           if (form === undefined || data === undefined || invalid) return;
           void apply(toChanges(form, data.section), {
-            note: tr('Dropbear restarts with the new settings. Open SSH sessions may drop.'),
+            afterSave: restartDropbear,
           });
         }}
         onRevert={() => {

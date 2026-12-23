@@ -20,6 +20,13 @@ export function SheetContent({ className, children, ...props }: ComponentProps<t
           className,
         )}
         {...props}
+        onInteractOutside={(event) => {
+          if (event.target instanceof Element && event.target.closest('[data-apply-status]') !== null) {
+            event.preventDefault();
+            return;
+          }
+          props.onInteractOutside?.(event);
+        }}
       >
         {children}
         <DialogPrimitive.Close className="absolute top-3.5 right-3.5 flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors duration-fast hover:bg-accent hover:text-foreground">

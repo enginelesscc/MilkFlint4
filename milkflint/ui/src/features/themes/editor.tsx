@@ -15,7 +15,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
 import type { ApplyState } from '@/hooks/use-apply';
 import { previewTheme, saveCustomTheme, useTheme } from '@/lib/theme';
-import { cn } from '@/lib/utils';
+import { cn, errorMessage } from '@/lib/utils';
 import { type ContrastFailure, contrastFailures } from '@/theme/checks';
 import { toHex } from '@/theme/color';
 import type { ColorToken, Theme } from '@/theme/contract';
@@ -268,7 +268,7 @@ export function ThemeEditor({
       }
       window.location.hash = '#/themes';
     } catch (e) {
-      onStatus({ phase: 'failed', message: e instanceof Error ? e.message : String(e) });
+      onStatus({ phase: 'failed', message: errorMessage(e) });
     } finally {
       setBusy(false);
     }

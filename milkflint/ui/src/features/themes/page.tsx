@@ -4,6 +4,7 @@
 // #/themes lists them; #/themes/new/<id> customises one (a built-in, or a
 // copy of your own); #/themes/edit/<id> changes one of yours.
 import { tr } from '@/lib/i18n';
+import { errorMessage } from '@/lib/utils';
 import { TriangleAlertIcon } from 'lucide-react';
 import { type ReactElement, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
@@ -68,7 +69,7 @@ export function ThemesPage(): ReactElement {
       await work();
       setState({ phase: 'done', nothingChanged: false, note });
     } catch (e) {
-      setState({ phase: 'failed', message: e instanceof Error ? e.message : String(e) });
+      setState({ phase: 'failed', message: errorMessage(e) });
     }
   };
   const pick = (theme: Theme): void => {

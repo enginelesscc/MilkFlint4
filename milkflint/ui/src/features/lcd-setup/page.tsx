@@ -17,7 +17,6 @@ import { Segmented } from '@/components/ui/segmented';
 import { Switch } from '@/components/ui/switch';
 import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
-import { errorMessage } from '@/lib/utils';
 import { loadLcd, reloadLcd } from './api';
 import { movePage, pageOn, PANEL_PAGES, type LcdForm, toChanges, validateLcd, withPage } from './model';
 
@@ -45,21 +44,11 @@ const IDLE_OPTIONS: readonly { value: 'on' | 'blank'; label: string; title: stri
 export function LcdSetupPage(): ReactElement {
   const { data, error, loading, reload } = useLoad(loadLcd);
   const [edit, setEdit] = useState<LcdForm>();
-  const [reloadError, setReloadError] = useState<string>();
   const form = edit ?? data?.form;
 
   const onApplied = useCallback(() => {
     setEdit(undefined);
-    void (async () => {
-      try {
-        setReloadError(undefined);
-        await reloadLcd();
-      } catch (err) {
-        setReloadError(errorMessage(err));
-      } finally {
-        reload();
-      }
-    })();
+    reload();
   }, [reload]);
   const { state, apply } = useApply(onApplied);
   const set = <K extends keyof LcdForm>(key: K, value: LcdForm[K]): void => {
@@ -76,13 +65,6 @@ export function LcdSetupPage(): ReactElement {
       <PageHeader title={tr('LCD Setup')} description={tr('Adjust the Flint 4 touchscreen, lock screen and sleep settings.')} />
       <div className="flex flex-col gap-4">
         <ApplyStatus state={state} />
-        {reloadError !== undefined && (
-          <Alert variant="destructive">
-            <TriangleAlertIcon />
-            <AlertTitle>{tr('Panel settings were saved, but the controller did not restart')}</AlertTitle>
-            <AlertDescription>{reloadError}</AlertDescription>
-          </Alert>
-        )}
         {error !== undefined && data === undefined ? (
           <LoadError error={error} retry={reload} />
         ) : loading || form === undefined || data === undefined ? (
@@ -426,7 +408,7 @@ export function LcdSetupPage(): ReactElement {
         invalid={validation !== undefined}
         onSave={() => {
           if (form === undefined || data === undefined || validation !== undefined) return;
-          void apply(toChanges(form, data.sections));
+          void apply(toChanges(form, data.sections), { afterSave: reloadLcd });
         }}
         onRevert={() => {
           setEdit(undefined);

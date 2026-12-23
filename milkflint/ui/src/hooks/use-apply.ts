@@ -16,7 +16,7 @@ export type ApplyState =
   | { phase: 'applying' }
   | { phase: 'done'; nothingChanged: boolean; note?: string | undefined }
   | { phase: 'moved'; url: string }
-  | { phase: 'failed'; message: string };
+  | { phase: 'failed'; message: string; saved?: boolean };
 
 /** What nft finds wrong with the firewall config; undefined when it loads, or when the check can't run. */
 async function firewallFault(): Promise<string | undefined> {
@@ -31,6 +31,8 @@ export interface ApplyOptions {
   note?: string;
   /** Save data kept outside UCI first. If that fails, leave the form and router settings alone. */
   saveFirst?: () => Promise<unknown>;
+  /** Wait for a required service restart before reporting success. */
+  afterSave?: () => Promise<void>;
 }
 
 export function useApply(onApplied?: () => void): {
@@ -74,8 +76,17 @@ export function useApply(onApplied?: () => void): {
         }
         // Only update services once the firewall change is confirmed.
         const failed = await syncServices(changes);
+        if (options?.afterSave !== undefined) {
+          try {
+            await options.afterSave();
+          } catch (err) {
+            setState({ phase: 'failed', saved: true, message: errorMessage(err) });
+            onApplied?.();
+            return;
+          }
+        }
         if (failed !== undefined)
-          setState({ phase: 'failed', message: tr('Settings saved, but {0} could not apply them.', failed) });
+          setState({ phase: 'failed', saved: true, message: tr('{0} could not apply the new settings.', failed) });
         else setState({ phase: 'done', nothingChanged: false, note: options?.note });
         onApplied?.();
       } catch (err) {

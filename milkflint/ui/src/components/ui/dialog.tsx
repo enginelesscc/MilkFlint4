@@ -24,6 +24,13 @@ export function DialogContent({
           className,
         )}
         {...props}
+        onInteractOutside={(event) => {
+          if (event.target instanceof Element && event.target.closest('[data-apply-status]') !== null) {
+            event.preventDefault();
+            return;
+          }
+          props.onInteractOutside?.(event);
+        }}
       >
         {children}
         {showClose && (

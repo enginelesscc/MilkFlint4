@@ -30,5 +30,5 @@ export async function reloadLcd(): Promise<void> {
   const r = await call('file', 'exec', { command: '/etc/init.d/glinet-panel-ui', params: ['restart'] }, execResult);
   if (r.code === 0) return;
   const said = (r.stderr ?? r.stdout ?? '').trim();
-  throw new Error(tr('Panel restart failed: {0}', said === '' ? tr('exit {0}', String(r.code)) : said));
+  throw new Error(tr('The display service could not restart. {0}', said === '' ? tr('exit {0}', String(r.code)) : said));
 }

@@ -1,6 +1,7 @@
 import { tr, trNodes } from '@/lib/i18n';
 import { CheckCircle2Icon, LoaderCircleIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ApplyState } from '@/hooks/use-apply';
 import { cn } from '@/lib/utils';
 
@@ -102,20 +103,27 @@ export function ApplyStatus({ state }: { state: ApplyState }): ReactElement | nu
       break;
     case 'failed':
       toast = (
-        <Toast tone="destructive" icon={<TriangleAlertIcon />} title={tr('Couldn’t save')} onClose={close}>
+        <Toast
+          tone="destructive"
+          icon={<TriangleAlertIcon />}
+          title={state.saved === true ? tr('Changes saved') : tr('Couldn’t save')}
+          onClose={close}
+        >
           {state.message}
         </Toast>
       );
       break;
   }
-  return (
+  return createPortal(
     <div
+      data-apply-status=""
       className={cn(
-        'pointer-events-none fixed inset-x-4 z-40 flex justify-end sm:inset-x-6',
+        'pointer-events-none fixed inset-x-4 z-60 flex justify-end sm:inset-x-6',
         state.phase === 'failed' ? 'top-4' : 'bottom-4',
       )}
     >
       {toast}
-    </div>
+    </div>,
+    document.body,
   );
 }
