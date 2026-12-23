@@ -225,7 +225,7 @@ export function LogsPage(): ReactElement {
   const box = useRef<HTMLPreElement>(null);
   const atBottom = useRef(true);
 
-  const { data, error, refresh } = usePoll(() => readLog(kind, Number(lines)), follow ? 5000 : 3_600_000, `${kind}:${lines}`);
+  const { data, error, refresh } = usePoll(() => readLog(kind, Number(lines)), 5000, `${kind}:${lines}`, follow);
   const { data: status, refresh: refreshStatus } = usePoll(getLogStatus, 15_000);
   const parsedLines = useMemo(
     () =>

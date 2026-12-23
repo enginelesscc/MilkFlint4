@@ -11,12 +11,12 @@ export interface Poll<T> {
   refresh: () => void;
 }
 
-export function usePoll<T>(fetcher: () => Promise<T>, intervalMs: number, key = ''): Poll<T> {
+export function usePoll<T>(fetcher: () => Promise<T>, intervalMs: number, key = '', follow = true): Poll<T> {
   const [result, setResult] = useState<{ key: string; data: T }>();
-  const [error, setError] = useState<unknown>();
-  const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<{ key: string; error: unknown }>();
   const fetcherRef = useRef(fetcher);
   const [tick, setTick] = useState(0);
+  const lastFetch = useRef<{ key: string; tick: number } | undefined>(undefined);
 
   useEffect(() => {
     fetcherRef.current = fetcher;
@@ -25,24 +25,26 @@ export function usePoll<T>(fetcher: () => Promise<T>, intervalMs: number, key = 
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
+    let fetched = !follow && lastFetch.current?.key === key && lastFetch.current.tick === tick;
     let timer: number | undefined;
 
     const run = async (): Promise<void> => {
       if (inFlight) return;
       inFlight = true;
+      fetched = true;
       try {
         const data = await fetcherRef.current();
         if (!cancelled) {
           setResult({ key, data });
-          setError(undefined);
+          setFailure(undefined);
         }
       } catch (err) {
-        if (!cancelled) setError(err);
+        if (!cancelled) setFailure({ key, error: err });
       } finally {
         inFlight = false;
         if (!cancelled) {
-          setLoading(false);
-          if (!document.hidden && timer === undefined)
+          lastFetch.current = { key, tick };
+          if (follow && !document.hidden && timer === undefined)
             timer = window.setTimeout(() => {
               timer = undefined;
               void run();
@@ -52,26 +54,27 @@ export function usePoll<T>(fetcher: () => Promise<T>, intervalMs: number, key = 
     };
 
     const onVisibility = (): void => {
-      if (!document.hidden && timer === undefined && !inFlight) void run();
+      if (!document.hidden && timer === undefined && !inFlight && (follow || !fetched)) void run();
       if (document.hidden && timer !== undefined) {
         window.clearTimeout(timer);
         timer = undefined;
       }
     };
 
-    if (!document.hidden) void run();
+    if (!document.hidden && !fetched) void run();
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [intervalMs, tick, key]);
+  }, [intervalMs, tick, key, follow]);
 
   const refresh = useCallback(() => {
     setTick((n) => n + 1);
   }, []);
 
   const current = result?.key === key ? result.data : undefined;
-  return { data: current, error, loading: loading || (current === undefined && error === undefined), refresh };
+  const error = failure?.key === key ? failure.error : undefined;
+  return { data: current, error, loading: result?.key !== key && failure?.key !== key, refresh };
 }
