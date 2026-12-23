@@ -163,6 +163,7 @@ export function ContentFilteringPage(): ReactElement {
   const form = draft ?? data?.global;
 
   const updateForm = (updater: (cur: GlobalFilterConfig) => GlobalFilterConfig): void => {
+    setSaveMsg(undefined);
     setDraft((prev) => {
       const base = prev ?? (data !== undefined ? cloneGlobal(data.global) : undefined);
       return base === undefined ? undefined : updater(base);
@@ -190,6 +191,7 @@ export function ContentFilteringPage(): ReactElement {
   }, []);
 
   const handleTabChange = (nextTab: CfTab): void => {
+    setSaveMsg(undefined);
     setTab(nextTab);
     if (nextTab === 'activity' && data?.ready.enabled === true) {
       void loadLog(logSearch, logPerson);
@@ -256,9 +258,10 @@ export function ContentFilteringPage(): ReactElement {
   const handleEnableIntercept = async (): Promise<void> => {
     if (data === undefined || data.interceptMissingZones.length === 0) return;
     setSaveBusy(true);
+    setSaveMsg(undefined);
     try {
       await enableDnsIntercept(data.interceptMissingZones);
-      setSaveMsg({ kind: 'ok', text: tr('Transparent DNS intercept enabled on LAN and guest networks.') });
+      setSaveMsg({ kind: 'ok', text: tr('The router now handles DNS requests on port 53 for the selected networks.') });
       reload();
     } catch (e) {
       setSaveMsg({ kind: 'err', text: errorMessage(e) });
@@ -269,6 +272,7 @@ export function ContentFilteringPage(): ReactElement {
 
   const handleQuickAllow = async (domain: string, personId?: string): Promise<void> => {
     setSaveBusy(true);
+    setSaveMsg(undefined);
     try {
       await quickAllow(domain, personId);
       setSaveMsg({
@@ -401,7 +405,7 @@ export function ContentFilteringPage(): ReactElement {
                       onClick={() => void handleEnableIntercept()}
                       disabled={saveBusy}
                     >
-                      {tr('Turn on DNS intercept')}
+                      {tr('Enable DNS redirection')}
                     </Button>
                   </AlertDescription>
                 </Alert>

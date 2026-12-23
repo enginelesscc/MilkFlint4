@@ -1,9 +1,9 @@
 import { tr } from '@/lib/i18n';
 import { z } from 'zod';
-import { applyUnchecked, bool, type Change, getConfig, type Section, stage, str } from '@/lib/api/uci';
+import { applyUnchecked, type Change, getConfig, type Section, stage } from '@/lib/api/uci';
 import { call, exec } from '@/lib/ubus';
 import { type Person, parsePeople } from '../device-control/model';
-import { addIntercept, INTERCEPT_SECTIONS, type InterceptZone, interceptSection } from '../dns/intercept';
+import { activeDnsZones, addIntercept, interceptRule, type InterceptZone } from '../dns/intercept';
 import { type GlobalFilterConfig, parseGlobalConfig, parseProfiles, type ProfileFilterConfig } from './model';
 
 const readySchema = z.object({
@@ -134,18 +134,7 @@ export async function loadContentFiltering(): Promise<ContentFilteringData> {
   const global = parseGlobalConfig(milkflint);
   const profiles = parseProfiles(milkflint);
 
-  // Determine which inside zones do not yet have an active port-53 DNS intercept rule.
-  const interceptZones: InterceptZone[] = [];
-  for (const z of firewall) {
-    if (z['.type'] !== 'zone') continue;
-    const zname = str(z, 'name');
-    if (zname === 'lan' || zname === 'guest' || zname === 'guest2' || zname === 'guest3' || zname === 'wg_in') {
-      const secName = interceptSection(zname);
-      const sec = firewall.find((r) => r['.name'] === secName && r['.type'] === 'redirect');
-      const enabled = sec !== undefined && bool(sec, 'enabled', true);
-      if (!enabled) interceptZones.push(zname);
-    }
-  }
+  const interceptZones = activeDnsZones(firewall).filter((zone) => interceptRule(firewall, zone)?.enabled !== true);
 
   return {
     global,
@@ -158,7 +147,7 @@ export async function loadContentFiltering(): Promise<ContentFilteringData> {
       state: st?.ready === undefined ? 'unavailable' : (st.ready.state ?? null),
       sync: st?.ready?.sync,
       answered: st?.ready?.answered ?? false,
-      intercept: st?.ready?.intercept ?? interceptZones.length === 0,
+      intercept: (st?.ready?.intercept ?? true) && interceptZones.length === 0,
     },
     statsToday: st?.stats_today ?? null,
     personIps: st?.person_ips ?? {},
@@ -179,12 +168,14 @@ export async function saveChangesAndSync(changes: Change[]): Promise<void> {
 export async function enableDnsIntercept(zones: readonly InterceptZone[]): Promise<void> {
   const firewall = await getConfig('firewall');
   const changes: Change[] = [];
+  const active = activeDnsZones(firewall);
   for (const z of zones) {
-    const secName = interceptSection(z);
-    if (!INTERCEPT_SECTIONS.includes(secName)) continue;
-    const existing = firewall.find((r) => r['.name'] === secName);
+    if (!active.includes(z)) continue;
+    const existing = interceptRule(firewall, z);
     if (existing !== undefined) {
-      changes.push({ op: 'set', config: 'firewall', section: secName, values: { enabled: '1' } });
+      if (existing.conflict !== undefined) throw new Error(existing.conflict);
+      if (existing.enabled) continue;
+      changes.push({ op: 'set', config: 'firewall', section: existing.section, values: { enabled: '1' } });
     } else {
       changes.push(addIntercept(z));
     }

@@ -382,6 +382,34 @@ for (let s in [ '256.0.0.1', '1.2.3', '1.2.3.04', '1.2.3.4#', '1.2.3.4#0', '1.2.
 UCODE
 ucode "$tmp/probe.uc"
 
+cat > "$tmp/filter-zones.uc" <<'UCODE'
+const agh = { installed: () => true, read_state: () => ({}) };
+const zones = [ { name: 'lan' }, { name: 'guest2', enabled: '0' }, { name: 'wg_in' } ];
+const lan = { '.name': 'milkflint_dns_intercept', src: 'lan', target: 'DNAT', proto: 'tcp udp', src_dport: '53' };
+const rules = [ lan ];
+function cursor() {
+	return { get: () => '1', foreach: (config, type, cb) => {
+		for (let s in (type == 'zone' ? zones : rules)) cb(s);
+	} };
+}
+UCODE
+sed -n '/^function adguard_readiness(/,/^}/p' content-filtering/rpcd.uc >> "$tmp/filter-zones.uc"
+cat >> "$tmp/filter-zones.uc" <<'UCODE'
+assert(!adguard_readiness().intercept);
+push(rules, { ...lan, '.name': 'milkflint_dns_intercept_wg_in', src: 'wg_in', proto: [ 'tcp', 'udp' ] });
+assert(adguard_readiness().intercept);
+rules[1].src_dport = '5353';
+assert(!adguard_readiness().intercept);
+zones[2].enabled = '0';
+assert(adguard_readiness().intercept);
+rules[0].src_ip = [ '192.0.2.2' ];
+assert(!adguard_readiness().intercept);
+delete rules[0].src_ip;
+rules[0].dest_ip = '192.0.2.1';
+assert(!adguard_readiness().intercept);
+UCODE
+ucode "$tmp/filter-zones.uc"
+
 # Multiple radios can share one PHY. The interface names need not contain the band.
 cat > "$tmp/wake.uc" <<'UCODE'
 function active_config() { return 'interface=home5\nbss=visitors5\nieee80211ax=1\n'; }

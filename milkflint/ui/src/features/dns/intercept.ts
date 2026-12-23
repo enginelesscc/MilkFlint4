@@ -1,34 +1,77 @@
-// The DNS page's "catch devices with their own DNS": a port forward (fw4
-// redirect) that sends DNS from a zone's devices to the router, whatever
-// server they asked. fw4 takes one source zone per redirect, so there's one
-// for the home network and one for each guest network's zone and the
-// Remote access zone. The home network's is the switch: while it's on, the
-// DNS page makes one for every such zone there is, the Guest Wi-Fi and
-// Remote access pages make one for a zone they set up, and their Remove
-// takes it out with the rest of the zone. Those zones' own rules already let
-// DNS through to the router.
+// fw4 requires one redirect per source zone. The DNS page controls the
+// LAN rule. Guest Wi-Fi and WireGuard add matching rules for their zones.
 import { tr } from '@/lib/i18n';
-import { bool, type Change, type Section } from '@/lib/api/uci';
+import { bool, type Change, list, type Section, str } from '@/lib/api/uci';
 import { SERVER } from '../remote-access/sections';
 import { GUEST_IDS, type GuestId } from '../wifi-guest/guest';
 
-/** The home network's (its old name, kept so the switch reads what's there). */
+// Keep the original LAN section name across upgrades.
 export const INTERCEPT = 'milkflint_dns_intercept';
 
 export type InterceptZone = 'lan' | GuestId | typeof SERVER;
 
-/** milkflint_dns_intercept, milkflint_dns_intercept_guest2… */
 export function interceptSection(zone: InterceptZone): string {
   return zone === 'lan' ? INTERCEPT : `${INTERCEPT}_${zone}`;
 }
 
-/** Every section name an intercept can have. */
-export const INTERCEPT_SECTIONS: readonly string[] = (['lan', ...GUEST_IDS, SERVER] as const).map(interceptSection);
+const zones: readonly InterceptZone[] = ['lan', ...GUEST_IDS, SERVER];
+export const INTERCEPT_SECTIONS: readonly string[] = zones.map(interceptSection);
 
-/** The switch: the home network's redirect is there and on. */
+export function activeDnsZones(firewall: readonly Section[]): InterceptZone[] {
+  return zones.filter((zone) =>
+    firewall.some((s) => s['.type'] === 'zone' && str(s, 'name') === zone && bool(s, 'enabled', true)),
+  );
+}
+
+export function isDnsRedirect(s: Section, zone: InterceptZone): boolean {
+  const protocols = list(s, 'proto');
+  return (
+    s['.type'] === 'redirect' &&
+    str(s, 'src') === zone &&
+    str(s, 'src_dport') === '53' &&
+    str(s, 'target') === 'DNAT' &&
+    protocols.includes('tcp') &&
+    protocols.includes('udp') &&
+    ['dest_ip', 'src_ip', 'src_mac', 'src_port', 'src_dip'].every((key) => s[key] === undefined) &&
+    (s['dest_port'] ?? '53') === '53'
+  );
+}
+
+export interface InterceptRule {
+  section: string;
+  enabled: boolean;
+  conflict?: string;
+}
+
+// A rule edited outside MilkFlint can still have the original name.
+export function interceptRule(firewall: readonly Section[], zone: InterceptZone): InterceptRule | undefined {
+  const section = interceptSection(zone);
+  const rule = firewall.find((s) => s['.name'] === section);
+  if (rule === undefined) return undefined;
+  if (!isDnsRedirect(rule, zone)) {
+    return {
+      section,
+      enabled: false,
+      conflict: tr(
+        'Check firewall rule {0}. It does not redirect all DNS requests on port 53 from {1} to the router.',
+        section,
+        zone,
+      ),
+    };
+  }
+  return { section, enabled: bool(rule, 'enabled', true) };
+}
+
+export function readIntercepts(firewall: readonly Section[]): InterceptRule[] {
+  return zones.flatMap((zone) => interceptRule(firewall, zone) ?? []);
+}
+
+export function canManageIntercepts(active: readonly InterceptZone[], rules: readonly InterceptRule[]): boolean {
+  return active.includes('lan') && !rules.some((s) => s.section === INTERCEPT && s.conflict !== undefined);
+}
+
 export function interceptOn(firewall: readonly Section[]): boolean {
-  const s = firewall.find((x) => x['.name'] === INTERCEPT);
-  return s !== undefined && bool(s, 'enabled', true);
+  return interceptRule(firewall, 'lan')?.enabled === true;
 }
 
 export function addIntercept(zone: InterceptZone): Change {

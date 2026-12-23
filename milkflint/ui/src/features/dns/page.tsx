@@ -43,15 +43,13 @@ import { href } from '@/lib/router';
 import { type AdGuardStatus, getAdGuardStatus } from '../adguardhome/api';
 import { Segmented } from '../firewall/parts';
 import { Answer, AnswerCell, ChoiceCards, Figure, GoLink } from '@/components/page-kit';
-import { SERVER } from '../remote-access/sections';
 import { explain } from '@/components/explain';
 import { MoreSettings } from '@/components/more-settings';
-import { type GuestId, isGuestNetwork } from '../wifi-guest/guest';
 import { dnsAnswer, moreSummary, outsideNote } from './answer';
 import { getDnsStatus } from './api';
 import { CacheCard } from './cache-card';
 import { homeDhcp, loops, readDeviceDns } from './device-dns';
-import { INTERCEPT, INTERCEPT_SECTIONS, interceptOn, interceptSection } from './intercept';
+import { activeDnsZones, canManageIntercepts, INTERCEPT, interceptOn, interceptSection, readIntercepts } from './intercept';
 import {
   backupPick,
   backupUseOf,
@@ -145,11 +143,11 @@ const pairs: Record<Pair, { label: string; hint: (mode: Mode) => string }> = {
     hint: (mode) =>
       mode === 'encrypted'
         ? tr(
-            'Lookups go to the main server, and to the backup only when the main one fails or is slow. Slow means no answer in {0} seconds. The backup sees few lookups, but during an outage each one waits those seconds first.',
+            'The router uses the backup DNS server if the main server fails or takes more than {0} seconds to reply. During an outage, each request may wait that long.',
             String(TIMEOUT_S),
           )
         : tr(
-            'Lookups go to the main server, and to the backup only when the main one doesn’t answer. The backup sees few lookups, but during an outage each one waits first.',
+            'Use the backup server only if the main server does not respond. During an outage, each request waits for the main server to time out.',
           ),
   },
 };
@@ -238,20 +236,8 @@ async function loadDns(): Promise<DnsData> {
     hasMilkflintDns: rf !== undefined,
     hasProxyCache: cache !== undefined,
     hasStaleCache: stale !== undefined,
-    intercepts: firewall
-      .filter((s) => s['.type'] === 'redirect' && INTERCEPT_SECTIONS.includes(s['.name']))
-      .map((s) => ({ section: s['.name'], enabled: bool(s, 'enabled', true) })),
-    interceptZones: [
-      'lan',
-      ...firewall.flatMap((s): GuestId[] => {
-        const name = str(s, 'name');
-        return s['.type'] === 'zone' && isGuestNetwork(name) ? [name] : [];
-      }),
-      // Remote access's zone while it's on (off, the page turns its redirect off with the rest)
-      ...firewall.flatMap((s): (typeof SERVER)[] =>
-        s['.type'] === 'zone' && str(s, 'name') === SERVER && bool(s, 'enabled', true) ? [SERVER] : [],
-      ),
-    ],
+    intercepts: readIntercepts(firewall),
+    interceptZones: activeDnsZones(firewall),
     proxyInstalled: proxy.some((s) => s['.name'] === 'global'),
     proxyEnabled: bool(
       proxy.find((s) => s['.name'] === 'global'),
@@ -398,12 +384,18 @@ export function DnsPage(): ReactElement {
   };
   const errors = form === undefined || data === undefined ? { form: {}, records: {} } : validate(form, data);
   const invalid = Object.keys(errors.form).length > 0 || Object.keys(errors.records).length > 0;
-  // on, but a guest network has no redirect of its own yet (made before the switch covered them)
+  const conflict = data?.intercepts.find((s) => s.conflict !== undefined)?.conflict;
+  const noLan = data !== undefined && !data.interceptZones.includes('lan');
+  const interceptLocked = data === undefined || !canManageIntercepts(data.interceptZones, data.intercepts);
   const uncovered =
+    !interceptLocked &&
     form?.intercept === true &&
     !form.devices.own &&
-    data?.form.intercept === true &&
-    data.interceptZones.some((z) => !data.intercepts.some((x) => x.section === interceptSection(z) && x.enabled));
+    data.form.intercept &&
+    data.interceptZones.some((zone) => {
+      const rule = data.intercepts.find((s) => s.section === interceptSection(zone));
+      return rule?.conflict === undefined && rule?.enabled !== true;
+    });
   const dirty = (edit !== undefined && JSON.stringify(edit) !== JSON.stringify(data?.form)) || uncovered;
 
   // the main server's provider: a backup from it swaps places with the old main one; with one
@@ -468,7 +460,8 @@ export function DnsPage(): ReactElement {
             const outsideWarning = outside === undefined ? undefined : outsideNote(outside, data.form.mode);
             const notRunning = data.form.mode === 'encrypted' && status?.running === false;
             const lan = data.lanDhcp?.['.name'] ?? 'lan';
-            const foldErrors = errors.form.domain !== undefined || Object.keys(errors.records).length > 0;
+            const foldErrors =
+              conflict !== undefined || errors.form.domain !== undefined || Object.keys(errors.records).length > 0;
             return (
               <>
                 <Answer columns={3} label={tr('DNS now')}>
@@ -796,7 +789,7 @@ export function DnsPage(): ReactElement {
                         {form.mode === 'static' && loops(form.devices, planned.dnsmasq) && (
                           <Note tone="warning" icon={warn} title={tr('Lookups could go round in circles')}>
                             {tr(
-                              'The router sends its own lookups to your server. If your server sends its lookups to the router too, none get answered: give one of them a server on the internet.',
+                              'The router uses your DNS server. To avoid a loop, set that server to forward requests to an external resolver.',
                             )}
                           </Note>
                         )}
@@ -805,10 +798,10 @@ export function DnsPage(): ReactElement {
                     <MoreSettings summary={moreSummary(form, { uncovered, invalid: foldErrors })}>
                       <Field
                         id="dns-intercept"
-                        label={tr('Catch devices with their own DNS')}
+                        label={tr('Redirect DNS requests')}
                         {...explain(
                           tr(
-                            'The router answers devices set to use another DNS server. That covers your home and guest networks{0}. Apps that encrypt DNS themselves get past it. It’s one firewall redirect per network.',
+                            'The router handles DNS requests on port 53 for your home network, guest networks and WireGuard clients{0}. Apps that use encrypted DNS can bypass this rule.',
                             aghOn ? tr(', through AdGuard Home') : '',
                           ),
                           [`firewall.${INTERCEPT}`, `firewall.${INTERCEPT}_<zone>`],
@@ -816,20 +809,28 @@ export function DnsPage(): ReactElement {
                       >
                         <Switch
                           id="dns-intercept"
-                          checked={form.intercept && !form.devices.own}
-                          disabled={form.devices.own}
+                          checked={form.intercept && !form.devices.own && !interceptLocked}
+                          disabled={form.devices.own || interceptLocked}
                           onCheckedChange={(v) => {
                             set('intercept', v);
                           }}
                         />
+                        {conflict !== undefined && <p className="text-xs text-destructive">{conflict}</p>}
+                        {noLan && (
+                          <p className="text-xs text-muted-foreground">
+                            {tr('DNS redirection needs an active LAN firewall zone.')}
+                          </p>
+                        )}
                         {form.devices.own && (
                           <p className="text-xs text-muted-foreground">
-                            {tr('Off while devices use another DNS server: it would catch that server’s own lookups too.')}
+                            {tr(
+                              'Redirection is off because it would also redirect requests from the DNS server you chose for your devices.',
+                            )}
                           </p>
                         )}
                         {uncovered && (
                           <p className="text-xs text-muted-foreground">
-                            {tr('Not on every guest network yet: save to add it there.')}
+                            {tr('Save to redirect DNS requests from the remaining networks.')}
                           </p>
                         )}
                       </Field>

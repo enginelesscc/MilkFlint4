@@ -23,10 +23,21 @@ function adguard_readiness() {
 	const installed = agh.installed();
 	const enabled = c.get('adguardhome', 'config', 'enabled') == '1';
 	const st = agh.read_state();
-	let intercept = false;
+	const active = {};
 	c.foreach('firewall', 'redirect', (r) => {
-		if (r['.name'] == 'milkflint_dns_intercept' && r.enabled != '0')
-			intercept = true;
+		const name = r.src == 'lan' ? 'milkflint_dns_intercept' : `milkflint_dns_intercept_${r.src}`;
+		const proto = type(r.proto) == 'array' ? r.proto : split(r.proto ?? '', /[ \t]+/);
+		if (r['.name'] == name && r.src_dport == '53' && r.target == 'DNAT' &&
+		    'tcp' in proto && 'udp' in proto && r.dest_ip == null && (r.dest_port ?? '53') == '53' &&
+		    r.src_ip == null && r.src_mac == null && r.src_port == null && r.src_dip == null &&
+		    (r.enabled ?? '1') in [ '1', 'true', 'on', 'yes', 'enabled' ])
+			active[r.src] = true;
+	});
+	let intercept = true;
+	c.foreach('firewall', 'zone', (z) => {
+		if (z.name in [ 'lan', 'guest', 'guest2', 'guest3', 'wg_in' ] && !active[z.name] &&
+		    (z.enabled ?? '1') in [ '1', 'true', 'on', 'yes', 'enabled' ])
+			intercept = false;
 	});
 	return {
 		installed,

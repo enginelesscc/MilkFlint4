@@ -5,7 +5,7 @@ import { tr } from '@/lib/i18n';
 import { ipToInt } from '@/lib/api/network';
 import type { Change, Section } from '@/lib/api/uci';
 import { type DeviceDns, deviceDnsChanges, validateDeviceDns } from './device-dns';
-import { addIntercept, type InterceptZone, interceptSection } from './intercept';
+import { addIntercept, canManageIntercepts, type InterceptRule, type InterceptZone, interceptSection } from './intercept';
 import { protoOf, type Proto, type ProviderId } from './providers';
 import {
   type BackupUse,
@@ -83,9 +83,7 @@ export interface DnsData {
   hasProxyCache: boolean;
   /** Whether dnsmasq has use_stale_cache now, so turning it off knows to take it out. */
   hasStaleCache: boolean;
-  /** The intercept redirects there are (any zone's), and whether each is on. */
-  intercepts: { section: string; enabled: boolean }[];
-  /** Where the switch catches devices: the home network and each guest network's zone. */
+  intercepts: InterceptRule[];
   interceptZones: InterceptZone[];
   proxyInstalled: boolean;
   proxyEnabled: boolean;
@@ -268,18 +266,21 @@ export function toChanges(f: DnsForm, data: DnsData): Change[] {
 
   if (data.lanDhcp !== undefined) changes.push(...deviceDnsChanges(data.lanDhcp['.name'], data.lanDhcp, f.devices));
 
-  // one redirect per zone: the home network's and each guest network's; none
-  // while devices use another server, whose own lookups it would catch too
-  const wanted = f.intercept && !f.devices.own ? data.interceptZones : [];
-  for (const zone of wanted) {
-    const s = data.intercepts.find((x) => x.section === interceptSection(zone));
-    if (s === undefined) changes.push(addIntercept(zone));
-    else if (!s.enabled) changes.push({ op: 'set', config: 'firewall', section: s.section, values: { enabled: '1' } });
+  // The LAN rule controls the switch. If that name belongs to a different
+  // rule, a DNS settings change must leave the firewall alone.
+  if (canManageIntercepts(data.interceptZones, data.intercepts)) {
+    const wanted = f.intercept && !f.devices.own ? data.interceptZones : [];
+    for (const zone of wanted) {
+      const s = data.intercepts.find((x) => x.section === interceptSection(zone));
+      if (s === undefined) changes.push(addIntercept(zone));
+      else if (!s.enabled && s.conflict === undefined)
+        changes.push({ op: 'set', config: 'firewall', section: s.section, values: { enabled: '1' } });
+    }
+    const keep = new Set(wanted.map(interceptSection));
+    for (const s of data.intercepts)
+      if (!keep.has(s.section) && s.conflict === undefined)
+        changes.push({ op: 'delete', config: 'firewall', section: s.section });
   }
-  // turned off, or its guest network is gone
-  const keep = new Set(wanted.map(interceptSection));
-  for (const s of data.intercepts)
-    if (!keep.has(s.section)) changes.push({ op: 'delete', config: 'firewall', section: s.section });
 
   const kept = new Set(f.records.flatMap((r) => (r.section === undefined ? [] : [r.section])));
   for (const r of data.form.records)

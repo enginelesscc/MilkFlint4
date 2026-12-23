@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type DnsData, type DnsForm, plan, toChanges, validate } from '../src/features/dns/model.ts';
+import { activeDnsZones, interceptOn, isDnsRedirect, readIntercepts } from '../src/features/dns/intercept.ts';
 import type { Change } from '../src/lib/api/uci.ts';
 import { section } from './uci-fixture.ts';
 
@@ -286,4 +287,42 @@ test("caching off stops the encrypted server's cache too, whatever its switch sa
   const off = set(toChanges(form({ ...encrypted, cacheOn: false }), data(form(), { proxyInstalled: true })), 'dnsproxy', 'cache');
   assert.equal(off['enabled'], '0');
   assert.equal(off['cache_optimistic'], '0');
+});
+
+test('DNS interception covers active guest and WireGuard zones and ignores unrelated rules', () => {
+  const firewall = [
+    section('zone', 'home', { name: 'lan' }),
+    section('zone', 'guestNet', { name: 'guest' }),
+    section('zone', 'disabled', { name: 'guest2', enabled: '0' }),
+    section('zone', 'outside', { name: 'wan' }),
+    section('zone', 'incoming', { name: 'wg_in' }),
+  ];
+  assert.deepEqual(activeDnsZones(firewall), ['lan', 'guest', 'wg_in']);
+  const rule = (values: Record<string, string | string[]> = {}) =>
+    section('redirect', named('guest'), { src: 'guest', src_dport: '53', target: 'DNAT', proto: 'tcp udp', ...values });
+  assert.equal(isDnsRedirect(rule(), 'guest'), true);
+  assert.equal(isDnsRedirect(rule({ proto: ['tcp', 'udp'] }), 'guest'), true);
+  assert.equal(isDnsRedirect(rule(), 'lan'), false);
+  assert.equal(isDnsRedirect(rule({ src_dport: '5353' }), 'guest'), false);
+  assert.equal(isDnsRedirect(rule({ dest_ip: '192.0.2.1' }), 'guest'), false);
+  assert.equal(isDnsRedirect(rule({ proto: 'udp' }), 'guest'), false);
+});
+
+test('DNS settings leave conflicting firewall rules alone, even when the name matches', () => {
+  const values = { src: 'lan', src_dport: '53', target: 'DNAT', proto: 'tcp udp' };
+  const lan = section('redirect', named('lan'), values);
+  const guest = section('redirect', named('guest'), { ...values, src: 'guest', src_ip: ['192.0.2.1'], enabled: '0' });
+  assert.equal(interceptOn([lan]), true);
+  assert.equal(interceptOn([section('redirect', named('lan'), { ...values, enabled: '0' })]), false);
+  const intercepts = readIntercepts([lan, guest]);
+  assert.match(intercepts[1]?.conflict ?? '', /milkflint_dns_intercept_guest/);
+  const existing = data(form({ intercept: true }), { intercepts, interceptZones: ['lan', 'guest'] });
+  assert.deepEqual(redirects(toChanges(form({ intercept: true }), existing)), []);
+  assert.deepEqual(redirects(toChanges(form(), existing)), [{ op: 'delete', config: 'firewall', section: named('lan') }]);
+
+  const other = section('redirect', named('lan'), { ...values, dest_ip: ['192.0.2.1'] });
+  assert.equal(interceptOn([other]), false);
+  const conflict = data(form(), { intercepts: [...readIntercepts([other]), ...on('guest')] });
+  assert.deepEqual(redirects(toChanges(form({ domain: 'home' }), conflict)), []);
+  assert.deepEqual(redirects(toChanges(form({ intercept: true }), conflict)), []);
 });

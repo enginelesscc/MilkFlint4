@@ -662,7 +662,7 @@ export function PersonSheet({
           {f.safeSearch && !data.intercept && (
             <p className="text-xs text-muted-foreground">
               {trNodes(
-                'DNS intercept is off, so a device set to its own DNS server skips it. Turn it on on the {0}.',
+                'Devices that use a different DNS server can bypass SafeSearch. You can redirect DNS requests on the {0}.',
                 <a href={href('dns')} className="link underline-offset-4">
                   {tr('DNS page')}
                 </a>,
