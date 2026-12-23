@@ -106,6 +106,8 @@ export async function logout(): Promise<void> {
   }).catch(() => undefined);
   try {
     await exec('session', 'destroy');
+  } catch {
+    // The router may be unreachable or the session may already have expired.
   } finally {
     update({ status: 'anonymous', reason: 'logged-out' });
   }

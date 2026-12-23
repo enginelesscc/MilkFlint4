@@ -48,9 +48,13 @@ let neighborsCache: { at: number; value: Awaited<ReturnType<typeof getNeighbors>
 async function neighborsNow(): Promise<Awaited<ReturnType<typeof getNeighbors>> | undefined> {
   const now = Date.now();
   if (neighborsCache !== undefined && now - neighborsCache.at < NEIGHBORS_MS) return neighborsCache.value;
-  const value = await getNeighbors().catch(() => undefined);
-  neighborsCache = { at: now, value };
-  return value;
+  try {
+    const value = await getNeighbors();
+    neighborsCache = { at: now, value };
+    return value;
+  } catch {
+    return neighborsCache?.value;
+  }
 }
 
 const BOARD_MS = 60_000;
@@ -71,15 +75,22 @@ let dhcpCache: { at: number; value: Awaited<ReturnType<typeof getConfig>> } | un
 async function dhcpNow(): Promise<Awaited<ReturnType<typeof getConfig>>> {
   const now = Date.now();
   if (dhcpCache !== undefined && now - dhcpCache.at < DHCP_MS) return dhcpCache.value;
-  const value = await getConfig('dhcp').catch(() => []);
-  dhcpCache = { at: now, value };
-  return value;
+  try {
+    const value = await getConfig('dhcp');
+    dhcpCache = { at: now, value };
+    return value;
+  } catch {
+    return dhcpCache?.value ?? [];
+  }
 }
 
 /** The board's Ethernet ports: they don't change, so they're asked for once (undefined: the router can't say). */
 let builtinPorts: Promise<BuiltinPort[] | undefined> | undefined;
 function builtinPortsOnce(): Promise<BuiltinPort[] | undefined> {
-  builtinPorts ??= getBuiltinPorts().catch(() => undefined);
+  builtinPorts ??= getBuiltinPorts().catch(() => {
+    builtinPorts = undefined;
+    return undefined;
+  });
   return builtinPorts;
 }
 

@@ -109,6 +109,7 @@ async function flush(): Promise<void> {
   let body: unknown;
   try {
     const res = await fetch('/ubus', {
+      signal: AbortSignal.timeout(30_000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(
@@ -164,6 +165,7 @@ async function settleDenied(denied: readonly Pending[]): Promise<void> {
   let alive: boolean;
   try {
     const res = await fetch('/ubus', {
+      signal: AbortSignal.timeout(30_000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 0, method: 'call', params: [denied[0]?.session, 'session', 'access', {}] }),
