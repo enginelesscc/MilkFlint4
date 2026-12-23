@@ -1,7 +1,7 @@
 // The Network Quality page's DNS servers: their names and a line each.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dnsLines, dnsNotes, providerName } from '../src/features/network-quality/dns-lines.ts';
+import { dnsLines, dnsNotes, providerName, validDnsServer } from '../src/features/network-quality/dns-lines.ts';
 
 test('a server is named after its DNS page provider, by host name or address', () => {
   assert.equal(providerName('one.one.one.one'), 'Cloudflare');
@@ -98,4 +98,10 @@ test('a server no longer asked keeps its line while its values are shown', () =>
       ['Quad9', false],
     ],
   );
+});
+
+test('manual DNS probes require an IPv4 address and an optional port from 1 to 65535', () => {
+  for (const address of ['127.0.0.1', '192.0.2.1#1', '192.0.2.1#65535']) assert.equal(validDnsServer(address), true);
+  for (const address of ['256.1.1.1', '1.2.3', '1.2.3.04', '1.2.3.4#', '1.2.3.4#0', '1.2.3.4#65536', '1.2.3.4#1#2'])
+    assert.equal(validDnsServer(address), false);
 });

@@ -380,6 +380,17 @@ function adguardhome_on(root) {
 	}
 }
 
+// Parse the Network Quality page's optional IPv4 server and port.
+function manual_server(value) {
+	const m = match(value ?? '', /^([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(#([1-9][0-9]{0,4}))?$/);
+	if (!m || (m[3] != null && +m[3] > 65535))
+		return null;
+	for (let n in split(m[1], '.'))
+		if (+n > 255 || (length(n) > 1 && substr(n, 0, 1) == '0'))
+			return null;
+	return { addr: m[1], port: m[3] ? int(m[3]) : 53 };
+}
+
 // The DNS servers Network Quality times, the main one (the score's) first,
 // each { key, host, addr } (addr null while a host name hasn't resolved):
 // - a server set in its settings (`manual`: an IPv4 address, #port
@@ -407,16 +418,16 @@ export function dns_targets(opts) {
 		if (!length(filter(out, (x) => x.key == t.key)))
 			push(out, t);
 	};
-	const manual = match(opts.manual ?? '', /^([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})(#([0-9]{1,5}))?$/);
+	const manual = manual_server(opts.manual);
 	if (manual) {
-		const port = manual[3] ? int(manual[3]) : 53;
-		if (is_loopback(manual[1])) {
+		const port = manual.port;
+		if (is_loopback(manual.addr)) {
 			const socks = filter(udp_sockets(root), (s) => s.port == port);
 			const l = listener(socks, length(socks) ? owners(root, map(socks, (s) => s.inode)) : {}, port, true);
-			add(local_target(manual[1], port, l?.program));
+			add(local_target(manual.addr, port, l?.program));
 		}
 		else
-			add(server_target(manual[1], port));
+			add(server_target(manual.addr, port));
 	}
 	else if (p.front != null)
 		add(local_target(p.front.addr, 53, p.front.program));

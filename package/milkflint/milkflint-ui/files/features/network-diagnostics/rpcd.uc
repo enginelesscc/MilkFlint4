@@ -138,6 +138,26 @@ function resolve_records(host) {
 	}
 }
 
+// BusyBox prints the resolver's address before the first answer.
+function lookup_addresses(output) {
+	const result = {};
+	let answer = false;
+	for (let line in split(output ?? '', '\n')) {
+		if (match(line, /^Name:[ \t]/))
+			answer = true;
+		if (!answer)
+			continue;
+		const m = match(line, /^Address( [0-9]+)?:[ \t]+([^ \t\r]+)/);
+		if (!m)
+			continue;
+		if (!result.ipv4 && is_ipv4(m[2]))
+			result.ipv4 = m[2];
+		if (!result.ipv6 && is_ipv6(m[2]))
+			result.ipv6 = m[2];
+	}
+	return result;
+}
+
 function run_tool(tool, raw_target, raw_family) {
 	const v = validate_target(raw_target);
 	if (v.error)
@@ -190,10 +210,16 @@ function run_tool(tool, raw_target, raw_family) {
 			}
 			if (length(targets) == 0) {
 				const ns = run_bounded(`nslookup ${quote(target)} 2>&1`, 6);
-				const m4 = match(ns.output ?? '', /Address(?: 1)?: ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)/);
-				if (family != 'ipv6' && m4) {
-					push(targets, { flag: '-4', addr: m4[1] });
-					push(resolved, m4[1]);
+				if (ns.exit_code == 0) {
+					const answer = lookup_addresses(ns.output);
+					if (family != 'ipv6' && answer.ipv4) {
+						push(targets, { flag: '-4', addr: answer.ipv4 });
+						push(resolved, answer.ipv4);
+					}
+					if (family != 'ipv4' && answer.ipv6) {
+						push(targets, { flag: '-6', addr: answer.ipv6 });
+						push(resolved, answer.ipv6);
+					}
 				}
 			}
 		}
@@ -254,7 +280,7 @@ function quick_dns(host) {
 		}
 	}
 	const r = run_bounded(`nslookup ${quote(host)} 2>/dev/null`, 4);
-	const ok = !r.error && r.exit_code == 0 && match(r.output ?? '', /Address/) != null;
+	const ok = !r.error && r.exit_code == 0 && length(keys(lookup_addresses(r.output))) > 0;
 	return { host, ok, rtt_ms: r.duration_ms ?? null, addresses: [] };
 }
 

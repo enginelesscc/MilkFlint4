@@ -24,7 +24,7 @@ import { PowerSwitch } from '@/components/power-switch';
 import { QualityNow, QualityOff } from './answer';
 import { type Bucket, getHistory, type History, type Route, type Sample } from './api';
 import { type ChartLine, csvName, historyLine, type LineSpec, linesToCsv, liveLine } from './chart-data';
-import { type DnsLine, dnsLines } from './dns-lines';
+import { type DnsLine, dnsLines, validDnsServer } from './dns-lines';
 import { ms } from './format';
 import { LatencyChart } from './latency-chart';
 import { type Live, useLive, WINDOW_SECONDS } from './live';
@@ -375,8 +375,6 @@ async function loadForm(): Promise<QualityForm> {
 }
 
 const HOST = /^[A-Za-z0-9.:-]+$/;
-// an IPv4 address, #port optional (the probe's dns-path.uc takes the same)
-const DNS_SERVER = /^(\d{1,3}\.){3}\d{1,3}(#\d{1,5})?$/;
 
 export function NetworkQualityPage(): ReactElement {
   const live = useLive(2000);
@@ -399,8 +397,8 @@ export function NetworkQualityPage(): ReactElement {
   if (form?.pingTarget === 'custom' && !HOST.test(form.customTarget)) errors.customTarget = tr('An IP address or host name.');
   if (form !== undefined && !/^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(form.dnsDomain))
     errors.dnsDomain = tr('A domain name, e.g. openwrt.org.');
-  if (form !== undefined && form.dnsServer !== '' && !DNS_SERVER.test(form.dnsServer))
-    errors.dnsServer = tr('An IPv4 address, with #port when it isn’t 53, e.g. 127.0.0.1#5354.');
+  if (form !== undefined && form.dnsServer !== '' && !validDnsServer(form.dnsServer))
+    errors.dnsServer = tr('Enter an IPv4 address. To specify a port from 1 to 65535, add # and the port number.');
   const dirty = edit !== undefined && JSON.stringify(edit) !== JSON.stringify(data);
 
   const toChanges = (f: QualityForm): Change[] => [

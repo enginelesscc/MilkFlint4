@@ -361,6 +361,27 @@ for service in data-statistics network-quality; do
 done
 echo "History and log backup settings passed"
 
+# A resolver address is never a route target. Check both BusyBox formats.
+sed -n '/^function is_ipv4(/,/^}/p; /^function is_ipv6(/,/^}/p; /^function lookup_addresses(/,/^}/p' network-diagnostics/rpcd.uc > "$tmp/dns.uc"
+cat >> "$tmp/dns.uc" <<'UCODE'
+const header = 'Server: 192.0.2.1\nAddress: 192.0.2.1:53\n\n';
+assert(!length(keys(lookup_addresses(header))));
+const answers = lookup_addresses(header + 'Name: example.org\nAddress: 198.51.100.1\nAddress: 2001:db8::1\n');
+assert(answers.ipv4 == '198.51.100.1' && answers.ipv6 == '2001:db8::1');
+assert(lookup_addresses('Address 1: 192.0.2.1\nName: example.org\nAddress 1: 198.51.100.2 example.org').ipv4 == '198.51.100.2');
+assert(!lookup_addresses('Name: example.org\nAddress: 999.0.0.1').ipv4);
+UCODE
+ucode "$tmp/dns.uc"
+
+sed -n '/^function manual_server(/,/^}/p' dns/bin/dns-path.uc > "$tmp/probe.uc"
+cat >> "$tmp/probe.uc" <<'UCODE'
+assert(manual_server('127.0.0.1').port == 53);
+assert(manual_server('192.0.2.1#65535').port == 65535);
+for (let s in [ '256.0.0.1', '1.2.3', '1.2.3.04', '1.2.3.4#', '1.2.3.4#0', '1.2.3.4#65536', '1.2.3.4#1#2' ])
+	assert(manual_server(s) == null);
+UCODE
+ucode "$tmp/probe.uc"
+
 # Multiple radios can share one PHY. The interface names need not contain the band.
 cat > "$tmp/wake.uc" <<'UCODE'
 function active_config() { return 'interface=home5\nbss=visitors5\nieee80211ax=1\n'; }

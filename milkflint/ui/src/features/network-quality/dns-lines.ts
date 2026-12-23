@@ -1,11 +1,18 @@
-// The Network Quality page's DNS servers: a name for each (the DNS page's
-// provider when it's one of them) and a chart line for each, from the
-// probe's samples or history.
-// No imports from the app, so the tests (ui/tests) load it as it is.
-
+// Label each DNS resolver in the live and historical charts.
 import { tr } from '@/lib/i18n';
+import { isIpv4Address } from '../network-diagnostics/model.ts';
 import { parseLocalKey, programCaches, programName } from '../dns/programs.ts';
 import { type DnsProvider, providers } from '../dns/providers.ts';
+
+export function validDnsServer(value: string): boolean {
+  const [ip, port, extra] = value.split('#');
+  return (
+    ip !== undefined &&
+    isIpv4Address(ip) &&
+    extra === undefined &&
+    (port === undefined || (/^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535))
+  );
+}
 
 /** The host of an encrypted DNS address: "tls://one.one.one.one" → "one.one.one.one". */
 function hostOf(url: string): string | undefined {
