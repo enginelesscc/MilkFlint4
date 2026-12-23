@@ -40,21 +40,21 @@ test('keep the existing defaults for 2.x images', () => {
   assert.equal(old.allowed, true);
 });
 
-test('MilkFlint4 3.0.1 keeps settings within 3.x and requires a choice across major versions', () => {
+test('keep settings by default for recognised 3.x images within MilkFlint4 3.x', () => {
   const running = 'MilkFlint4';
-  const image = `milkflint4-3.0.1-r12345-abcdef-${SUFFIX}`;
+  const image = `milkflint4-3.2.2-r12345-abcdef-${SUFFIX}`;
   assert.equal(imageKind(image), 'milkflint');
-  for (const version of ['3.0', '3.0.1', '3.0.1-r12345']) {
+  for (const version of ['3.0', '3.0.1', '3.0.1-r12345', '3.2.2', '3.2.2-r12345']) {
     assert.equal(keepChoice({ running, version, image, allowBackup: true }).keep, true);
   }
-  assert.equal(keepChoice({ running, version: '3.0.1', image: `milkflint4-3.0.2-${SUFFIX}`, allowBackup: undefined }).keep, true);
+  assert.equal(keepChoice({ running, version: '3.0.1', image: `milkflint4-3.2.2-${SUFFIX}`, allowBackup: undefined }).keep, true);
   for (const version of ['2.3', '2.2.7', '3.', '3.x', '4.0.0', undefined]) {
     const choice = keepChoice({ running, version, image, allowBackup: true });
     assert.equal(choice.keep, false);
     assert.equal(choice.allowed, true);
   }
-  assert.equal(keepChoice({ running, version: '3.0.1', image: MILKFLINT, allowBackup: true }).keep, false);
-  const blocked = keepChoice({ running, version: '3.0.1', image, allowBackup: false });
+  assert.equal(keepChoice({ running, version: '3.2.2', image: MILKFLINT, allowBackup: true }).keep, false);
+  const blocked = keepChoice({ running, version: '3.2.2', image, allowBackup: false });
   assert.equal(blocked.keep, false);
   assert.equal(blocked.allowed, false);
 });
