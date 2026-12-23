@@ -1,10 +1,12 @@
 #!/bin/sh
-# Keep mwan3 disabled on fresh flash so single-WAN setups have zero overhead
-# until the user enables Multi-WAN in the MilkFlint UI.
-if [ ! -f /etc/milkflint/mwan3.initialized ] && [ -x /etc/init.d/mwan3 ]; then
-	/etc/init.d/mwan3 stop 2>/dev/null || true
-	/etc/init.d/mwan3 disable 2>/dev/null || true
-	mkdir -p /etc/milkflint
-	touch /etc/milkflint/mwan3.initialized
+# A settings backup includes 10_disable_services. It restores startup
+# choices before this script runs, even on the first upgrade.
+[ -x /etc/init.d/mwan3 ] || exit 0
+[ -z "$(uci -q get milkflint.defaults.mwan3)" ] || exit 0
+if [ ! -f /etc/uci-defaults/10_disable_services ] && [ ! -f /etc/milkflint/mwan3.initialized ]; then
+	/etc/init.d/mwan3 stop >/dev/null 2>&1 || true
+	/etc/init.d/mwan3 disable || exit 1
 fi
-exit 0
+uci set milkflint.defaults=defaults &&
+	uci set milkflint.defaults.mwan3=1 &&
+	uci commit milkflint
