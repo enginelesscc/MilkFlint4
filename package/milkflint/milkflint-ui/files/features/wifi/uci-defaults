@@ -17,27 +17,55 @@ for radio in $radios; do
 		break
 	fi
 done
+# Set these once, after wifi config has created the devices and interfaces.
+mu_edca=$(uci -q get milkflint.defaults.wifi_mu_edca)
+wifi_5g=$(uci -q get milkflint.defaults.wifi_5g)
+wifi_be=$(uci -q get milkflint.defaults.wifi_be)
+found_5g=
 for radio in $radios; do
 	country=$(uci -q get "wireless.$radio.country")
 	if [ -n "$agreed" ] && { [ -z "$country" ] || [ "$country" = 00 ]; }; then
-		uci set "wireless.$radio.country=$agreed"
+		uci set "wireless.$radio.country=$agreed" || exit 1
+	fi
+	# After a scheduled transmission, let clients contend normally again after 8 ms.
+	if [ -z "$mu_edca" ]; then
+		for ac in be bk vi vo; do
+			option="wireless.$radio.he_mu_edca_ac_${ac}_timer"
+			[ -n "$(uci -q get "$option")" ] || uci set "$option=1" || exit 1
+		done
+	fi
+	[ -z "$wifi_5g" ] && [ "$(uci -q get "wireless.$radio.band")" = 5g ] || continue
+	found_5g=1
+	channel=$(uci -q get "wireless.$radio.channel")
+	if { [ -z "$channel" ] || [ "$channel" = auto ]; } &&
+	   [ -z "$(uci -q get "wireless.$radio.acs_exclude_dfs")" ] &&
+	   [ ! -f /etc/uci-defaults/10_disable_services ]; then
+		uci set "wireless.$radio.acs_exclude_dfs=1" || exit 1
+	fi
+	# Older images already set these two options.
+	[ -z "$wifi_be" ] || continue
+	[ -n "$(uci -q get "wireless.$radio.tx_burst")" ] || uci set "wireless.$radio.tx_burst=0" || exit 1
+	if ! uci -q get "wireless.$radio.hostapd_options" | tr ' ' '\n' | grep -q '^tx_queue_data2_cwmin='; then
+		uci add_list "wireless.$radio.hostapd_options=tx_queue_data2_cwmin=31" || exit 1
 	fi
 done
 
-# Keep automatic 5 GHz channel selection off DFS channels by default. DFS
-# channels require a regulatory channel availability check before AP startup;
-# manual DFS selection remains available in Networks & radios and still gets
-# the mandatory check. Preserve explicit channel and ACS choices.
-for radio in $radios; do
-	band=$(uci -q get "wireless.$radio.band")
-	hwmode=$(uci -q get "wireless.$radio.hwmode")
-	[ "$band" = 5g ] || [ "$hwmode" = 11a ] || continue
-	channel=$(uci -q get "wireless.$radio.channel")
-	[ -z "$channel" ] || [ "$channel" = auto ] || continue
-	[ -z "$(uci -q get "wireless.$radio.acs_exclude_dfs")" ] || continue
-	uci set "wireless.$radio.acs_exclude_dfs=1"
-done
-
-uci commit wireless
+# Deliver multicast and broadcast traffic to sleeping clients at every beacon.
+found_ap=
+if [ -z "$(uci -q get milkflint.defaults.wifi_dtim)" ]; then
+	for iface in $(uci -q show wireless | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
+		[ "$(uci -q get "wireless.$iface.mode")" = ap ] || continue
+		found_ap=1
+		[ -n "$(uci -q get "wireless.$iface.dtim_period")" ] || uci set "wireless.$iface.dtim_period=1" || exit 1
+	done
+fi
+if [ -n "$radios" ]; then
+	uci commit wireless || exit 1
+	uci set milkflint.defaults=defaults || exit 1
+	[ -z "$found_5g" ] || uci set milkflint.defaults.wifi_5g=1 || exit 1
+	[ -z "$found_ap" ] || uci set milkflint.defaults.wifi_dtim=1 || exit 1
+	[ -n "$mu_edca" ] || uci set milkflint.defaults.wifi_mu_edca=1 || exit 1
+	uci commit milkflint || exit 1
+fi
 /etc/init.d/milkflint-wifi enable >/dev/null 2>&1 || true
 exit 0
