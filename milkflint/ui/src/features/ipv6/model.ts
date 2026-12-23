@@ -17,6 +17,8 @@ export interface Ipv6Form {
   mode: Mode;
   addressing: Addressing;
   ula: string;
+  gateway: '0' | '1' | '2';
+  interval: 'fast' | 'standard' | 'custom';
 }
 
 export interface Ipv6Data {
@@ -32,12 +34,17 @@ export function ipv6Data(network: readonly Section[], dhcp: readonly Section[]):
   const globals = network.find((s) => s['.type'] === 'globals');
   const lan = dhcp.find((s) => s['.type'] === 'dhcp' && str(s, 'interface') === 'lan');
   const mode: Mode = !wanIpv6Enabled(wan, wan6) ? 'off' : str(lan, 'ra') === 'relay' ? 'relay' : 'native';
+  const gateway = str(lan, 'ra_default');
+  const min = str(lan, 'ra_mininterval');
+  const max = str(lan, 'ra_maxinterval');
   const slaac = bool(lan, 'ra_slaac', true);
   const dhcpv6 = (str(lan, 'dhcpv6') ?? 'server') === 'server';
   return {
     form: {
       mode,
       addressing: slaac && dhcpv6 ? 'both' : slaac ? 'slaac' : 'dhcpv6',
+      gateway: gateway === '1' || gateway === '2' ? gateway : '0',
+      interval: min === '20' && max === '60' ? 'fast' : min === '200' && max === '600' ? 'standard' : 'custom',
       ula: str(globals, 'ula_prefix') ?? '',
     },
     wanPppoe: str(wan, 'proto') === 'pppoe',
@@ -91,6 +98,10 @@ export function toChanges(f: Ipv6Form, data: Ipv6Data): Change[] {
         section: 'lan',
         values: {
           ra: 'server',
+          ...(f.gateway !== data.form.gateway ? { ra_default: f.gateway } : {}),
+          ...(f.interval !== data.form.interval && f.interval !== 'custom'
+            ? { ra_mininterval: f.interval === 'fast' ? '20' : '200', ra_maxinterval: f.interval === 'fast' ? '60' : '600' }
+            : {}),
           dhcpv6: f.addressing === 'slaac' ? 'disabled' : 'server',
           ndp: 'disabled',
           ra_slaac: f.addressing === 'dhcpv6' ? '0' : '1',

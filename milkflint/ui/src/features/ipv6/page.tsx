@@ -315,7 +315,72 @@ export function Ipv6Page(): ReactElement {
                 </div>
               )}
               {form.mode !== 'off' && (
-                <MoreSettings summary={form.ula === '' ? tr('Local prefix: none') : tr('Local prefix {0}', form.ula)}>
+                <MoreSettings
+                  summary={[
+                    form.mode === 'native' && form.gateway !== '0'
+                      ? tr('Gateway: {0}', form.gateway === '1' ? tr('Any valid prefix') : tr('Always advertise'))
+                      : undefined,
+                    form.ula === '' ? tr('Local prefix: none') : tr('Local prefix {0}', form.ula),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                >
+                  {form.mode === 'native' && (
+                    <>
+                      <Field
+                        id="v6-gateway"
+                        label={tr('Advertise an IPv6 gateway')}
+                        {...explain(
+                          tr(
+                            'Start with automatic detection. If devices lose IPv6 when your provider renews your prefix, try “Any valid prefix”. This includes local prefixes. Both overrides can leave devices using an offline gateway.',
+                          ),
+                          ['dhcp.lan.ra_default'],
+                        )}
+                      >
+                        <Select
+                          value={form.gateway}
+                          onValueChange={(value) => {
+                            set('gateway', value as Ipv6Form['gateway']);
+                          }}
+                        >
+                          <SelectTrigger id="v6-gateway">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="0">{tr('Automatic detection')}</SelectItem>
+                            <SelectItem value="1">{tr('Any valid prefix')}</SelectItem>
+                            <SelectItem value="2">{tr('Always advertise')}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                      <Field
+                        id="v6-interval"
+                        label={tr('Router advertisement interval')}
+                        {...explain(
+                          tr('Shorter intervals help devices reconnect sooner after the provider renews your IPv6 prefix.'),
+                          ['dhcp.lan.ra_mininterval', 'dhcp.lan.ra_maxinterval'],
+                        )}
+                      >
+                        <Select
+                          value={form.interval}
+                          onValueChange={(value) => {
+                            set('interval', value as Ipv6Form['interval']);
+                          }}
+                        >
+                          <SelectTrigger id="v6-interval">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {data.form.interval === 'custom' && (
+                              <SelectItem value="custom">{tr('Keep current timing')}</SelectItem>
+                            )}
+                            <SelectItem value="fast">{tr('20 to 60 seconds')}</SelectItem>
+                            <SelectItem value="standard">{tr('200 to 600 seconds')}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    </>
+                  )}
                   <Field
                     id="v6-ula"
                     label={tr('Local prefix (ULA)')}

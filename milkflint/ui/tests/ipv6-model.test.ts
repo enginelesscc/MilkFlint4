@@ -36,3 +36,28 @@ test('automatic PPPoE uses wan_6 until the user configures wan6', () => {
   assert.equal(next['network']?.[0]?.['ipv6'], '0');
   assert.equal(next['network'][1]?.['disabled'], '1');
 });
+
+test('editing native IPv6 preserves custom router advertisements unless explicitly changed', () => {
+  const network = [wan6];
+  const dhcp = [section('dhcp', 'lan', { interface: 'lan', ra: 'server', ra_default: '2', ra_mininterval: '45' })];
+  const data = ipv6Data(network, dhcp);
+  assert.equal(data.form.interval, 'custom');
+  assert.equal(data.form.gateway, '2');
+  const saved = applied({ network, dhcp }, toChanges({ ...data.form, addressing: 'slaac' }, data))['dhcp']?.[0];
+  assert.equal(saved?.['ra_mininterval'], '45');
+  assert.equal(saved['ra_maxinterval'], undefined);
+  assert.equal(saved['ra_default'], '2');
+  const fast = applied({ network, dhcp }, toChanges({ ...data.form, interval: 'fast', gateway: '0' }, data))['dhcp']?.[0];
+  assert.equal(fast?.['ra_mininterval'], '20');
+  assert.equal(fast['ra_maxinterval'], '60');
+  assert.equal(fast['ra_default'], '0');
+});
+
+test('pass-through and disabled IPv6 leave server advertisement options alone', () => {
+  const data = ipv6Data([wan6], dhcp);
+  for (const mode of ['relay', 'off'] as const) {
+    const next = applied({ network: [wan6], dhcp }, toChanges({ ...data.form, mode, gateway: '1', interval: 'fast' }, data));
+    assert.equal(next['dhcp']?.[0]?.['ra_default'], undefined);
+    assert.equal(next['dhcp']?.[0]?.['ra_maxinterval'], undefined);
+  }
+});

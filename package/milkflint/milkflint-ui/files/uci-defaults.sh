@@ -109,6 +109,23 @@ if [ -z "$(uci -q get milkflint.defaults.synflood)" ]; then
 	UCI
 fi
 
+# Shorter intervals help clients recover after a prefix renewal. Keep
+# custom timers and let odhcpd check for an upstream IPv6 route.
+if [ "$(uci -q get milkflint.mode.mode)" != ap ] &&
+   [ "$(uci -q get dhcp.lan.ra)" = server ] &&
+   [ -z "$(uci -q get milkflint.defaults.ra_intervals)" ]; then
+	if [ -z "$(uci -q get dhcp.lan.ra_mininterval)" ] &&
+	   [ -z "$(uci -q get dhcp.lan.ra_maxinterval)" ] &&
+	   [ -z "$(uci -q get dhcp.lan.ra_lifetime)" ]; then
+		uci set dhcp.lan.ra_mininterval=20 &&
+			uci set dhcp.lan.ra_maxinterval=60 &&
+			uci commit dhcp || exit 1
+	fi
+	uci set milkflint.defaults=defaults
+	uci set milkflint.defaults.ra_intervals=1
+	uci commit milkflint
+fi
+
 # 5 GHz Wi-Fi: under a big download the router fills the air with long
 # transmissions, and a client's own packets (its TCP ACKs, a speed test's
 # latency probes) wait for a turn, which can be most of the latency a

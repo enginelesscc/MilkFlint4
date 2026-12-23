@@ -261,6 +261,8 @@ function to_router() {
 		c.set('dhcp', 'lan', 'dhcpv4', 'server');
 		c.set('dhcp', 'lan', 'dhcpv6', 'server');
 		c.set('dhcp', 'lan', 'ra', 'server');
+		c.set('dhcp', 'lan', 'ra_mininterval', '20');
+		c.set('dhcp', 'lan', 'ra_maxinterval', '60');
 		c.set('dhcp', 'lan', 'ra_slaac', '1');
 		c.set('dhcp', 'lan', 'ra_flags', [ 'managed-config', 'other-config' ]);
 	}
