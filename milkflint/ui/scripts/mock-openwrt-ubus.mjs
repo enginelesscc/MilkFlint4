@@ -1494,6 +1494,13 @@ function handleCall(session, object, method, params = {}) {
   if (object === 'service' && (method === 'list' || method === 'status')) return ok({});
   if (object === 'rc' && method === 'list') return ok({});
 
+  if (object === 'usteer' && method === 'get_clients') {
+    return ok(usteerRunning ? { 'aa:bb:cc:11:22:44': { 'AP-Office#5GHz': { connected: true, signal: -64 } } } : {});
+  }
+  if (object === 'usteer' && method === 'remote_info') {
+    return ok(usteerRunning ? { 'AP-Office#5GHz': { ssid: 'MilkFlint', freq: 5180, noise: -94 } } : {});
+  }
+
   if (object === 'milkflint.roaming' && method === 'status') {
     const wireless = configs.wireless;
     const ftIfaces = Object.values(wireless)

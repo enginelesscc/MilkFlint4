@@ -1,7 +1,7 @@
 // 802.11s mesh via mesh11sd: role, shared identity, live peers, first-boot export.
 import { tr, trNodes } from '@/lib/i18n';
 import { CheckIcon, CopyIcon, DownloadIcon, RouterIcon, WaypointsIcon } from 'lucide-react';
-import { type ReactElement, useCallback, useId, useMemo, useState } from 'react';
+import { type ReactElement, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
 import { explain } from '@/components/explain';
@@ -108,6 +108,13 @@ const ROLE_HELP: Record<MeshRole, string> = {
 export function MeshPage(): ReactElement {
   const id = useId();
   const { data, error, reload, loading } = useLoad(load);
+  const copyTimer = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
   const [form, setForm] = useState<MeshForm | undefined>();
   const current = form ?? data?.form;
   const statusPoll = usePoll(getMeshStatus, 8000, data !== undefined ? 'on' : 'off');
@@ -602,7 +609,8 @@ export function MeshPage(): ReactElement {
                 onClick={() => {
                   copyText(script);
                   setCopied(true);
-                  window.setTimeout(() => {
+                  window.clearTimeout(copyTimer.current);
+                  copyTimer.current = window.setTimeout(() => {
                     setCopied(false);
                   }, 1500);
                 }}

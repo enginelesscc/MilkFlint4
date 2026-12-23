@@ -111,7 +111,9 @@ export function validateForm(form: MeshForm, hasMeshInterface = false, gates = G
     return tr('Mesh ID and mesh key cannot contain spaces.');
   if (!gates.includes(form.gateEncryption)) return tr('The gate includes a 6 GHz or Multi-Link network. Choose WPA3 SAE or OWE.');
   const maxSsid = form.ssidSuffix ? 22 : 30;
-  if (new TextEncoder().encode(form.gateSsid.replace(/\s+/g, '')).length > maxSsid) {
+  const ssid = form.gateSsid.replace(/\s+/g, '');
+  if (ssid === '') return tr('Enter a Wi-Fi name for the mesh gateway.');
+  if (new TextEncoder().encode(ssid).length > maxSsid) {
     return tr('Gate SSID must be ≤{0} bytes{1}.', maxSsid, form.ssidSuffix ? ' ' + tr('when the suffix is on') : '');
   }
   if (form.gateEncryption !== '0' && form.gateEncryption !== '4') {

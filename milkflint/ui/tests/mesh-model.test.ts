@@ -84,6 +84,7 @@ test('gate security follows the APs that mesh11sd configures, independent of the
 });
 
 test('mesh settings respect the daemon’s byte limits, identity and hand-set modes', () => {
+  assert.match(validateForm({ ...base, gateSsid: '   ' }, true) ?? '', /Wi-Fi name/);
   assert.match(validateForm({ ...base, gateSsid: 'é'.repeat(12) }, true) ?? '', /22 bytes/);
   assert.match(validateForm({ ...base, gateKey: 'é'.repeat(32) }, true) ?? '', /63 bytes/);
   assert.match(validateForm({ ...base, autoMeshKey: 'two words' }, true) ?? '', /spaces/);

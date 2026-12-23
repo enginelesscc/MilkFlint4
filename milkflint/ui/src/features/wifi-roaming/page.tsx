@@ -127,7 +127,7 @@ export function WifiRoamingPage(): ReactElement {
           <AlertTitle>{tr('OpenWrt 25.x required')}</AlertTitle>
           <AlertDescription>
             {trNodes(
-              'Roaming packages target OpenWrt 25.x (or MilkFlint4 on main). This device reports {0}.',
+              'These roaming settings require OpenWrt 25.x or MilkFlint4. This router reports {0}.',
               <code className="font-mono">{data.versionLabel}</code>,
             )}
           </AlertDescription>
@@ -138,16 +138,15 @@ export function WifiRoamingPage(): ReactElement {
         <CardContent className="flex flex-col gap-2 py-4 text-sm text-muted-foreground">
           <p>
             {trNodes(
-              'Roaming keeps phones and laptops on the same Wi-Fi name while they walk from one access point to another — without a long reconnect. Turn the same switches on here and on every other OpenWrt 25.x AP that shares your SSID, and use one shared {0}.',
+              'Roaming helps devices switch between access points without a long pause. Use the same Wi-Fi name, roaming settings and {0} on all access points.',
               <strong className="text-foreground">{tr('mobility domain')}</strong>,
             )}
           </p>
           <p>
-            {tr('Recommended starter: Fast Transition, 802.11k, 802.11v, and usteer all On, with mobility domain')}{' '}
-            <code className="font-mono text-foreground">a1b2</code>{' '}
-            {tr('(or any four hex digits you copy everywhere). Needs full')}{' '}
-            <code className="font-mono text-foreground">wpad-mbedtls</code> {tr('(shipped in this image). Use')}{' '}
-            <GoLink href={href('mesh')}>Mesh</GoLink> {tr('when you are adding more APs.')}
+            {trNodes(
+              'Turn on neighbour reports and BSS transition to help devices find a stronger signal. To add more access points, open {0}.',
+              <GoLink href={href('mesh')}>Mesh</GoLink>,
+            )}
           </p>
         </CardContent>
       </Card>
@@ -164,7 +163,7 @@ export function WifiRoamingPage(): ReactElement {
               label={tr('Fast Transition (802.11r)')}
               {...explain(
                 tr(
-                  'Lets phones and laptops re-authenticate in a flash when they move between APs, instead of a full login each time. Recommended: turn this On for every AP that shares this SSID, and use the same mobility domain everywhere.',
+                  'Fast Transition shortens sign-in when a device switches access points. Enable it on each access point with this Wi-Fi name and use the same mobility domain.',
                 ),
                 ['wireless.@wifi-iface.ieee80211r', 'wireless.@wifi-iface.mobility_domain'],
               )}
@@ -186,7 +185,7 @@ export function WifiRoamingPage(): ReactElement {
               label={tr('Mobility domain')}
               {...explain(
                 tr(
-                  'A four-hex-digit club ID that ties your APs into one roaming set. Recommended: pick one value (for example a1b2), save it here, then copy the same four digits onto every other AP. Mismatched domains break Fast Transition.',
+                  'Enter four hexadecimal digits, such as a1b2. Use the same value on all access points so devices can use Fast Transition when switching between them.',
                 ),
                 ['wireless.@wifi-iface.mobility_domain'],
               )}
@@ -210,7 +209,7 @@ export function WifiRoamingPage(): ReactElement {
               label={tr('FT over distribution system')}
               {...explain(
                 tr(
-                  'Sends the Fast Transition handshake over your wired LAN between APs when that path is available. Recommended: On. Turn Off only if a particular AP fails to finish FT and devices stick to the old AP.',
+                  'Send the Fast Transition handshake over the wired network when possible. Turn this off if devices stay connected to the previous access point after a failed handover.',
                 ),
                 ['wireless.@wifi-iface.ft_over_ds'],
               )}
@@ -227,11 +226,9 @@ export function WifiRoamingPage(): ReactElement {
 
             <Field
               id={`${id}-k`}
-              label={tr('Neighbor reports (802.11k)')}
+              label={tr('Neighbour reports (802.11k)')}
               {...explain(
-                tr(
-                  'Lets each AP tell clients about nearby APs so they scan less and switch sooner. Recommended: On. Needs full wpad and works best with usteer steering below.',
-                ),
+                tr('Share a list of nearby access points so devices can switch faster. This requires the full wpad package.'),
                 ['wireless.@wifi-iface.ieee80211k'],
               )}
               status={
@@ -252,7 +249,7 @@ export function WifiRoamingPage(): ReactElement {
               label={tr('BSS transition (802.11v)')}
               {...explain(
                 tr(
-                  'Lets the network suggest a better AP when signal or load is poor. Recommended: On when you also run usteer. Harmless if a phone ignores the hint.',
+                  'Suggest another access point when the signal is weak or the current one is busy. The device decides whether to switch.',
                 ),
                 ['wireless.@wifi-iface.bss_transition'],
               )}
@@ -284,7 +281,7 @@ export function WifiRoamingPage(): ReactElement {
               error={selectionError}
               {...explain(
                 tr(
-                  'Writes the same roaming settings to every AP interface on this router except the guest networks and the Multi-Link (MLO) network. Recommended: On for a single household SSID. Turn Off only when you want roaming on some SSIDs and not others.',
+                  'Apply these settings to all access points on this router except guest and Multi-Link networks. Turn this off to choose individual Wi-Fi networks.',
                 ),
                 ['wireless.@wifi-iface'],
               )}
@@ -346,7 +343,7 @@ export function WifiRoamingPage(): ReactElement {
               label={tr('Enable usteer')}
               {...explain(
                 tr(
-                  'Runs OpenWrt’s usteer daemon so this router can steer clients using 802.11k/v neighbor data. Recommended: On for multi-AP homes. Do not also run dawn. Other APs should share the SSID and FT settings, and ideally run usteer too.',
+                  'Use usteer to help devices choose an access point using 802.11k/v. Use the same Wi-Fi name and Fast Transition settings on each access point. Run only one steering service. Stop dawn before enabling usteer.',
                 ),
                 ['usteer.@usteer[-1].enabled'],
               )}
@@ -370,7 +367,7 @@ export function WifiRoamingPage(): ReactElement {
             </Field>
             {status?.wpadFull === false && (
               <p className="text-sm text-warning">
-                {tr('Full wpad was not detected. 802.11k may be missing — this image should ship wpad-mbedtls.')}
+                {tr('The router could not find the full wpad package. Neighbour reports (802.11k) may be unavailable.')}
               </p>
             )}
           </CardContent>
@@ -383,13 +380,11 @@ export function WifiRoamingPage(): ReactElement {
           />
           <CardContent className="flex flex-col gap-3 text-sm">
             <p className="text-muted-foreground">
-              {tr(
-                'After you save, FT ifaces should list your AP networks. Neighbors appear once other APs share the SSID and roaming settings — empty is normal on a single router.',
-              )}
+              {tr('After saving, check that Fast Transition is active on each network you selected.')}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Badge variant="outline">{trNodes('FT ifaces: {0}', (status?.ftIfaces ?? []).length)}</Badge>
-              <Badge variant="outline">{trNodes('Neighbors: {0}', (status?.neighbors ?? []).length)}</Badge>
+              <Badge variant="outline">{trNodes('Networks with Fast Transition: {0}', (status?.ftIfaces ?? []).length)}</Badge>
+              <Badge variant="outline">{trNodes('Nearby access points: {0}', (status?.neighbors ?? []).length)}</Badge>
             </div>
             {(status?.ftIfaces ?? []).length > 0 && (
               <p className="font-mono text-xs text-muted-foreground">{(status?.ftIfaces ?? []).join(', ')}</p>
@@ -404,7 +399,7 @@ export function WifiRoamingPage(): ReactElement {
             {(status?.neighbors ?? []).length === 0 && (
               <p className="text-muted-foreground">
                 {tr(
-                  'No usteer neighbors yet. Enable the same roaming options on peer APs, or open Mesh → Deploy other APs to add them.',
+                  'No other access points found. If you have more than one, check that they use the same Wi-Fi name and roaming settings.',
                 )}
               </p>
             )}
