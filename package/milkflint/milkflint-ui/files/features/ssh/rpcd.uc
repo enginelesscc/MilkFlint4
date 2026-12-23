@@ -5,7 +5,7 @@
 // file while PasswordAuth is off (lockout guard).
 'use strict';
 
-import { readfile, writefile, rename, mkdir, stat } from 'fs';
+import { chmod, unlink, readfile, writefile, rename, mkdir, stat } from 'fs';
 import { cursor } from 'uci';
 
 const KEYS = '/etc/dropbear/authorized_keys';
@@ -55,7 +55,7 @@ function public_key_lines(text) {
 		const t = trim(line);
 		if (t == '' || ord(t, 0) == 0x23)
 			continue;
-		if (match(t, /BEGIN\s+.*PRIVATE\s+KEY/i))
+		if (match(t, /BEGIN[[:space:]]+.*PRIVATE[[:space:]]+KEY/i))
 			continue;
 		const f = split(t, /[ \t]+/);
 		if (length(f) >= 2 && match(f[0], /^ssh-|^ecdsa-|^sk-/))
@@ -72,7 +72,7 @@ function set_keys(req) {
 		return fail('text');
 	if (length(text) > MAX_BYTES)
 		return fail('size');
-	if (match(text, /BEGIN\s+.*PRIVATE\s+KEY/i))
+	if (match(text, /BEGIN[[:space:]]+.*PRIVATE[[:space:]]+KEY/i))
 		return fail('private key');
 	const current = read_keys();
 	if (type(before) == 'string' && before != current)
@@ -81,9 +81,13 @@ function set_keys(req) {
 	if (length(lines) == 0 && !password_auth_on())
 		return fail('add an SSH key before removing the last one while password logins are off');
 	const body = length(lines) == 0 ? '' : join('\n', lines) + '\n';
-	mkdir(KEYS_DIR);
-	if (!writefile(`${KEYS}.tmp`, body) || !rename(`${KEYS}.tmp`, KEYS))
+	mkdir(KEYS_DIR, 0o700);
+	const tmp = `${KEYS}.tmp`;
+	if (!chmod(KEYS_DIR, 0o700) || writefile(tmp, body) !== length(body) ||
+	    !chmod(tmp, 0o600) || !rename(tmp, KEYS)) {
+		unlink(tmp);
 		return fail('write');
+	}
 	return { saved: true };
 }
 
