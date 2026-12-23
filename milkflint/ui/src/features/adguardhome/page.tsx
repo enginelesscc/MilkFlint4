@@ -161,6 +161,7 @@ function CredentialsForm({
       className="divide-y"
       onSubmit={(e) => {
         e.preventDefault();
+        if (busy) return;
         setTried(true);
         if (Object.keys(errors).length === 0) onSubmit(c);
       }}
@@ -330,7 +331,7 @@ function SignInCard({
               key={s.user ?? ''}
               initialUser={s.user ?? 'admin'}
               submitLabel={routerLogin ? tr('Use this password') : tr('Save')}
-              busy={busy?.what === 'credentials'}
+              busy={busy !== undefined}
               onSubmit={(c) => {
                 run(
                   'credentials',
@@ -400,7 +401,7 @@ function SetupSection({
           <CredentialsForm
             initialUser="admin"
             submitLabel={tr('Turn on AdGuard Home')}
-            busy={busy?.what === 'setup'}
+            busy={busy !== undefined}
             onSubmit={(c) => {
               run('setup', () => setupAdGuard({ routerLogin: false, user: c.user, password: c.password }), doneNote);
             }}
@@ -585,6 +586,7 @@ export function AdGuardHomePage(): ReactElement {
   const [toast, setToast] = useState<ApplyState>({ phase: 'idle' });
 
   const run = (what: string, fn: () => Promise<unknown>, done?: string): void => {
+    if (busy !== undefined) return;
     setBusy({ what });
     setToast({ phase: 'idle' });
     fn().then(

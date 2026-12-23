@@ -93,9 +93,12 @@ function zone_devices() {
 	const inside = [];
 	c.foreach('firewall', 'zone', (z) => {
 		const devs = [ ...as_list(z.device) ];
-		for (let n in as_list(z.network))
-			if (l3[n])
-				push(devs, l3[n]);
+		for (let n in as_list(z.network)) {
+			// netifd may still be starting when the monitor first runs.
+			const dev = l3[n] ?? c.get('network', n, 'device');
+			if (type(dev) == 'string' && match(dev, /^[A-Za-z0-9_.-]{1,15}$/))
+				push(devs, dev);
+		}
 		devices[z.name] = devs;
 		if (z.masq != '1' && z.enabled != '0')
 			for (let d in devs)
@@ -104,7 +107,7 @@ function zone_devices() {
 	});
 	const caught = [];
 	c.foreach('firewall', 'redirect', (r) => {
-		if (!match(r['.name'], /^milkflint_dns_intercept(_[a-z0-9_]+)?$/) || r.enabled == '0')
+		if (!match(r['.name'], /^milkflint_dns_intercept(_[A-Za-z0-9_]+)?$/) || r.enabled == '0')
 			return;
 		for (let d in devices[r.src] ?? [])
 			if (!(d in caught))

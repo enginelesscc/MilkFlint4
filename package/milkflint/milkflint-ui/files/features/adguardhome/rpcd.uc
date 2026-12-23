@@ -6,7 +6,7 @@
 // web interface. Shared code: bin/adguardhome.uc.
 'use strict';
 
-import { readfile, writefile, access, mkdir, unlink, lsdir, stat } from 'fs';
+import { readfile, writefile, access, chmod, mkdir, unlink, lsdir, stat } from 'fs';
 import { cursor } from 'uci';
 import * as agh from '/usr/libexec/milkflint/adguardhome.uc';
 
@@ -185,16 +185,19 @@ function save_config(text) {
 	return system('chown adguardhome:adguardhome /etc/adguardhome /etc/adguardhome/AdGuardHome.yaml /srv/adguardhome /srv/adguardhome/querylog') == 0;
 }
 
-// MilkFlint's own account's password (root only), made the first time
-function api_key(make) {
+// Only configure a password the monitor can read after a restart.
+function api_hash_for_monitor() {
+	mkdir('/etc/milkflint', 0o700);
+	if (!chmod('/etc/milkflint', 0o700))
+		return null;
 	let key = trim(readfile(agh.KEY) ?? '');
-	if (key == '' && make) {
+	if (key == '') {
 		key = agh.random_token(32);
-		mkdir('/etc/milkflint', 0o755);
-		agh.write_atomic(agh.KEY, `${key}\n`, 0o600);
+		if (length(key) != 32 || !agh.write_atomic(agh.KEY, `${key}\n`, 0o600))
+			return null;
 		unlink(agh.COOKIE);
 	}
-	return (key == '') ? null : key;
+	return agh.bcrypt(key);
 }
 
 // AdGuard Home stopped (the monitor's redirect off meanwhile: dnsmasq
@@ -352,7 +355,7 @@ return {
 						if (!hash)
 							return { error: 'hash' };
 					}
-					const api_hash = agh.bcrypt(api_key(true));
+					const api_hash = api_hash_for_monitor();
 					if (!api_hash)
 						return { error: 'hash' };
 					if (!save_config(agh.yaml_config({ user, hash, api_hash, address: agh.web_address() })))
@@ -407,7 +410,7 @@ return {
 				if (text == null)
 					return { error: 'not_configured' };
 				const hash = agh.bcrypt(req.args.password);
-				const api_hash = agh.bcrypt(api_key(true));
+				const api_hash = api_hash_for_monitor();
 				if (!hash || !api_hash)
 					return { error: 'hash' };
 				return with_stopped(() => {
@@ -435,7 +438,7 @@ return {
 				const text = readfile(agh.CONFIG);
 				if (text == null)
 					return { error: 'not_configured' };
-				const api_hash = agh.bcrypt(api_key(true));
+				const api_hash = api_hash_for_monitor();
 				if (!api_hash)
 					return { error: 'hash' };
 				return with_stopped(() => {
@@ -483,7 +486,10 @@ return {
 					const text = readfile(agh.CONFIG);
 					const rlogin = agh.uses_router_login();
 					const fixes = agh.check_settings(agh.yaml_parse(text), agh.web_address(), rlogin);
-					const api_hash = length(filter(fixes, (f) => f.key == 'users.api')) ? agh.bcrypt(api_key(true)) : null;
+					const need_key = length(filter(fixes, (f) => f.key == 'users.api')) > 0;
+					const api_hash = need_key ? api_hash_for_monitor() : null;
+					if (need_key && !api_hash)
+						return { error: 'hash' };
 					const fixed = agh.repair_settings(text, fixes, api_hash);
 					if (!save_config(fixed))
 						return { error: 'write' };

@@ -410,6 +410,29 @@ assert(!adguard_readiness().intercept);
 UCODE
 ucode "$tmp/filter-zones.uc"
 
+# A failed key write must leave the AdGuard Home account unchanged.
+cat > "$tmp/key.uc" <<'UCODE'
+let token = 'short', writable = false, calls = 0;
+const agh = {
+	random_token: () => token,
+	write_atomic: () => writable,
+	bcrypt: (value) => { calls++; return value; }
+};
+function mkdir() {}
+function chmod() { return true; }
+function unlink() {}
+function readfile() { return null; }
+UCODE
+sed -n '/^function api_hash_for_monitor(/,/^}/p' adguardhome/rpcd.uc >> "$tmp/key.uc"
+cat >> "$tmp/key.uc" <<'UCODE'
+assert(api_hash_for_monitor() == null && calls == 0);
+token = '0123456789abcdef0123456789abcdef';
+assert(api_hash_for_monitor() == null && calls == 0);
+writable = true;
+assert(api_hash_for_monitor() === token && calls == 1);
+UCODE
+ucode "$tmp/key.uc"
+
 # Multiple radios can share one PHY. The interface names need not contain the band.
 cat > "$tmp/wake.uc" <<'UCODE'
 function active_config() { return 'interface=home5\nbss=visitors5\nieee80211ax=1\n'; }
@@ -478,3 +501,4 @@ full = false;
 assert(save_state(pending) && moved);
 UCODE
 ucode "$tmp/nearby.uc"
+echo "DNS lookup, AdGuard Home key and radar scan checks passed"

@@ -18,7 +18,7 @@
 // account of its own (API_USER), whose password only root can read (KEY).
 'use strict';
 
-import { readfile, writefile, rename, open, access, mkdir, unlink, stat, popen } from 'fs';
+import { readfile, writefile, rename, chmod, open, access, mkdir, unlink, stat, popen } from 'fs';
 import * as socket from 'socket';
 import { connect } from 'ubus';
 import { cursor } from 'uci';
@@ -88,9 +88,11 @@ export function write_atomic(path, data, mode) {
 	const f = open(tmp, 'w', mode ?? 0o600);
 	if (!f)
 		return false;
-	f.write(data);
-	f.close();
-	return rename(tmp, path);
+	const written = f.write(data);
+	if (f.close() && written === length(data) && chmod(tmp, mode ?? 0o600) && rename(tmp, path))
+		return true;
+	unlink(tmp);
+	return false;
 };
 
 export function random_token(n) {
@@ -244,8 +246,8 @@ function lines_of(text) {
 	for (let i, l in split(text ?? '', '\n')) {
 		if (match(l, /^[ ]*(#.*)?$/) || match(l, /^(---|\.\.\.)[ ]*$/))
 			continue;
-		const m = match(l, /^( *)(.*?)[ ]*$/);
-		push(out, { n: i, indent: length(m[1]), text: m[2] });
+		const m = match(l, /^( *)(.*)$/);
+		push(out, { n: i, indent: length(m[1]), text: replace(m[2], /[ ]+$/, '') });
 	}
 	return out;
 }
@@ -829,7 +831,7 @@ export function vpn_devices(c) {
 	c.foreach('firewall', 'rule', (r) => {
 		if (r.enabled == '0')
 			return;
-		const m = match(r['.name'], /^wg_out_mark_([a-z0-9_]+)$/);
+		const m = match(r['.name'], /^wg_out_mark_([A-Za-z0-9_]+)$/);
 		if (m) {
 			if (r.src == 'lan') {
 				out.macs = map(as_list(r.src_mac), lc);

@@ -67,7 +67,7 @@ export function vpn_dns_servers(c) {
 		return null;
 	let has_source = false;
 	c.foreach('firewall', 'rule', (r) => {
-		if (r.enabled != '0' && match(r['.name'], /^wg_out_mark_[a-z0-9_]+$/))
+		if (r.enabled != '0' && match(r['.name'], /^wg_out_mark_[A-Za-z0-9_]+$/))
 			has_source = true;
 	});
 	if (!has_source)
@@ -181,7 +181,7 @@ export function zone_devices(c) {
 	});
 	const caught = [];
 	c.foreach('firewall', 'redirect', (r) => {
-		if (!match(r['.name'], /^milkflint_dns_intercept(_[a-z0-9_]+)?$/) || r.enabled == '0')
+		if (!match(r['.name'], /^milkflint_dns_intercept(_[A-Za-z0-9_]+)?$/) || r.enabled == '0')
 			return;
 		for (let d in devices[r.src] ?? [])
 			if (!(d in caught))
