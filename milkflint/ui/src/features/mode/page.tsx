@@ -267,7 +267,7 @@ function ToAccessPoint({
               )}
             </ChangeItem>
             <ChangeItem icon={ServerOffIcon}>
-              {tr('Your main router assigns IP addresses and supplies IPv6 settings.')}
+              {tr('MilkFlint stops assigning addresses on local networks. Your main router provides DHCP and IPv6 settings.')}
             </ChangeItem>
             <ChangeItem icon={RouterIcon}>
               {tr(
@@ -338,7 +338,7 @@ function ToRouter({ status, busy, onSwitch }: { status: ModeStatus; busy: boolea
             <ChangeItem icon={RouterIcon}>
               {handmade
                 ? tr('Faster bridging turns off.')
-                : tr('MilkFlint restores Smart Queue, UPnP and guest Wi-Fi settings. Faster bridging turns off.')}
+                : tr('MilkFlint restores DHCP, Smart Queue, UPnP and guest Wi-Fi settings. It turns off faster bridging.')}
             </ChangeItem>
             <ChangeItem icon={LaptopIcon}>{tr('Reconnect your device to MilkFlint over Wi-Fi or a LAN cable.')}</ChangeItem>
           </ul>

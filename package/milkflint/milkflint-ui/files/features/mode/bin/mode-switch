@@ -97,6 +97,55 @@ function set_mode(c, m) {
 	c.set('milkflint', 'mode', 'mode', m);
 }
 
+// A second DHCP server can still answer on a guest or tagged network.
+// Save just the options we change. Keep unrelated edits made in AP mode.
+const PAUSED = { ignore: '1', dhcpv6: 'disabled', ra: 'disabled', ndp: 'disabled' };
+
+function pause_pools(c) {
+	const pools = [];
+	c.foreach('dhcp', 'dhcp', (s) => {
+		const name = s['.name'], iface = s.interface ?? name;
+		if (name == 'lan' || iface == 'wan' || iface == 'wan6' || s.master == '1' ||
+		    c.get('network', iface) != 'interface')
+			return;
+		if (s.ignore == '1' && s.dhcpv6 != 'server' && s.ra != 'server' && s.ndp != 'relay')
+			return;
+		const saved = `pool_${name}`;
+		c.delete(SAVED, saved);
+		c.set(SAVED, saved, 'dhcp');
+		c.set(SAVED, saved, 'interface', iface);
+		for (let key in keys(PAUSED))
+			if (s[key] != null)
+				c.set(SAVED, saved, key, s[key]);
+		push(pools, name);
+	});
+	set_list(c, SAVED, 'mode', 'pools', pools);
+	for (let name in pools)
+		for (let key, value in PAUSED)
+			c.set('dhcp', name, key, value);
+}
+
+function restore_pools(c, pools) {
+	for (let name in as_list(pools)) {
+		const saved = `pool_${name}`;
+		const iface = c.get(SAVED, saved, 'interface');
+		const current = c.get_all('dhcp', name);
+		if (iface != null && current?.['.type'] == 'dhcp' && (current.interface ?? name) == iface &&
+		    c.get('network', iface) == 'interface') {
+			for (let key, paused in PAUSED) {
+				if (current[key] != paused)
+					continue;
+				const value = c.get(SAVED, saved, key);
+				if (value == null)
+					c.delete('dhcp', name, key);
+				else
+					c.set('dhcp', name, key, value);
+			}
+		}
+		c.delete(SAVED, saved);
+	}
+}
+
 function to_ap(req) {
 	const saved = `/etc/config/${SAVED}`;
 	// The saved WAN section can include PPPoE credentials.
@@ -130,6 +179,7 @@ function to_ap(req) {
 			push(wifi, w['.name']);
 	});
 	set_list(c, SAVED, 'mode', 'wifi', wifi);
+	pause_pools(c);
 
 	// Add the former WAN port to the LAN bridge.
 	if (!(port in ports))
@@ -214,6 +264,7 @@ function to_router() {
 		c.set('dhcp', 'lan', 'ra_slaac', '1');
 		c.set('dhcp', 'lan', 'ra_flags', [ 'managed-config', 'other-config' ]);
 	}
+	restore_pools(c, m?.pools);
 	const brsec = m?.bridge ?? device_section(c, c.get('network', 'lan', 'device') ?? 'br-lan');
 	if (brsec != null && c.get('network', brsec) != null) {
 		const ports = (m?.ports != null) ? as_list(m.ports) :

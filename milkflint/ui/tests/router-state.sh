@@ -39,6 +39,8 @@ const db = {
 	network: {
 		lan: { '.type': 'interface', device: 'br-lan', proto: 'static', ipaddr: '192.168.1.1/24' },
 		bridge: { '.type': 'device', name: 'br-lan', ports: [ 'lan3' ] },
+		guest: { '.type': 'interface', proto: 'static' },
+		lab: { '.type': 'interface', proto: 'static' },
 		isp: { '.type': 'device', type: '8021q', name: 'isp', ifname: 'lan2', vid: '100' },
 		wan: { '.type': 'interface', proto: 'pppoe', device: 'isp' },
 		wan6: { '.type': 'interface', proto: 'dhcpv6', device: '@wan' }
@@ -52,7 +54,13 @@ const db = {
 		disabled: { '.type': 'queue', enabled: '0', interface: 'lan2' }
 	},
 	firewall: { defaults: { '.type': 'defaults', flow_offloading_hw: '1' } },
-	dhcp: { lan: { '.type': 'dhcp', ignore: '0' } },
+	dhcp: {
+		lan: { '.type': 'dhcp', ignore: '0' },
+		visitors: { '.type': 'dhcp', interface: 'guest', ra: 'server', leasetime: '1h' },
+		lab: { '.type': 'dhcp', ignore: '0', dhcpv6: 'server' },
+		ignored: { '.type': 'dhcp', interface: 'guest', ignore: '1' },
+		wan6: { '.type': 'dhcp', master: '1', ra: 'relay' }
+	},
 	milkflint: {}, milkflint_router: {}, wireless: {}, upnpd: {}
 };
 const c = {
@@ -116,7 +124,15 @@ assert(wan_port(c) == 'lan2' && join(' ', db.network.bridge.ports) == 'lan3 lan2
 assert(db.sqm.internet.enabled == '0' && db.sqm.tag.enabled == '0');
 assert(db.sqm.vpn.enabled == '1' && db.sqm.guest.enabled == '1' && db.sqm.iptv.enabled == '1');
 assert(db.firewall.defaults.flow_offloading_bridge == '1');
+assert(db.dhcp.visitors.ignore == '1' && db.dhcp.visitors.ra == 'disabled');
+assert(db.dhcp.lab.ignore == '1' && db.dhcp.lab.dhcpv6 == 'disabled');
+assert(db.dhcp.ignored.ra == null && db.dhcp.wan6.ra == 'relay');
+db.dhcp.visitors.leasetime = '2h';
+delete db.network.lab;
 assert(to_router() == null);
+assert(db.dhcp.visitors.ignore == null && db.dhcp.visitors.ra == 'server' && db.dhcp.visitors.ndp == null);
+assert(db.dhcp.visitors.leasetime == '2h' && db.dhcp.lab.ignore == '1');
+assert(db.milkflint_router.pool_visitors == null && db.milkflint_router.pool_lab == null);
 assert(join(' ', db.network.bridge.ports) == 'lan3' && db.network.wan.device == 'isp');
 assert(db.sqm.internet.enabled == '1' && db.sqm.tag.enabled == '1' && db.sqm.disabled.enabled == '0');
 assert(db.firewall.defaults.flow_offloading_hw == '0' && db.firewall.defaults.flow_offloading_bridge == null);
