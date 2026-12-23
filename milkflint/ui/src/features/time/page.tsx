@@ -3,7 +3,7 @@
 // The clock ticks in the browser from offsets read every 30 s.
 import { locale, tr, trNodes } from '@/lib/i18n';
 import { CheckCircle2Icon, Clock3Icon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react';
-import { type ReactElement, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ApplyStatus } from '@/components/apply-status';
 import { CardHeading } from '@/components/card-heading';
 import { Field } from '@/components/field';
@@ -25,7 +25,7 @@ import { href } from '@/lib/router';
 import { errorMessage } from '@/lib/utils';
 import { explain } from '@/components/explain';
 import { withUtc, zoneChosen } from './zone';
-import { monotonicTime, supportedTimeZone } from './clock';
+import { displayTime, supportedTimeZone } from './clock';
 
 interface TimeForm {
   section: string;
@@ -96,18 +96,24 @@ function Fact({ label, children }: { label: string; children: ReactNode }): Reac
   );
 }
 
-/** The answer: the router's clock ticking, whether it agrees with this device, and what it's set to. */
+/** Show router time and how far it differs from this device. */
 function RouterClock({ saved }: { saved: TimeForm | undefined }): ReactElement {
   const polled = usePoll(clockOffsets, 30_000);
-  const [synced, setSynced] = useState(false);
-  const drift = synced ? 0 : polled.data?.drift;
-  const [now, setNow] = useState(() => performance.now());
+  const sample = useRef(polled.data);
+  const drift = polled.data?.drift;
   const [shownMs, setShownMs] = useState<number>();
   const [syncing, setSyncing] = useState<string>();
 
   useEffect(() => {
+    sample.current = polled.data;
+  }, [polled.data]);
+
+  useEffect(() => {
     const t = window.setInterval(() => {
-      setNow(performance.now());
+      const current = sample.current;
+      if (current === undefined) return;
+      const candidate = current.epoch + (performance.now() - current.sampledAt);
+      setShownMs((previous) => displayTime(previous, candidate));
     }, 250);
     return () => {
       window.clearInterval(t);
@@ -118,22 +124,18 @@ function RouterClock({ saved }: { saved: TimeForm | undefined }): ReactElement {
     setSyncing('busy');
     try {
       await setLocaltime(Math.floor(Date.now() / 1000));
-      setSynced(true);
+      // An intentional correction may move the clock backwards.
+      const now = Date.now();
+      sample.current = { epoch: now, sampledAt: performance.now(), drift: 0 };
+      setShownMs(now);
+      polled.refresh();
       setSyncing(undefined);
     } catch (err) {
       setSyncing(errorMessage(err));
     }
   };
 
-  // Use one router epoch sample and format it in the router's configured IANA
-  // zone. system.info and getUnixtime each round to seconds; subtracting those
-  // independent replies made the calculated timezone wobble by a second.
-  const candidate = polled.data === undefined ? undefined : polled.data.epoch + (now - polled.data.sampledAt);
-  // Keep the display monotonic across second-rounded router samples. The
-  // timezone now comes from its IANA zone directly, avoiding the old wobble.
-  const monotonicMs = candidate === undefined ? shownMs : monotonicTime(shownMs, candidate);
-  if (candidate !== undefined && monotonicMs !== shownMs) setShownMs(monotonicMs);
-  const shown = monotonicMs === undefined ? undefined : new Date(monotonicMs);
+  const shown = shownMs === undefined ? undefined : new Date(shownMs);
   const timeZone = supportedTimeZone(saved?.zonename);
   const off = drift !== undefined && Math.abs(drift) > 60_000;
   return (

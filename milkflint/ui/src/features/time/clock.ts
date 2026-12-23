@@ -1,7 +1,9 @@
-/** Hold the displayed router time through a rounded poll that arrives behind it. */
 import { locale } from '@/lib/i18n';
-export function monotonicTime(previous: number | undefined, candidate: number): number {
-  return previous === undefined ? candidate : Math.max(previous, candidate);
+
+/** The router reports whole seconds. Ignore rounding, but follow a clock correction. */
+export function displayTime(previous: number | undefined, candidate: number): number {
+  if (previous === undefined || previous - candidate > 1000) return candidate;
+  return Math.max(previous, candidate);
 }
 
 /** Old configs may contain POSIX timezone strings, which Intl does not accept. */
