@@ -253,7 +253,7 @@ export function StaticRoutesPage(): ReactElement {
       <Dialog
         open={draft !== undefined}
         onOpenChange={(open) => {
-          if (!open) setDraft(undefined);
+          if (!open && !busy) setDraft(undefined);
         }}
       >
         {draft !== undefined && (
@@ -452,7 +452,7 @@ export function StaticRoutesPage(): ReactElement {
       <Dialog
         open={confirmDelete !== undefined}
         onOpenChange={(open) => {
-          if (!open) setConfirmDelete(undefined);
+          if (!open && !busy) setConfirmDelete(undefined);
         }}
       >
         {confirmDelete !== undefined && (

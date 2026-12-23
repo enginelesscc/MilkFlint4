@@ -698,7 +698,7 @@ export function Mwan3Page(): ReactElement {
           <Dialog
             open={deleteTarget !== undefined}
             onOpenChange={(open) => {
-              if (!open) setDeleteTarget(undefined);
+              if (!open && !applying) setDeleteTarget(undefined);
             }}
           >
             {deleteTarget !== undefined && (

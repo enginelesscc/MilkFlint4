@@ -164,12 +164,20 @@ export function DeviceControlPage(): ReactElement {
   };
 
   // after a save fw4 loads the rules and sets for a few seconds: no "not ready" warning meanwhile
+  const settleTimer = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      window.clearTimeout(settleTimer.current);
+    },
+    [],
+  );
   const [settling, setSettling] = useState(false);
   const save = (changes: Change[]): void => {
     setSheet(undefined);
     setLastShown('save');
     setSettling(true);
-    window.setTimeout(() => {
+    window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(() => {
       setSettling(false);
       refreshStatus();
     }, 20_000);
@@ -635,7 +643,7 @@ function OutOfScope(): ReactElement {
   return (
     <p className="max-w-prose text-xs text-muted-foreground">
       {tr(
-        'Device control works on this router’s networks only: it can’t reach mobile data, and it has no daily screen-time limits or limits for single apps. Devices stay on your network while their internet is off.',
+        'Pausing internet access keeps the device on your local network. It can still use mobile data. Device control cannot set daily screen time or limit individual apps.',
       )}
     </p>
   );

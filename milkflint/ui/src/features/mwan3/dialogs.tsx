@@ -39,7 +39,7 @@ export function Mwan3InterfaceDialog({
     <Dialog
       open={draft !== undefined}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !busy) onClose();
       }}
     >
       {draft !== undefined && (
@@ -303,7 +303,7 @@ export function Mwan3MemberDialog({
     <Dialog
       open={draft !== undefined}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !busy) onClose();
       }}
     >
       {draft !== undefined && (
@@ -458,7 +458,7 @@ export function Mwan3PolicyDialog({
     <Dialog
       open={draft !== undefined}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !busy) onClose();
       }}
     >
       {draft !== undefined && (
@@ -605,7 +605,7 @@ export function Mwan3RuleDialog({
     <Dialog
       open={draft !== undefined}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !busy) onClose();
       }}
     >
       {draft !== undefined && (

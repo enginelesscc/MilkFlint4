@@ -172,7 +172,7 @@ function ServicesTab({
               </TableHeader>
               <TableBody>
                 {rows.map((s) => {
-                  const rowBusy = busy === s.name;
+                  const rowBusy = busy !== undefined;
                   return (
                     <TableRow key={s.name} className={cn(isCriticalService(s.name) && 'bg-warning-subtle/30')}>
                       <TableCell className="pl-5 font-mono text-xs tabular">{formatStart(s.start)}</TableCell>
@@ -208,7 +208,7 @@ function ServicesTab({
           </div>
           <ul className="divide-y border-t lg:hidden">
             {rows.map((s) => {
-              const rowBusy = busy === s.name;
+              const rowBusy = busy !== undefined;
               return (
                 <li
                   key={s.name}

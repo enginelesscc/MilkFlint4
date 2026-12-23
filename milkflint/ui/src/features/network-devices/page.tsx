@@ -349,8 +349,10 @@ export function NetworkDevicesPage(): ReactElement {
                                     void runIfaceOp(row.name, 'restart');
                                   }}
                                 >
-                                  <RefreshCwIcon className="size-3.5" />
-                                  {tr('Restart')}
+                                  <RefreshCwIcon
+                                    className={actionBusy === `${row.name}:restart` ? 'size-3.5 animate-spin' : 'size-3.5'}
+                                  />
+                                  {actionBusy === `${row.name}:restart` ? tr('Restarting…') : tr('Restart')}
                                 </Button>
                               )}
                               {row.name !== 'loopback' && (
@@ -367,7 +369,11 @@ export function NetworkDevicesPage(): ReactElement {
                                     }
                                   }}
                                 >
-                                  {row.up ? tr('Stop') : tr('Start')}
+                                  {actionBusy === `${row.name}:${row.up ? 'down' : 'up'}`
+                                    ? tr('Applying…')
+                                    : row.up
+                                      ? tr('Stop')
+                                      : tr('Start')}
                                 </Button>
                               )}
                               <Button
@@ -435,7 +441,7 @@ export function NetworkDevicesPage(): ReactElement {
       <Dialog
         open={confirm !== undefined}
         onOpenChange={(open) => {
-          if (!open) setConfirm(undefined);
+          if (!open && !applying) setConfirm(undefined);
         }}
       >
         {confirm !== undefined && (

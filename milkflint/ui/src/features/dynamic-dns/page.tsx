@@ -164,6 +164,8 @@ export function DynamicDnsPage(): ReactElement {
   const { state, apply } = useApply(applied);
   const form = edit ?? blank;
   const existing = editingExisting;
+  const original = existing ? data?.find((s) => value(s, '.name') === form.name) : undefined;
+  const unchanged = original !== undefined && JSON.stringify(form) === JSON.stringify(readForm(original));
   const duplicate = data?.some((s) => value(s, '.name') === form.name.trim()) ?? false;
   const issue = edit === undefined ? undefined : valid(form, existing, duplicate);
   const set = <K extends keyof ServiceForm>(key: K, v: ServiceForm[K]): void => {
@@ -171,7 +173,7 @@ export function DynamicDnsPage(): ReactElement {
   };
 
   const save = (): void => {
-    if (edit === undefined || issue !== undefined) return;
+    if (edit === undefined || unchanged || issue !== undefined) return;
     void apply(changes(form, existing));
   };
 
@@ -524,11 +526,12 @@ export function DynamicDnsPage(): ReactElement {
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2 pt-3">
-                  <Button onClick={save} disabled={issue !== undefined || state.phase === 'applying'}>
+                  <Button onClick={save} disabled={unchanged || issue !== undefined || state.phase === 'applying'}>
                     <RefreshCwIcon /> {tr('Save service')}
                   </Button>
                   <Button
                     variant="ghost"
+                    disabled={state.phase === 'applying'}
                     onClick={() => {
                       setEdit(undefined);
                     }}

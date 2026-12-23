@@ -34,7 +34,7 @@ export function DeviceDialog({
     <Dialog
       open={d !== undefined}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !busy) onClose();
       }}
     >
       {d !== undefined && (

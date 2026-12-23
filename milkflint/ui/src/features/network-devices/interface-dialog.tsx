@@ -83,7 +83,7 @@ export function InterfaceDialog({
     <Dialog
       open={draft !== undefined}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !busy) onClose();
       }}
     >
       {draft !== undefined && (
