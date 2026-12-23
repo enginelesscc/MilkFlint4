@@ -646,9 +646,12 @@ export function RemoteAccessPage(): ReactElement {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [keyError, setKeyError] = useState<string>();
   const showAfter = useRef<string | undefined>(undefined);
+  const { data: status, refresh: refreshStatus } = usePoll(getWgStatus, 5000);
   const renew = useRef(false);
   const onApplied = useCallback(() => {
     setEdit(undefined);
+    setKeyError(undefined);
+    refreshStatus();
     // a device added and saved: its sheet opens on its QR code
     if (showAfter.current !== undefined) setOpen(showAfter.current);
     showAfter.current = undefined;
@@ -659,9 +662,8 @@ export function RemoteAccessPage(): ReactElement {
         .finally(reload);
     else reload();
     renew.current = false;
-  }, [reload]);
+  }, [reload, refreshStatus]);
   const { state, apply } = useApply(onApplied);
-  const status = usePoll(getWgStatus, 5000).data;
 
   const saved = data?.form;
   const form = edit ?? saved;
@@ -1070,7 +1072,8 @@ export function RemoteAccessPage(): ReactElement {
               onClick={() => {
                 setConfirmRemove(false);
                 if (data === undefined) return;
-                setEdit(undefined);
+                showAfter.current = undefined;
+                renew.current = false;
                 void apply(removal(data), {
                   note: tr(
                     '{0} Deleted the WireGuard interface, its devices and its firewall zone and rules.',

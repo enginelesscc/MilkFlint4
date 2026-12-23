@@ -1264,7 +1264,7 @@ export function VpnClientPage(): ReactElement {
               onClick={() => {
                 setConfirmRemove(false);
                 if (data === undefined) return;
-                setEdit(undefined);
+                renew.current = false;
                 const changes = removal(data);
                 const banipGlobal = data.present.banip?.find((section) => section['.name'] === 'global');
                 restartBanip.current =
