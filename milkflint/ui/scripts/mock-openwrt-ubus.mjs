@@ -1045,12 +1045,16 @@ function milkflintStub(object, method, params = {}) {
       return { stopping: true };
     case 'milkflint.radarscan start':
       return { error: 'busy' };
+    case 'milkflint.upnp sync':
+      return { ok: true };
     case 'milkflint.upnp clear':
       mappingsCleared = true;
       return { cleared: true };
     case 'milkflint.upnp mappings':
-      if (mappingsCleared) return { mappings: [] };
+      if (configs.upnpd.config.enabled !== '1') return { running: false, mappings: [] };
+      if (mappingsCleared) return { running: true, mappings: [] };
       return {
+        running: true,
         mappings: [
           {
             proto: 'UDP',

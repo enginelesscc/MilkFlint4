@@ -22,7 +22,7 @@ import { useApply } from '@/hooks/use-apply';
 import { useLoad } from '@/hooks/use-load';
 import { usePoll } from '@/hooks/use-poll';
 import { getHostHints, getLeases } from '@/lib/api/network';
-import { bool, type Change, getConfig, type Section } from '@/lib/api/uci';
+import { bool, type Change, getConfig } from '@/lib/api/uci';
 import { formatDuration } from '@/lib/format';
 import { href } from '@/lib/router';
 import { call } from '@/lib/ubus';
@@ -42,9 +42,9 @@ const mappingSchema = z.object({
 
 type Mapping = z.output<typeof mappingSchema> & { device: string | undefined };
 
-async function getMappings(): Promise<Mapping[]> {
-  const [{ mappings }, leases, hints] = await Promise.all([
-    call('milkflint.upnp', 'mappings', {}, z.object({ mappings: z.array(mappingSchema) })),
+async function getMappings(): Promise<{ mappings: Mapping[]; running: boolean }> {
+  const [{ mappings, running }, leases, hints] = await Promise.all([
+    call('milkflint.upnp', 'mappings', {}, z.object({ mappings: z.array(mappingSchema), running: z.boolean() })),
     getLeases().catch(() => []),
     getHostHints().catch(() => ({})),
   ]);
@@ -55,7 +55,7 @@ async function getMappings(): Promise<Mapping[]> {
       if (!names.has(ip)) names.set(ip, hint.name);
     }
   }
-  return mappings.map((m) => ({ ...m, device: names.get(m.int_addr) }));
+  return { running, mappings: mappings.map((m) => ({ ...m, device: names.get(m.int_addr) })) };
 }
 
 interface UpnpForm {
@@ -66,7 +66,7 @@ interface UpnpForm {
 }
 
 async function loadUpnp(): Promise<UpnpForm | null> {
-  const s = (await getConfig('upnpd').catch((): Section[] => [])).find((x) => x['.name'] === 'config');
+  const s = (await getConfig('upnpd')).find((x) => x['.name'] === 'config');
   if (s === undefined) return null;
   return {
     enabled: bool(s, 'enabled'),
@@ -105,7 +105,15 @@ function Cell({ title, status, children }: { title: string; status: ReactNode; c
 const plural = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`;
 
 /** Show the saved settings alongside the current mappings. */
-function Answer({ saved, mappings }: { saved: UpnpForm; mappings: readonly Mapping[] | undefined }): ReactElement {
+function Answer({
+  saved,
+  mappings,
+  running,
+}: {
+  saved: UpnpForm;
+  running: boolean | undefined;
+  mappings: readonly Mapping[] | undefined;
+}): ReactElement {
   const open = mappings?.length;
   const devices = new Set(mappings?.map((m) => m.int_addr)).size;
   return (
@@ -113,15 +121,29 @@ function Answer({ saved, mappings }: { saved: UpnpForm; mappings: readonly Mappi
       <div className="grid divide-y md:grid-cols-3 md:divide-x md:divide-y-0">
         <Cell
           title={tr('Automatic port opening')}
-          status={saved.enabled ? <Badge variant="success">{tr('On')}</Badge> : <Badge variant="secondary">{tr('Off')}</Badge>}
+          status={
+            running === undefined ? (
+              <Badge variant="outline">{tr('Unknown')}</Badge>
+            ) : running ? (
+              <Badge variant="success">{tr('On')}</Badge>
+            ) : (
+              <Badge variant="secondary">{tr('Off')}</Badge>
+            )
+          }
         >
-          {saved.enabled
-            ? tr(
-                'Devices on your network can request temporary port forwards. The router closes each port when the device releases it or the lease expires.',
-              )
-            : tr(
-                'Games and consoles can’t open ports automatically and may report a strict NAT type. Manual port forwards still work.',
-              )}
+          {running === undefined
+            ? tr('Waiting for UPnP status.')
+            : saved.enabled !== running
+              ? running
+                ? tr('UPnP is still running even though it is disabled. Check the system log.')
+                : tr('UPnP is enabled but is not running. Check the system log.')
+              : running
+                ? tr(
+                    'Devices on your network can request temporary port forwards. The router closes each port when the device releases it or the lease expires.',
+                  )
+                : tr(
+                    'Games and consoles can’t open ports automatically and may report a strict NAT type. Manual port forwards still work.',
+                  )}
         </Cell>
         <Cell
           title={tr('Secure mode')}
@@ -149,7 +171,7 @@ function Answer({ saved, mappings }: { saved: UpnpForm; mappings: readonly Mappi
             {open === undefined
               ? tr('Asking the router…')
               : open === 0
-                ? saved.enabled
+                ? running === true
                   ? tr('No device has opened a port.')
                   : tr('UPnP is off.')
                 : tr('Opened by {0}, listed below.', plural(devices, tr('device'), tr('devices')))}
@@ -275,6 +297,7 @@ function OpenPorts({
 export function UpnpPage(): ReactElement {
   const { data, error, loading, reload } = useLoad(loadUpnp);
   const mappings = usePoll(getMappings, 5000);
+  const refreshMappings = mappings.refresh;
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState<string>();
@@ -301,8 +324,10 @@ export function UpnpPage(): ReactElement {
   const [edit, setEdit] = useState<UpnpForm>();
   const onApplied = useCallback(() => {
     setEdit(undefined);
+    setClearError(undefined);
+    refreshMappings();
     reload();
-  }, [reload]);
+  }, [reload, refreshMappings]);
   const { state, apply } = useApply(onApplied);
   const form = edit ?? data ?? undefined;
   const set = <K extends keyof UpnpForm>(key: K, value: UpnpForm[K]): void => {
@@ -341,7 +366,8 @@ export function UpnpPage(): ReactElement {
           </Alert>
         ) : (
           <>
-            <Answer saved={data} mappings={mappings.data} />
+            {mappings.error !== undefined && <LoadError error={mappings.error} retry={refreshMappings} />}
+            <Answer saved={data} mappings={mappings.data?.mappings} running={mappings.data?.running} />
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
               <Card>
                 <CardHeading title={tr('Settings')} />
@@ -433,8 +459,8 @@ export function UpnpPage(): ReactElement {
                 </Alert>
               )}
               <OpenPorts
-                mappings={mappings.data}
-                enabled={data.enabled}
+                mappings={mappings.data?.mappings}
+                enabled={mappings.data?.running ?? data.enabled}
                 onClear={() => {
                   setConfirmClear(true);
                 }}

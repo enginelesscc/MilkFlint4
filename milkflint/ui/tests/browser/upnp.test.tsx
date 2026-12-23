@@ -6,7 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { UpnpPage } from '@/features/upnp/page';
 import type * as Ubus from '@/lib/ubus';
 
-const router = vi.hoisted(() => ({ clears: 0, restartFailed: false, cleared: true }));
+const router = vi.hoisted(() => ({ running: true, clears: 0, restartFailed: false, cleared: true }));
 
 vi.mock('@/lib/ubus', async (importOriginal) => ({
   ...(await importOriginal<typeof Ubus>()),
@@ -15,7 +15,12 @@ vi.mock('@/lib/ubus', async (importOriginal) => ({
       return Promise.resolve(schema.parse({ values: { config: { '.name': 'config', '.type': 'upnpd', enabled: '1' } } }));
     if (object === 'milkflint.upnp' && method === 'mappings') {
       const port = { proto: 'UDP', ext_port: 1234, int_addr: '192.168.1.10', int_port: 1234, remaining: 90, description: 'Game' };
-      return Promise.resolve(schema.parse({ mappings: router.clears > 0 && router.cleared ? [] : [port] }));
+      return Promise.resolve(
+        schema.parse({
+          running: router.running,
+          mappings: !router.running || (router.clears > 0 && router.cleared) ? [] : [port],
+        }),
+      );
     }
     if (object === 'milkflint.upnp' && method === 'clear') {
       router.clears++;
@@ -26,6 +31,7 @@ vi.mock('@/lib/ubus', async (importOriginal) => ({
 }));
 
 beforeEach(() => {
+  router.running = true;
   router.clears = 0;
   router.restartFailed = false;
   router.cleared = true;
@@ -75,4 +81,15 @@ test('a failed clear leaves the port visible and allows another attempt', async 
   await dialog.getByRole('button', { name: 'Clear all' }).click();
   await expect.element(screen.getByText('Could not clear all temporary ports.')).toBeVisible();
   await expect.element(clear).toBeEnabled();
+});
+
+test('an enabled service that stopped does not appear to be accepting requests', async () => {
+  router.running = false;
+  const screen = await render(
+    <TooltipProvider>
+      <UpnpPage />
+    </TooltipProvider>,
+  );
+  await expect.element(screen.getByText('UPnP is enabled but is not running. Check the system log.')).toBeVisible();
+  await expect.element(screen.getByRole('button', { name: 'Clear all' })).toBeDisabled();
 });

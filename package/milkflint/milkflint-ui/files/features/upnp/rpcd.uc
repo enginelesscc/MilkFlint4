@@ -45,7 +45,8 @@ return {
 						remote_addr: f[3], uid: +f[5], remaining, description: f[7]
 					});
 				}
-				return { mappings: out };
+				const running = system('pidof miniupnpd >/dev/null 2>&1') == 0;
+				return { mappings: running ? out : [], running };
 			}
 		},
 		// The WAN hotplug script also checks whether the service is enabled.
