@@ -309,8 +309,9 @@ function network(bss, phy) {
 
 function write(state) {
 	mkdir('/tmp/milkflint');
-	writefile(`${OUT}.tmp`, sprintf('%J', state));
-	rename(`${OUT}.tmp`, OUT);
+	const text = sprintf('%J', state);
+	if (writefile(`${OUT}.tmp`, text) != length(text) || !rename(`${OUT}.tmp`, OUT))
+		die('Could not save Wi-Fi scan results');
 }
 
 function trigger(ifname) {

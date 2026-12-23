@@ -83,6 +83,9 @@ export async function startScan(ifaces: readonly string[]): Promise<void> {
   );
   if (res.error !== undefined) {
     if (res.error === 'busy') throw new Error(tr('A scan is already running.'));
+    if (res.error === 'save failed')
+      throw new Error(tr('The router could not save the scan request. Check free space and try again.'));
+    if (res.error === 'start failed') throw new Error(tr('The scan did not start. Try again.'));
     if (res.error === 'radar-busy')
       throw new Error(tr('A 5 GHz radar scan is running. Wait for it to finish (or stop it), then try again.'));
     throw new Error(tr('The router refused the scan ({0}).', res.error));

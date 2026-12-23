@@ -1,18 +1,11 @@
-// rpcd plugin for the "wifi-scan" feature: start a scan of nearby Wi-Fi
-// networks, and read what the last one found. The scan itself runs in the
-// background (/usr/libexec/milkflint/wifi-scan), since it takes seconds and
-// rpcd answers one call at a time; it writes its results to STATE.
-//
-// Callers pass access-point ifnames (not phy names): on MT7996 multi-radio
-// the bands share one phy, so a phy list would scan the wrong interfaces.
+// Scan by interface name. The MT7996 shares one phy across bands.
+// The worker runs in the background so rpcd can keep answering requests.
 'use strict';
 
 import { mkdir, readfile, rename, writefile } from 'fs';
+import { scan_state, scan_busy, nearby_busy } from '/usr/libexec/milkflint/radar-scan-state.uc';
 
 const STATE = '/tmp/milkflint/wifi-scan.json';
-// a scan that hasn't finished by then died (wifi-scan allows ~90 s for three
-// sequential bands plus busy retries)
-const STALE_S = 120;
 
 function state() {
 	try {
@@ -23,8 +16,9 @@ function state() {
 	}
 }
 
-function running(s) {
-	return s?.state == 'running' && time() - s.started < STALE_S;
+function save_state(s) {
+	const text = sprintf('%J', s);
+	return writefile(`${STATE}.tmp`, text) == length(text) && rename(`${STATE}.tmp`, STATE);
 }
 
 function valid_iface(name) {
@@ -35,8 +29,6 @@ function valid_iface(name) {
 
 return {
 	'milkflint.wifiscan': {
-		// scan these access points, one band after another; their devices
-		// hear nothing from them for the second or few each scan takes
 		start: {
 			args: { ifaces: [] },
 			call: function(req) {
@@ -50,22 +42,19 @@ return {
 					if (index(unique, name) < 0)
 						push(unique, name);
 				}
-				if (running(state()))
+				if (nearby_busy(state()))
 					return { error: 'busy' };
-				// Radar scan takes the 5 GHz radio down into monitor mode; do
-				// not start a nearby scan on the same wiphy until it finishes.
-				try {
-					const radar = json(readfile('/tmp/milkflint/radar-scan.json') ?? 'null');
-					if ((radar?.state == 'starting' || radar?.state == 'running') &&
-					    type(radar.pid) == 'int' &&
-					    index(readfile(`/proc/${radar.pid}/cmdline`) ?? '', 'radar-scan') >= 0)
-						return { error: 'radar-busy' };
-				}
-				catch (e) {}
+				if (scan_busy(scan_state()))
+					return { error: 'radar-busy' };
 				mkdir('/tmp/milkflint');
-				writefile(`${STATE}.tmp`, sprintf('%J', { state: 'running', started: time(), ifaces: unique }));
-				rename(`${STATE}.tmp`, STATE);
-				system(`/usr/libexec/milkflint/wifi-scan ${join(' ', unique)} > /dev/null 2>&1 &`);
+				// Reserve the shared radio before starting the worker.
+				const pending = { state: 'running', started: time(), ifaces: unique };
+				if (!save_state(pending))
+					return { error: 'save failed' };
+				if (system([ 'start-stop-daemon', '-S', '-b', '-x', '/usr/libexec/milkflint/wifi-scan', '--', ...unique ]) != 0) {
+					save_state({ ...pending, state: 'failed' });
+					return { error: 'start failed' };
+				}
 				return { started: true };
 			}
 		},
@@ -73,7 +62,7 @@ return {
 		results: {
 			call: function() {
 				const s = state() ?? { state: 'none' };
-				if (s.state == 'running' && !running(s))
+				if (s.state == 'running' && !nearby_busy(s))
 					s.state = 'failed';
 				s.now = time();
 				return s;

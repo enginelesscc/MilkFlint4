@@ -1,11 +1,5 @@
-// The radar scan, the second tab of Nearby networks: listen for radar on the
-// 5 GHz radar channels for as long as you like, block by block, and see what
-// the chip makes of what it hears. The router only listens (a monitor
-// interface, which sends nothing), so it breaks no radar rule; but the radio
-// can only listen where it's tuned, so the 5 GHz network is off for the whole
-// scan. The scan runs on the router (radar-scan, with a watchdog that brings
-// 5 GHz back), so a browser on 5 GHz losing the router meanwhile doesn't
-// matter: the page catches up.
+// The router runs the scan even if this browser loses its 5 GHz connection.
+// Show the latest results when the browser reconnects.
 import { locale, tr, trNodes } from '@/lib/i18n';
 import {
   ChevronRightIcon,
@@ -63,6 +57,25 @@ async function loadRadio(): Promise<Radio | null> {
   const [radio, r] = entry;
   const phy = r.iwinfo?.phy ?? '';
   return { radio, phy, radar: await getRadar(phy).catch(() => undefined) };
+}
+
+function scanError(error: string): string {
+  switch (error) {
+    case 'start failed':
+      return tr('The scan did not start. Try again.');
+    case 'watchdog failed':
+      return tr('The router could not start the Wi-Fi recovery service, so it cancelled the scan.');
+    case 'watchdog recovery':
+      return tr('The scan stopped unexpectedly. The router tried to restart 5 GHz Wi-Fi.');
+    case 'scan interrupted':
+      return tr('The scan stopped unexpectedly. Check whether 5 GHz Wi-Fi is back on.');
+    case 'driver reloaded':
+      return tr('The Wi-Fi driver restarted during the scan.');
+    case 'channel changed':
+      return tr('The radio changed channels during the scan.');
+    default:
+      return capitalize(error);
+  }
 }
 
 function time(unixS: number): string {
@@ -206,6 +219,12 @@ const statusBadge: Record<
     },
     variant: 'warning',
   },
+  lost: {
+    get label(): string {
+      return tr('Interrupted');
+    },
+    variant: 'warning',
+  },
   stopped: {
     get label(): string {
       return tr('Stopped');
@@ -241,13 +260,15 @@ function BlockRow({ block, seconds }: { block: ScanBlock; seconds: number }): Re
               : '',
             minutes(elapsed),
           )
-        : block.status === 'stopped'
-          ? tr('Scan stopped after {0}. No radar detected.', minutes(elapsed))
-          : block.status === 'skipped'
-            ? tr('The scan ended before reaching this channel.')
-            : block.status === 'failed'
-              ? tr('The radio couldn’t switch to this channel ({0}).', block.error ?? tr('unknown'))
-              : undefined;
+        : block.status === 'lost'
+          ? tr('The radio left this channel after {0}. The scan was incomplete.', minutes(elapsed))
+          : block.status === 'stopped'
+            ? tr('Scan stopped after {0}. No radar detected.', minutes(elapsed))
+            : block.status === 'skipped'
+              ? tr('The scan ended before reaching this channel.')
+              : block.status === 'failed'
+                ? tr('The radio couldn’t switch to this channel ({0}).', block.error ?? tr('unknown'))
+                : undefined;
   return (
     <li className="flex flex-col gap-2 px-5 py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -304,6 +325,7 @@ export function RadarScanPanel(): ReactElement {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState<string>();
+  const [stopError, setStopError] = useState<string>();
   const starting = useRef(false);
 
   const s = status.data;
@@ -322,6 +344,7 @@ export function RadarScanPanel(): ReactElement {
     starting.current = true;
     setBusy(true);
     setStartError(undefined);
+    setStopError(undefined);
     setConfirming(false);
     try {
       await startScan(
@@ -360,7 +383,7 @@ export function RadarScanPanel(): ReactElement {
                     s.channel_moved.to,
                   )
                 : s.restored === false
-                  ? tr('. 5 GHz did not come back — its channel may be off limits for up to about 30 minutes after radar.')
+                  ? tr('. The router has not confirmed that 5 GHz Wi-Fi is back.')
                   : '.'}
           </>
         }
@@ -371,9 +394,12 @@ export function RadarScanPanel(): ReactElement {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    void stopScan().then(() => {
-                      status.refresh();
-                    });
+                    setStopError(undefined);
+                    void stopScan()
+                      .catch((err: unknown) => {
+                        setStopError(errorMessage(err));
+                      })
+                      .finally(status.refresh);
                   }}
                 >
                   <CircleStopIcon />
@@ -383,10 +409,15 @@ export function RadarScanPanel(): ReactElement {
             }
           : {})}
       />
+      {active && stopError !== undefined && (
+        <p role="alert" className="px-5 pt-3 text-sm text-destructive">
+          {stopError}
+        </p>
+      )}
       {s.error !== undefined && s.error !== null && (
         <div className="px-5 pt-3">
           <Note tone="warning" icon={<TriangleAlertIcon />}>
-            {capitalize(s.error)}.
+            {scanError(s.error)}
           </Note>
         </div>
       )}
@@ -400,11 +431,11 @@ export function RadarScanPanel(): ReactElement {
           </Note>
         </div>
       )}
-      {!active && s.restored === false && (s.channel_moved === undefined || s.channel_moved === null) && (
+      {!active && s.restored === false && (
         <div className="px-5 pt-3">
-          <Note tone="destructive" icon={<TriangleAlertIcon />} title={tr('5 GHz is still down')}>
+          <Note tone="destructive" icon={<TriangleAlertIcon />} title={tr('Check the 5 GHz network')}>
             {tr(
-              'The scan ended but no access point came back. If radar was heard on its channel, that channel can stay off limits for about 30 minutes (reboots usually do not shorten it). Use 2.4 GHz meanwhile, or set 5 GHz to a non-DFS channel such as 36 on Networks & radios.',
+              'The router may still be checking for radar. Use 2.4 GHz while you wait. If 5 GHz stays offline, choose a non-DFS channel under Networks & radios.',
             )}
           </Note>
         </div>

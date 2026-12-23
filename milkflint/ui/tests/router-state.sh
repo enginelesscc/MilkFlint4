@@ -381,3 +381,51 @@ assert(band.stations == 3 && join(' ', band.capable) == 'a c');
 assert(twt('phy0', -1).stations == 4);
 UCODE
 ucode "$tmp/wake.uc"
+
+# A scan owns the radio from the initial request through watchdog recovery.
+cat > "$tmp/scan.uc" <<'UCODE'
+function readfile(path) {
+	if (path == '/proc/12/cmdline') return '/usr/bin/ucode\x00/usr/libexec/milkflint/radar-scan\x00';
+	if (path == '/proc/34/cmdline') return '/bin/sh\x00/usr/libexec/milkflint/radar-scan-watchdog\x0056\x00';
+	if (path == '/tmp/milkflint/radar-scan-watchdog') return '56 34\n';
+	return null;
+}
+UCODE
+sed -n '/^function has_command(/,$p' radar-scan/bin/radar-scan-state.uc | sed 's/^export //' >> "$tmp/scan.uc"
+sed -n '/^function scan_result(/,/^}/p' radar-scan/bin/radar-scan >> "$tmp/scan.uc"
+cat >> "$tmp/scan.uc" <<'UCODE'
+assert(scan_busy({ state: 'starting', started: time() }));
+assert(!scan_busy({ state: 'starting', started: time() - 11 }));
+assert(!scan_busy({ state: 'starting', started: time() + 10 }));
+assert(!scan_busy({ state: 'done', pid: 12 }));
+assert(scan_busy({ state: 'running', pid: 12 }));
+assert(!scan_busy({ state: 'running', pid: 34 }));
+assert(scan_busy({ state: 'running', pid: 56 }));
+assert(!scan_busy({ state: 'running', pid: 78 }));
+assert(scan_result({ elapsed: 60 }, 60, 'channel changed', false) == 'lost');
+assert(scan_result({ elapsed: 60 }, 60, null, false) == 'clear');
+assert(scan_result({ elapsed: 60 }, 60, null, true) == 'stopped');
+assert(scan_result({ elapsed: 10 }, 60, null, false) == 'stopped');
+assert(scan_result({ elapsed: 60, heard_after: 12 }, 60, 'driver reloaded', false) == 'radar');
+UCODE
+ucode "$tmp/scan.uc"
+
+cat > "$tmp/nearby.uc" <<'UCODE'
+const STATE = 'scan.json';
+let full = false, moved = false;
+function writefile(path, text) { return full ? length(text) - 1 : length(text); }
+function rename(from, to) { moved = true; return true; }
+UCODE
+sed -n '/^export function nearby_busy(/,/^}/p' radar-scan/bin/radar-scan-state.uc | sed 's/^export //' >> "$tmp/nearby.uc"
+sed -n '/^function save_state(/,/^}/p' wifi-scan/rpcd.uc >> "$tmp/nearby.uc"
+cat >> "$tmp/nearby.uc" <<'UCODE'
+const pending = { state: 'running', started: time() };
+assert(nearby_busy(pending));
+assert(!nearby_busy({ ...pending, started: time() - 121 }));
+assert(!nearby_busy({ ...pending, started: time() + 10 }));
+full = true;
+assert(!save_state(pending) && !moved);
+full = false;
+assert(save_state(pending) && moved);
+UCODE
+ucode "$tmp/nearby.uc"

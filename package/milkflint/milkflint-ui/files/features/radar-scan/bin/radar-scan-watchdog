@@ -10,29 +10,55 @@ DEADLINE=$2
 RADIO=$3
 STATE=/tmp/milkflint/radar-scan.json
 
+echo "$PID $$" >/tmp/milkflint/radar-scan-watchdog || exit 1
+
+# A new scan may start before this watchdog wakes up. A missing status
+# file, on the other hand, must not prevent recovery.
 finished() {
-	[ "$(jsonfilter -i "$STATE" -e @.state 2> /dev/null)" = done ]
+	local owner
+	[ ! -s /tmp/milkflint/radar-scan-watchdog ] ||
+		[ "$(cat /tmp/milkflint/radar-scan-watchdog)" = "$PID $$" ] || return 0
+	owner=$(jsonfilter -i "$STATE" -e @.pid 2>/dev/null)
+	[ -n "$owner" ] && [ "$owner" != "$PID" ] && return 0
+	[ "$(jsonfilter -i "$STATE" -e @.state 2>/dev/null)" = done ]
+}
+
+worker_alive() {
+	[ -r "/proc/$PID/cmdline" ] &&
+		tr '\000' '\n' <"/proc/$PID/cmdline" | grep -Fxq '/usr/libexec/milkflint/radar-scan'
 }
 
 while sleep 5; do
 	finished && exit 0
-	kill -0 "$PID" 2> /dev/null && [ "$(date +%s)" -lt "$DEADLINE" ] && continue
-	kill "$PID" 2> /dev/null
-	sleep 2
-	finished && exit 0
+	worker_alive && [ "$(date +%s)" -lt "$DEADLINE" ] && continue
+	if worker_alive; then
+		kill "$PID" 2>/dev/null
+		sleep 2
+		finished && exit 0
+		if worker_alive; then
+			kill -9 "$PID" 2>/dev/null
+			sleep 1
+			finished && exit 0
+		fi
+	fi
 	ip link set radarscan0 down 2> /dev/null
 	iw dev radarscan0 del 2> /dev/null
 	wifi up "$RADIO"
 	logger -t radar-scan "radarscan0: DFS-SCAN-END result=stopped reason=watchdog"
-	logger -t radar-scan "radar scan ended by its watchdog: $RADIO back on"
+	logger -t radar-scan "radar scan ended by its watchdog: requested restart of $RADIO"
 	ucode -e "
-		import { readfile, writefile } from 'fs';
+		import { readfile, rename, writefile } from 'fs';
 		let s = json(readfile('$STATE') ?? '{}') ?? {};
-		s.state = 'done'; s.ended = time(); s.error = 'the scan stopped unexpectedly, and its watchdog brought 5 GHz back';
+		if (s.pid != $PID || s.state == 'done') exit(0);
+		s.state = 'done'; s.ended = time(); s.error = 'watchdog recovery';
 		for (let b in s.blocks ?? [])
-			if (b.status == 'listening' || b.status == 'waiting')
-				b.status = 'stopped';
-		writefile('$STATE', sprintf('%J', s));
+			if (b.status == 'waiting')
+				b.status = 'skipped';
+			else if (b.status == 'listening')
+				b.status = b.heard_after != null ? 'radar' : 'lost';
+		const text = sprintf('%J', s);
+		if (writefile('$STATE.watchdog', text) == length(text))
+			rename('$STATE.watchdog', '$STATE');
 	"
 	exit 0
 done

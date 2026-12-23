@@ -45,7 +45,7 @@ const block = z.object({
   width: z.number(),
   center: z.number(),
   channels: z.array(z.number()),
-  status: z.enum(['waiting', 'listening', 'clear', 'radar', 'stopped', 'skipped', 'failed']),
+  status: z.enum(['waiting', 'listening', 'clear', 'radar', 'lost', 'stopped', 'skipped', 'failed']),
   started: z.number().optional(),
   ended: z.number().optional(),
   elapsed: z.number().optional(),
@@ -107,6 +107,9 @@ export async function startScan(radio: string, phy: string, blocks: readonly Blo
   );
   if (res.error !== undefined) {
     if (res.error === 'busy') throw new Error(tr('A radar scan is already running.'));
+    if (res.error === 'save failed')
+      throw new Error(tr('The router could not save the scan request. Check free space and try again.'));
+    if (res.error === 'could not start radar scan') throw new Error(tr('The scan did not start. Try again.'));
     if (res.error === 'nearby-busy')
       throw new Error(tr('Nearby networks is still scanning. Wait for it to finish, then try again.'));
     throw new Error(tr('The router refused the scan ({0}).', res.error));
@@ -114,7 +117,8 @@ export async function startScan(radio: string, phy: string, blocks: readonly Blo
 }
 
 export async function stopScan(): Promise<void> {
-  await call('milkflint.radarscan', 'stop', {}, z.object({ stopping: z.boolean() }));
+  const reply = await call('milkflint.radarscan', 'stop', {}, z.object({ stopping: z.boolean() }));
+  if (!reply.stopping) throw new Error(tr('The router did not confirm the stop request. Check the scan status.'));
 }
 
 /** The chip's last radar reports, newest last; null when the Wi-Fi driver doesn't keep them. */
