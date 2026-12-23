@@ -29,6 +29,13 @@ export function uploadImage(file: File, onProgress: (fraction: number) => void):
     form.append('filedata', file);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/cgi-bin/cgi-upload');
+    xhr.timeout = 120_000;
+    xhr.ontimeout = () => {
+      reject(new Error(tr('The upload took longer than two minutes. Check your connection and try again.')));
+    };
+    xhr.onabort = () => {
+      reject(new Error(tr('Upload cancelled.')));
+    };
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress(e.loaded / e.total);
     };
@@ -75,6 +82,7 @@ export function startUpgrade(keep: boolean, force: boolean): Promise<void> {
   return exec('milkflint.upgrade', 'start', { keep, force });
 }
 
-export function discardImage(): Promise<void> {
-  return exec('milkflint.upgrade', 'discard');
+export async function discardImage(): Promise<void> {
+  const reply = await call('milkflint.upgrade', 'discard', {}, z.object({ discarded: z.boolean() }));
+  if (!reply.discarded) throw new Error(tr('The router could not delete the firmware file.'));
 }

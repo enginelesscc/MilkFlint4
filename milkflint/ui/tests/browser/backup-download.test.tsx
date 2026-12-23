@@ -4,7 +4,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type * as Ubus from '@/lib/ubus';
-import { MAX_BACKUP_BYTES } from '@/features/backup-reset/api';
+import { uploadImage } from '@/features/upgrade/api';
+import { MAX_BACKUP_BYTES, uploadBackup } from '@/features/backup-reset/api';
 import { BackupFirst } from '@/features/backup-reset/backup-first';
 import { BackupResetPage } from '@/features/backup-reset/page';
 
@@ -70,4 +71,33 @@ test('an empty response is never presented as a successful backup', async () => 
     .element(screen.getByRole('status'))
     .toHaveTextContent('Backup failed. The router returned an empty backup. Try again.');
   expect(download).not.toHaveBeenCalled();
+});
+
+test('backup and firmware uploads reject incomplete transfers, timeouts and cancellation', async () => {
+  const file = new File(['data'], 'sample');
+  const request = new XMLHttpRequest();
+  vi.spyOn(request, 'open').mockImplementation(() => undefined);
+  vi.spyOn(request, 'send').mockImplementation(() => undefined);
+  vi.stubGlobal('XMLHttpRequest', function () {
+    return request;
+  });
+  Object.defineProperty(request, 'status', { value: 200 });
+  const reply = vi.spyOn(request, 'responseText', 'get');
+  for (const upload of [() => uploadBackup(file), () => uploadImage(file, () => undefined)]) {
+    const incomplete = upload();
+    reply.mockReturnValue('{"size":3}');
+    request.dispatchEvent(new ProgressEvent('load'));
+    await expect(incomplete).rejects.toThrow(/confirm the upload/);
+    const timeout = upload();
+    expect(request.timeout).toBeGreaterThan(0);
+    request.dispatchEvent(new ProgressEvent('timeout'));
+    await expect(timeout).rejects.toThrow(/connection/);
+    const cancelled = upload();
+    request.dispatchEvent(new ProgressEvent('abort'));
+    await expect(cancelled).rejects.toThrow(/cancelled/);
+    const complete = upload();
+    reply.mockReturnValue('{"size":4}');
+    request.dispatchEvent(new ProgressEvent('load'));
+    await expect(complete).resolves.toBeUndefined();
+  }
 });

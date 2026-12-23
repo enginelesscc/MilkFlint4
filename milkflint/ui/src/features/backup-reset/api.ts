@@ -44,6 +44,13 @@ export function uploadBackup(file: File): Promise<void> {
     form.append('filedata', file);
     const request = new XMLHttpRequest();
     request.open('POST', '/cgi-bin/cgi-upload');
+    request.timeout = 60_000;
+    request.ontimeout = () => {
+      reject(new Error(tr('The backup upload timed out. Check your connection and try again.')));
+    };
+    request.onabort = () => {
+      reject(new Error(tr('Upload cancelled.')));
+    };
     request.onload = () => {
       if (request.status < 200 || request.status >= 300) {
         reject(new Error(tr('Upload failed ({0}).', String(request.status))));
@@ -57,6 +64,10 @@ export function uploadBackup(file: File): Promise<void> {
               ? reply.message
               : tr('The router rejected the backup upload.');
           reject(new Error(message));
+          return;
+        }
+        if (typeof reply !== 'object' || reply === null || !('size' in reply) || reply.size !== file.size || file.size === 0) {
+          reject(new Error(tr('The router did not confirm the upload. Try again.')));
           return;
         }
       } catch {

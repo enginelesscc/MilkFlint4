@@ -51,8 +51,7 @@ return {
 		},
 		discard: {
 			call: function() {
-				unlink(IMAGE);
-				return { discarded: true };
+				return { discarded: unlink(IMAGE) || stat(IMAGE) == null };
 			}
 		}
 	}

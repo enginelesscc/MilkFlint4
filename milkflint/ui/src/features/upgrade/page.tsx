@@ -155,6 +155,7 @@ export function UpgradePage(): ReactElement {
   // set from the image when it's checked (./keep.ts)
   const [keep, setKeep] = useState(false);
   const [force, setForce] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [outcome, setOutcome] = useState<{ restarted: boolean; uptime: number }>();
@@ -254,8 +255,15 @@ export function UpgradePage(): ReactElement {
   };
 
   const discard = async (): Promise<void> => {
-    await discardImage().catch(() => undefined);
-    setStage({ kind: 'idle' });
+    setDiscarding(true);
+    try {
+      await discardImage();
+      setStage({ kind: 'idle' });
+    } catch (err) {
+      setStage({ kind: 'error', message: errorMessage(err) });
+    } finally {
+      setDiscarding(false);
+    }
   };
 
   const upgrade = async (): Promise<void> => {
@@ -309,10 +317,11 @@ export function UpgradePage(): ReactElement {
                   icon={<LoaderCircleIcon className="animate-spin" />}
                   title={tr('Installing firmware. Keep the router connected to power.')}
                 >
-                  {trNodes(
-                    'The lights may flash during installation. This page will reload when the router reconnects{0}.',
-                    keep ? '' : tr('(at http://192.168.1.1/ after a factory reset)'),
-                  )}
+                  {keep
+                    ? tr('The lights may flash during installation. This page will reload when the router reconnects.')
+                    : tr(
+                        'The lights may flash during installation. After the reset, reconnect to the router and open http://192.168.1.1/.',
+                      )}
                 </Note>
                 <UpgradeCountdown since={stage.since} phase={stage.phase} />
               </>
@@ -435,11 +444,11 @@ export function UpgradePage(): ReactElement {
           </CardContent>
           {ready !== undefined && (
             <CardFooter className="justify-end">
-              <Button variant="ghost" onClick={() => void discard()}>
+              <Button variant="ghost" disabled={discarding} onClick={() => void discard()}>
                 {tr('Discard')}
               </Button>
               <Button
-                disabled={!installable}
+                disabled={!installable || discarding}
                 onClick={() => {
                   setConfirming(true);
                 }}
