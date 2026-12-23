@@ -4,7 +4,7 @@
 // and startup scripts share them.
 'use strict';
 
-import { readfile, writefile, rename, open, access, mkdir, unlink, stat, popen, lsdir, glob } from 'fs';
+import { readfile, writefile, rename, chmod, open, access, mkdir, unlink, stat, popen, lsdir, glob } from 'fs';
 import { cursor } from 'uci';
 import { connect } from 'ubus';
 
@@ -72,9 +72,11 @@ export function write_atomic(path, data, mode) {
 	const f = open(tmp, 'w', mode ?? 0o644);
 	if (!f)
 		return false;
-	f.write(data);
-	f.close();
-	return rename(tmp, path);
+	const written = f.write(data);
+	if (f.close() && written === length(data) && chmod(tmp, mode ?? 0o644) && rename(tmp, path))
+		return true;
+	unlink(tmp);
+	return false;
 };
 
 export function read_json(path) {
@@ -370,9 +372,13 @@ export function custom_state(own, text) {
 	return (own.hash != null && hash(text) == own.hash) ? 'ours' : 'edited';
 };
 
-// Writes the custom file from banIP's (maybe newer) catalogue and the page's
-// feeds, unless it was edited by hand (then it's left: the page offers to
-// take it over). After an upgrade the first-boot defaults call this.
+export function save_feeds(own) {
+	mkdir('/etc/milkflint', 0o700);
+	return chmod('/etc/milkflint', 0o700) && write_atomic(OWN_FEEDS, sprintf('%.J\n', own), 0o600);
+};
+
+// Rebuild the catalogue after an upgrade. Only overwrite manual edits
+// when the user explicitly imports or resets the file.
 export function sync_custom(force) {
 	const own = own_feeds();
 	const text = readfile(CUSTOM) ?? '';
@@ -382,8 +388,8 @@ export function sync_custom(force) {
 	if (want != text && !write_atomic(CUSTOM, want, 0o644))
 		return 'error';
 	own.hash = (want == '') ? null : hash(want);
-	mkdir('/etc/milkflint', 0o755);
-	write_atomic(OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+	if (!save_feeds(own))
+		return 'error';
 	return (want == '') ? 'builtin' : 'ours';
 };
 

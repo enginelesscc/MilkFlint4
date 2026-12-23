@@ -100,10 +100,10 @@ export function describeState(s: BanipStatus): StateWords {
 export function turnOnText(nothingChosen: boolean): string {
   return nothingChosen
     ? tr(
-        'Turning it on downloads the Recommended lists and loads them into the router’s firewall. They use some of the router’s memory (Protection shows how much) and are downloaded again on a schedule, early in the morning by default.',
+        'banIP downloads the Recommended lists and loads them into the firewall. Protection shows how much memory they need. By default, banIP updates the lists early each morning.',
       )
     : tr(
-        'Turning it on downloads the lists chosen under Protection and loads them into the router’s firewall. They use some of the router’s memory (shown there) and are downloaded again on the schedule under Updates.',
+        'banIP loads the lists chosen under Protection into the firewall. That page shows their memory use. Set the download schedule under Updates.',
       );
 }
 

@@ -704,7 +704,7 @@ function survey(req) {
 	if (index(map(b.sets(), (s) => s.name), set) < 0)
 		return fail('no_set');
 	const offset = +(req.args.offset ?? 0), limit = +(req.args.limit ?? 100);
-	if (offset < 0 || offset > 100000000 || limit < 1 || limit > 500)
+	if (type(offset) != 'int' || type(limit) != 'int' || offset < 0 || offset > 100000000 || limit < 1 || limit > 500)
 		return fail('range');
 	const q = req.args.filter ?? '';
 	if (!str(q, 64) || !match(q, /^[0-9A-Fa-f.:\/ -]*$/))
@@ -793,7 +793,7 @@ const DROP_FIELDS = [ 't', 'dir', 'kind', 'policy', 'set', 'in', 'out', 'src', '
 
 function drops(req) {
 	const offset = +(req.args.offset ?? 0), limit = +(req.args.limit ?? 50);
-	if (offset < 0 || offset > 1000000 || limit < 1 || limit > 500)
+	if (type(offset) != 'int' || type(limit) != 'int' || offset < 0 || offset > 1000000 || limit < 1 || limit > 500)
 		return fail('range');
 	const f = req.args.filter ?? {};
 	if (type(f) != 'object')
@@ -856,7 +856,7 @@ function drops(req) {
 // banIP's own lines in the system log (its processing log)
 function log(req) {
 	const n = +(req.args.lines ?? 200);
-	if (n < 1 || n > 2000)
+	if (type(n) != 'int' || n < 1 || n > 2000)
 		return fail('lines');
 	const out = b.cmd(`logread -e 'banIP-' | tail -n ${n}`) ?? '';
 	const lines = split(out, '\n');
@@ -898,8 +898,8 @@ function feed(req) {
 		if (state == 'edited')
 			return fail('edited');
 		own.feeds[name] = f;
-		mkdir('/etc/milkflint', 0o755);
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		if (!b.save_feeds(own))
+			return fail('write');
 		const s = b.sync_custom(true);
 		return (s == 'error') ? fail('write') : ok({ action: after_feed_change(c, [ name ]) });
 	}
@@ -910,7 +910,8 @@ function feed(req) {
 		if (state == 'edited')
 			return fail('edited');
 		delete own.feeds[name];
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		if (!b.save_feeds(own))
+			return fail('write');
 		const s = b.sync_custom(true);
 		if (s == 'error')
 			return fail('write');
@@ -955,7 +956,8 @@ function feed(req) {
 		}
 		for (let n, f in take)
 			own.feeds[n] = f;
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		if (!b.save_feeds(own))
+			return fail('write');
 		const s = b.sync_custom(true);
 		return (s == 'error') ? fail('write') : ok({ imported: keys(take), action: after_feed_change(c, keys(take)) });
 	}
@@ -976,13 +978,15 @@ function feed(req) {
 		for (let name, f in j)
 			if (!b.check_feed(name, f) && (!builtin[name] || sprintf('%J', builtin[name]) != sprintf('%J', f)))
 				own.feeds[name] = f;
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		if (!b.save_feeds(own))
+			return fail('write');
 		const s = b.sync_custom(true);
 		return (s == 'error') ? fail('write') : ok({ own: keys(own.feeds) });
 	}
 	if (op == 'reset') {
 		own.feeds = {};
-		b.write_atomic(b.OWN_FEEDS, sprintf('%.J\n', own), 0o644);
+		if (!b.save_feeds(own))
+			return fail('write');
 		const s = b.sync_custom(true);
 		return (s == 'error') ? fail('write') : ok();
 	}
@@ -1212,7 +1216,7 @@ function mail_set(req) {
 		return fail('port');
 	if (index([ 'starttls', 'tls', 'off' ], a.tls) < 0)
 		return fail('tls');
-	if (a.user != null && a.user != '' && (!str(a.user, 128) || match(a.user, /[\s"'\\]/)))
+	if (a.user != null && a.user != '' && (!str(a.user, 128) || match(a.user, /[[:space:]"'\\]/)))
 		return fail('user');
 	if (a.password != null && (!str(a.password, 128) || match(a.password, /[\r\n]/)))
 		return fail('password');

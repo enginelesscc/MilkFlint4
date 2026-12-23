@@ -178,7 +178,7 @@ function MemoryMeter({ c, opts }: { c: BanipConfig; opts: Options }): ReactEleme
               mb(est.downloadKb),
             )
           : tr(
-              'That would leave the router short: only {0} free while loading, under the {1} it keeps for everything else. Choose fewer lists, or a split size (Advanced, Firewall).',
+              'Loading these lists would leave {0} free. The router needs {1} for other tasks. Choose fewer lists or split them into smaller parts under Advanced → Firewall.',
               mb(check.leftKb),
               mb(check.reserveKb),
             )}
