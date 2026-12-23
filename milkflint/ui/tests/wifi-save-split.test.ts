@@ -298,6 +298,9 @@ test('DFS auto exclusion leaves manual channels and their mandatory radar check 
   assert.deepEqual(manual.powers, [5, 10, 15, 20]);
   assert.equal(manual.limitFor('auto'), 17);
   assert.equal(manual.limitFor('52'), 23);
+  const auto = radioChoices({ ...form, channel: 'auto', allowDfs: true }, limits, [lower, upper]);
+  assert.equal(auto.limit, 17);
+  assert.deepEqual(auto.powers, [5, 10, 15]);
   assert.equal(radarCheckSeconds(form, { dfs: limits.dfs, cacMs: {} }), 60);
   assert.equal(radioChoices({ ...form, channel: 'auto' }, limits, [upper]).errors.channel !== undefined, true);
   assert.ok(networkChanges({ ...form, allowDfs: true }, form).some((c) => c.op === 'set' && c.values['acs_exclude_dfs'] === '0'));

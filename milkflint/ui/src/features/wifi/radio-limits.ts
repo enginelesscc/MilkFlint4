@@ -54,7 +54,8 @@ export function radioChoices(
   const limitFor = (channel: string): number | undefined => {
     if (rules === undefined) return undefined;
     const limits = candidates(channel).flatMap((c) => channelLimit(rules, c.mhz) ?? []);
-    return limits.length === 0 ? undefined : Math.max(...limits);
+    // A fixed power must be valid on every channel Auto can select.
+    return limits.length === 0 ? undefined : Math.min(...limits);
   };
   const limit = limitFor(form.channel);
   const reported = options?.txpowers ?? [];

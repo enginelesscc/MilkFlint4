@@ -121,7 +121,7 @@ export function AirtimeSection({
                 label={tr('Smaller share for poor links')}
                 {...explain(
                   tr(
-                    'Applies within a second, without restarting Wi-Fi. Devices with a poor link get a smaller share of the air, and the slowest are held back while a device with a good link is waiting. Off, every busy device gets an equal share, however slow its link.',
+                    'Give less airtime to devices with weak signals when faster devices are waiting. Turn this off to share airtime equally among active devices. Changes take effect within a second without restarting Wi-Fi.',
                   ),
                   [`milkflint.wifi.airtime_${f.band}`, `milkflint.wifi.airtime_${f.band}_*`],
                 )}
@@ -188,7 +188,7 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
                   label={tr('Offer wake schedules')}
                   {...explain(
                     tr(
-                      'Wi-Fi 6 devices that ask can agree a schedule and sleep between wake times. The device asks and chooses; the settings below say what the router agrees to. Turning it off or on restarts this band’s network.',
+                      'Wi-Fi 6 devices can request a wake schedule to save power. The settings below limit which schedules the router accepts. Switching this feature on or off restarts Wi-Fi on this band.',
                     ),
                     [`wireless.${f.radio}.he_twt_responder`],
                   )}
@@ -340,7 +340,7 @@ export function TwtSection({ forms, options, set }: SectionProps): ReactElement 
 
 const getSprWhat = () =>
   tr(
-    'Sends while a neighbouring network is heard only weakly, instead of waiting for it. It can add speed in a crowded area, and cost retries if a device can’t hear past the neighbour.',
+    'The router can transmit while a nearby network has a weak signal. This can improve speed in busy areas. Devices closer to that network may need more retries.',
   );
 
 export function SharingSection({ forms, options, set }: SectionProps): ReactElement {
@@ -493,7 +493,7 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                   status={mimoDlStatus}
                   {...explain(
                     tr(
-                      'Sends to several devices at once on separate spatial streams (Wi-Fi 5 has no OFDMA or uplink multi-user). On by default; applies at once without restarting Wi-Fi.',
+                      'The router sends data to several devices at once on separate spatial streams. This is on by default. Changes take effect immediately.',
                     ),
                     [opt('mimo_dl')],
                   )}
@@ -517,7 +517,7 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                   label="MU-MIMO & OFDMA"
                   {...explain(
                     tr(
-                      'Single switch for multi-user scheduling on this band. Turning it off switches off all download and upload MU-MIMO and OFDMA; turning it back on restores the defaults (download on, upload off). Applies at once without restarting Wi-Fi.',
+                      'Control MU-MIMO and OFDMA together on this band. Turning them back on restores the defaults for both features. Downloads use them, uploads do not. Wi-Fi stays connected.',
                     ),
                     [`milkflint.wifi.muru_${f.band}_*`],
                   )}
@@ -579,7 +579,7 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                       <p className="pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Upload</p>
                       <Note tone="warning" icon={<TriangleAlertIcon />} className="my-2">
                         {tr(
-                          'Uplink MU-MIMO and uplink OFDMA have been found to cause periodic Wi-Fi pauses and latency spikes. Both are off by default; only turn them on if you are testing them.',
+                          'Uplink MU-MIMO and OFDMA can cause brief Wi-Fi pauses and sudden increases in latency. Leave both off unless you’re testing them.',
                         )}
                       </Note>
                       <div className="divide-y">
@@ -588,7 +588,7 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                           label={tr('Uplink MU-MIMO')}
                           {...explain(
                             tr(
-                              'Lets the router trigger Wi-Fi 6 devices to transmit together on separate spatial streams. Off by default because scheduled uplink has been found to cause issues; applies at once without restarting Wi-Fi.',
+                              'Wi-Fi 6 devices can upload at the same time on separate spatial streams. This can cause delays, so the default is off. Changes take effect immediately.',
                             ),
                             [opt('mimo_ul')],
                           )}
@@ -606,7 +606,7 @@ export function MuruSection({ forms, options, set }: SectionProps): ReactElement
                           label={tr('Uplink OFDMA')}
                           {...explain(
                             tr(
-                              'Lets the router schedule Wi-Fi 6 devices to upload together in sub-channels. Off by default because scheduled uplink has been found to cause issues; applies at once without restarting Wi-Fi.',
+                              'Wi-Fi 6 devices can upload at the same time on separate subchannels. This can cause delays, so the default is off. Changes take effect immediately.',
                             ),
                             [opt('ofdma_ul')],
                           )}
@@ -652,7 +652,7 @@ export function GroupSection({ forms, set }: Omit<SectionProps, 'options'>): Rea
                   label={tr('Send multicast to each device')}
                   {...explain(
                     tr(
-                      'On: each device gets its own copy of group traffic (multicast), sent at that device’s speed. Off: one copy for all devices, sent at the slowest speed. On saves a lot of airtime for multicast video, such as IPTV. For the small announcements most homes have, on costs a little more airtime and wakes sleeping devices more often.',
+                      'Send multicast traffic to each device at its own speed. This can save airtime for video streams such as IPTV. For small announcements, separate copies may use more airtime and wake sleeping devices more often. Leave this off to send one copy to all devices.',
                     ),
                     [`${iface}.multicast_to_unicast`],
                   )}

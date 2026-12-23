@@ -101,7 +101,7 @@ test('master toggle reveals download (on) and upload (off with warning), and col
   await expect.element(ofdmaDl).toHaveAttribute('aria-checked', 'true');
   await expect.element(mimoUl).toHaveAttribute('aria-checked', 'false');
   await expect.element(ofdmaUl).toHaveAttribute('aria-checked', 'false');
-  await expect.element(screen.getByText(/periodic Wi-Fi pauses and latency spikes/)).toBeVisible();
+  await expect.element(screen.getByText(/brief Wi-Fi pauses and sudden increases in latency/)).toBeVisible();
   await expect.element(screen.getByText('In use now: download MU-MIMO, download OFDMA.')).toBeVisible();
   await expect.element(screen.getByText(/Needs beamforming and MU-MIMO on/)).not.toBeInTheDocument();
 

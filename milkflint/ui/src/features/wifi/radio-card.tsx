@@ -167,7 +167,7 @@ export function RadioFields({
                 : block.length === 1
                   ? tr('One 20 MHz channel{0}.', dfs.size > 0 ? tr('; DFS marks the ones that need a radar check first') : '')
                   : tr(
-                      'At {0} MHz this takes up channels {1}{2}. Channel {3} is the primary: the network announces itself there, and devices that can’t use the whole width use the part it’s in.',
+                      'At {0} MHz, this network uses channels {1}{2}. The router announces the network on channel {3}. Devices that need a narrower channel also use it.',
                       String(width),
                       describeBlock(form.band, block),
                       fixedBlocks ? tr(', whichever of them you pick') : '',
@@ -236,7 +236,7 @@ export function RadioFields({
             limit === undefined
               ? tr('The router uses the highest power allowed by the channel, country and radio.')
               : form.channel === 'auto'
-                ? tr('Up to {0} dBm, depending on the channel Auto picks.', String(limit))
+                ? tr('With automatic channel selection, you can set up to {0} dBm on all available channels.', String(limit))
                 : tr('Up to {0} dBm on channel {1}.', String(limit), form.channel),
             [`${radio}.txpower`],
           )}
