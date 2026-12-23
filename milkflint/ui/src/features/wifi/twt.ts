@@ -1,11 +1,6 @@
-// Target Wake Time (802.11ax): a device and the router agree the times it wakes,
-// and it sleeps in between. The device asks and chooses; the settings say whether
-// the radio offers it (wireless' he_twt_responder, which restarts the radio) and
-// the limits of what it agrees to (milkflint.wifi.twt_<band>_*, for the Wi-Fi
-// driver: features/wifi/bin/wifi-twt, at once, for new requests only). Outside
-// them, a device is offered the nearest terms inside them. Unset is the driver's
-// defaults, which is what Balanced is.
-
+// Target Wake Time lets devices sleep between scheduled transmissions.
+// Changing he_twt_responder restarts the radio. The driver's limits apply
+// only to new requests. The Balanced preset uses the driver defaults.
 import { tr } from '@/lib/i18n';
 export type TwtTrigger = 'allow' | 'never';
 export type TwtPreset = 'balanced' | 'responsive' | 'battery';
@@ -59,13 +54,13 @@ export function twtPresetHint(preset: TwtPreset | 'custom'): string {
     case 'balanced':
       return tr('Devices choose their own schedule, sleeping up to a minute at a time.');
     case 'responsive':
-      return tr('Devices wake at least once a second, so nothing waits long for them.');
+      return tr('Devices wake at least once a second to receive data.');
     case 'battery':
       return tr(
-        'Devices may sleep up to 4 minutes at a time. Anything sent to them waits that long. A group key change can drop one that sleeps through it; it joins again by itself.',
+        'Devices can sleep for up to four minutes. Incoming data waits until they wake. A device that misses a group key update may briefly disconnect and reconnect.',
       );
     case 'custom':
-      return tr('Limits of your own. Only new requests go by them: the agreements devices have stay until they end.');
+      return tr('Set limits for new wake schedules. Existing schedules stay in effect.');
   }
 }
 

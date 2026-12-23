@@ -1,6 +1,4 @@
-// Target Wake Time on each band now: which devices can ask for it, the agreements
-// the radio has, and how requests have gone. Its settings are above it, on the
-// Wi-Fi driver page's Target Wake Time card.
+// Show wake schedules and requests for each active band.
 import { tr } from '@/lib/i18n';
 import { type ReactElement, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -52,14 +50,14 @@ function requests(t: TwtStatus): string | undefined {
   if (c === null) return undefined;
   const offered = c.alternate + c.dictate;
   const parts = [
-    c.accepted > 0 ? tr('{0} agreed', String(c.accepted)) : undefined,
-    offered > 0 ? tr('{0} offered other terms', String(offered)) : undefined,
-    c.rejected > 0 ? tr('{0} turned down', String(c.rejected)) : undefined,
-    c.lost > 0 ? tr('{0} ended by a radio restart', String(c.lost)) : undefined,
+    c.accepted > 0 ? tr('{0} accepted', String(c.accepted)) : undefined,
+    offered > 0 ? tr('{0} with a different schedule proposed', String(offered)) : undefined,
+    c.rejected > 0 ? tr('{0} rejected', String(c.rejected)) : undefined,
+    c.lost > 0 ? tr('{0} lost on restart', String(c.lost)) : undefined,
   ].filter((p) => p !== undefined);
   return parts.length === 0
-    ? tr('No device has asked since the radio started.')
-    : tr('Since the radio started: {0}.', parts.join(', '));
+    ? tr('No device has requested a wake schedule since the radio started.')
+    : tr('Wake requests since startup: {0}.', parts.join(', '));
 }
 
 function BandStatus({
@@ -72,25 +70,31 @@ function BandStatus({
   reload: () => void;
 }): ReactElement {
   const [error, setError] = useState<string>();
+  const [ending, setEnding] = useState(false);
   const t = band.twt;
 
   if (t === undefined || band.device === undefined) {
-    return <p className="text-sm text-muted-foreground">{tr('Unknown: this firmware doesn’t report it.')}</p>;
+    return <p className="text-sm text-muted-foreground">{tr('Wake schedule information is unavailable.')}</p>;
   }
-  if (!t.running) return <p className="text-sm text-muted-foreground">{tr('Off while this band’s network is off.')}</p>;
+  if (!t.running) return <p className="text-sm text-muted-foreground">{tr('Wi-Fi is off on this band.')}</p>;
   if (!t.offered)
     return (
       <p className="text-sm text-muted-foreground">
-        {tr('Not offered: it’s off for this band above, or the band’s Wi-Fi mode is older than Wi-Fi 6.')}
+        {tr('To offer wake schedules, enable Target Wake Time on this band and use Wi-Fi 6 or later.')}
       </p>
     );
 
   const device = band.device;
   const end = (mac: string, flow: number): void => {
     setError(undefined);
-    endTwt(device, mac, String(flow)).then(reload, (e: unknown) => {
-      setError(e instanceof Error ? e.message : tr('The radio didn’t end it.'));
-    });
+    setEnding(true);
+    endTwt(device, mac, String(flow))
+      .then(reload, (e: unknown) => {
+        setError(e instanceof Error ? e.message : tr('The radio could not end the wake schedule.'));
+      })
+      .finally(() => {
+        setEnding(false);
+      });
   };
   const line = requests(t);
 
@@ -99,12 +103,7 @@ function BandStatus({
       <p className="text-sm">
         {t.stations === 0
           ? tr('No devices connected.')
-          : tr(
-              '{0} of {1} connected {2} can ask for it.',
-              String(t.capable.length),
-              String(t.stations),
-              t.stations === 1 ? tr('device says it') : tr('devices say they'),
-            )}
+          : tr('Devices that support Target Wake Time on this band: {0} of {1}.', String(t.capable.length), String(t.stations))}
       </p>
       {t.agreements.length > 0 && (
         <ul className="flex flex-col gap-2">
@@ -114,14 +113,15 @@ function BandStatus({
                 <span className="truncate font-medium">{names.get(a.sta) ?? a.sta}</span>
                 <span className="text-xs text-muted-foreground">
                   {twtScheduleLabel(a.interval_us, a.wake_us)}
-                  {a.announced === 1 ? tr(', says when it’s awake') : ''}
-                  {a.trigger === 1 ? tr(', sends when asked') : ''}
+                  {a.announced === 1 ? tr(', announces when it wakes') : ''}
+                  {a.trigger === 1 ? tr(', transmits on request') : ''}
                 </span>
               </div>
               {t.can_end === true && (
                 <Button
                   variant="outline"
                   size="sm"
+                  disabled={ending}
                   onClick={() => {
                     end(a.sta, a.id);
                   }}

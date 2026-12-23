@@ -360,3 +360,24 @@ for service in data-statistics network-quality; do
 	fi
 done
 echo "History and log backup settings passed"
+
+# Multiple radios can share one PHY. The interface names need not contain the band.
+cat > "$tmp/wake.uc" <<'UCODE'
+function active_config() { return 'interface=home5\nbss=visitors5\nieee80211ax=1\n'; }
+function driver_control() { return null; }
+function lsdir(path) {
+	if (index(path, 'netdev:home5/') >= 0) return [ 'a', 'b' ];
+	if (index(path, 'netdev:visitors5/') >= 0) return [ 'c' ];
+	if (index(path, 'netdev:home2/') >= 0) return [ 'd' ];
+	return [ 'mt76', 'netdev:home5', 'netdev:visitors5', 'netdev:home2' ];
+}
+function readfile(path) { return index(path, '/b/') >= 0 ? '' : 'TWT-REQ'; }
+function access() { return false; }
+UCODE
+sed -n '/^function twt(/,/^}/p' wifi/rpcd.uc >> "$tmp/wake.uc"
+cat >> "$tmp/wake.uc" <<'UCODE'
+const band = twt('phy0', 1);
+assert(band.stations == 3 && join(' ', band.capable) == 'a c');
+assert(twt('phy0', -1).stations == 4);
+UCODE
+ucode "$tmp/wake.uc"

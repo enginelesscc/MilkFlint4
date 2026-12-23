@@ -160,10 +160,20 @@ function twt(phy, radio) {
 	const base = `/sys/kernel/debug/ieee80211/${phy}`;
 	const offered = running && !!match(conf, /(^|\n)ieee80211ax=1/) && !match(conf, /(^|\n)he_twt_responder=0/);
 	const policy_text = driver_control(phy, 'twt_policy');
+	// Only count stations on the requested radio. The hostapd file also
+	// lists custom interface names that do not start with phyN.M-.
+	const interfaces = {};
+	for (let line in split(conf, '\n')) {
+		const m = match(line, /^(interface|bss)=([a-zA-Z0-9._-]+)$/);
+		if (m)
+			interfaces[m[2]] = true;
+	}
 	const capable = [];
 	let stations = 0;
 	for (let dir in lsdir(base) ?? []) {
 		if (index(dir, 'netdev:') != 0)
+			continue;
+		if (type(radio) == 'int' && radio >= 0 && !interfaces[substr(dir, 7)])
 			continue;
 		for (let mac in lsdir(`${base}/${dir}/stations`) ?? []) {
 			stations++;
@@ -278,6 +288,8 @@ function dfs_channels(phy) {
 	const out = [];
 	let cur = null;
 	const p = popen(`iw phy ${phy} channels`);
+	if (!p)
+		return out;
 	for (let line = p.read('line'); length(line); line = p.read('line')) {
 		let m = match(line, /\* ([0-9]+) MHz \[([0-9]+)\]/);
 		if (m) {
@@ -328,6 +340,8 @@ return {
 					return { mhz: [] };
 				const mhz = [];
 				const p = popen(`iw phy ${phy} info`);
+				if (!p)
+					return { mhz };
 				for (let line = p.read('line'); length(line); line = p.read('line')) {
 					// "* 5260.0 MHz [52] (20.0 dBm) (radar detection)"
 					const m = match(line, /\* ([0-9]+)(\.[0-9]+)? MHz \[[0-9]+\].*\(radar detection\)/);

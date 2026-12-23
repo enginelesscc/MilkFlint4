@@ -367,7 +367,7 @@ export function RadarCard({ id, className }: { id?: string; className?: string }
         {bands.map((b) =>
           b.radar === undefined ? (
             <p key={b.radio} className="text-sm text-muted-foreground">
-              {tr('Unknown: this firmware doesn’t report it.')}
+              {tr('Wake schedule information is unavailable.')}
             </p>
           ) : (
             <div key={b.radio} className="flex flex-col gap-4">
