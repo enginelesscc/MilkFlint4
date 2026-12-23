@@ -16,11 +16,7 @@ if uci -q show uhttpd.main.lua_prefix | grep -Fq "='/cgi-bin/luci=/usr/lib/lua/l
 	uci commit uhttpd
 fi
 
-# Don't answer pings from the internet: OpenWrt's Allow-Ping rule only tells
-# scanners the address is in use (ShieldsUP's TruStealth fails on it). IPv4
-# only; IPv6 needs its ICMP rules. Once, marked in /etc/config/milkflint
-# (kept over upgrades), because uci-defaults run again after every upgrade
-# and turning it back on in LuCI should stick.
+# Turn off WAN pings once. Keep later firewall changes across upgrades.
 [ -f /etc/config/milkflint ] || touch /etc/config/milkflint
 if [ -z "$(uci -q get milkflint.defaults.ping_off)" ]; then
 	for rule in $(uci -q show firewall | sed -n "s/^firewall\.\([^.]*\)\.name='Allow-Ping'$/\1/p"); do
@@ -34,12 +30,7 @@ if [ -z "$(uci -q get milkflint.defaults.ping_off)" ]; then
 	UCI
 fi
 
-# Every port the router doesn't open stays silent to the internet ("stealth"
-# in ShieldsUP and other online port tests): the wan zone drops what it
-# doesn't accept. OpenWrt's default, reject, answers with a TCP reset or an
-# ICMP "unreachable", which shows the port as closed. Port forwards and the
-# accept rules (DHCP renew, the ICMPv6 IPv6 needs) still work. Once, like
-# ping_off.
+# Drop unsolicited traffic on the WAN zone. Explicit rules still apply.
 if [ -z "$(uci -q get milkflint.defaults.stealth)" ]; then
 	for zone in $(uci -q show firewall | sed -n "s/^firewall\.\([^.]*\)\.name='wan'$/\1/p"); do
 		uci set "firewall.$zone.input=DROP"
@@ -53,15 +44,8 @@ if [ -z "$(uci -q get milkflint.defaults.stealth)" ]; then
 	UCI
 fi
 
-# Silent over IPv6 too, where each device at home has an address of its
-# own. What the internet sends a device unasked falls to the global forward
-# policy (a zone's forward policy only covers traffic within the zone),
-# which OpenWrt sets to REJECT: with stealth on it becomes DROP. Port
-# forwards, UPnP and replies still get through. With pings off, IPv6 pings
-# go unanswered too, by the router and by devices: echo-request comes out of
-# OpenWrt's two ICMPv6 rules, which keep the rest (what IPv6 needs to work).
-# Each follows the choice already made for IPv4 (stealth, Allow-Ping), so it
-# changes nothing someone turned back on. Once, like ping_off.
+# Match the IPv4 policy for traffic forwarded to IPv6 devices. Keep
+# ICMPv6 types needed for connectivity even when ping is disabled.
 if [ -z "$(uci -q get milkflint.defaults.stealth_ipv6)" ]; then
 	stealth=
 	for zone in $(uci -q show firewall | sed -n "s/^firewall\.\([^.]*\)\.name='wan'$/\1/p"); do
@@ -91,10 +75,7 @@ if [ -z "$(uci -q get milkflint.defaults.stealth_ipv6)" ]; then
 	UCI
 fi
 
-# fw4 uses a single limit for TCP SYN packets addressed to the router.
-# Raise the default for all devices together. Forwarded packets do not count.
-# Only where no rate is set: one chosen on the Firewall page (which also
-# turns the protection off) or in LuCI stays. Once, like ping_off.
+# Raise the shared SYN limit only if the administrator left it unset.
 if [ -z "$(uci -q get milkflint.defaults.synflood)" ]; then
 	for section in $(uci -q show firewall | sed -n "s/^firewall\.\([^.=]*\)=defaults$/\1/p"); do
 		[ -n "$(uci -q get "firewall.$section.synflood_rate")" ] && continue

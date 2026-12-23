@@ -618,12 +618,12 @@ export function RulesTable({
       </Card>
       <p className="hidden max-w-prose text-xs text-muted-foreground lg:block">
         {tr(
-          'Within a chain the first matching rule wins: drag the grip to reorder (or focus it and use ↑ ↓). Click a rule to edit or delete it. Hits count since the firewall last started.',
+          'The first matching rule in a chain applies. Drag a rule or focus its handle and press ↑ or ↓ to move it. Select a rule to edit or delete it. Counters reset when the firewall reloads.',
         )}
       </p>
       <p className="text-xs text-muted-foreground lg:hidden">
         {tr(
-          'Within a chain the first matching rule wins: move a rule with its arrows. Its edit button opens it, to change or delete it. Hits count since the firewall last started.',
+          'The first matching rule in a chain applies. Use the arrows to move a rule. Select Edit to change or delete it. Counters reset when the firewall reloads.',
         )}
       </p>
     </div>

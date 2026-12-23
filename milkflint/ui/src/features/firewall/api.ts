@@ -196,7 +196,14 @@ export async function getCounters(): Promise<Counters> {
   );
   const rules = new Map<string, number>();
   const nat = new Map<string, number>();
-  const parsed = z.object({ nftables: z.array(z.unknown()) }).safeParse(JSON.parse(res.stdout ?? '{}'));
+  if (res.code !== 0 || res.stdout === undefined || res.stdout === '') return { rules, nat };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(res.stdout);
+  } catch {
+    return { rules, nat };
+  }
+  const parsed = z.object({ nftables: z.array(z.unknown()) }).safeParse(raw);
   for (const item of parsed.success ? parsed.data.nftables : []) {
     const r = nftRule.safeParse(item);
     if (!r.success || r.data.rule.table !== 'fw4') continue;
