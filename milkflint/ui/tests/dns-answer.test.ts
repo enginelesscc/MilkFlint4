@@ -60,7 +60,8 @@ test('dns answer: the cache and protection in a line', () => {
   const on = dnsAnswer(form({ quick: true, keepHours: '12', intercept: true }), '192.168.1.1', false).protection;
   assert.equal(on.value, 'Cache on');
   assert.match(on.text, /1,000 answers, and reuses expired ones for up to 12 hours\./);
-  assert.match(on.text, /Catches devices with their own DNS\./);
+  assert.match(on.text, /redirects DNS requests on port 53\./);
+  assert.match(dnsAnswer(form(), '192.168.1.1', false).protection.text, /Devices can use another DNS server\./);
   assert.match(on.text, /Rebinding protection on\./);
   const off = dnsAnswer(
     form({ cacheOn: false, rebind: false, devices: { own: true, ipv4: '192.168.1.53', ipv6: '' } }),
@@ -68,8 +69,7 @@ test('dns answer: the cache and protection in a line', () => {
     false,
   ).protection;
   assert.equal(off.value, 'Cache off');
-  // catching is off while devices use their own server: nothing said about it
-  assert.doesNotMatch(off.text, /catch/i);
+  assert.doesNotMatch(off.text, /redirects DNS|another DNS server/);
   assert.match(off.text, /Rebinding protection off\./);
   // an empty size is the default
   assert.match(dnsAnswer(form({ cacheSize: '' }), '192.168.1.1', false).protection.text, /1,000 answers/);
@@ -86,7 +86,7 @@ test('dns more settings summary: only what isn’t usual', () => {
   );
   assert.equal(
     moreSummary(form({ intercept: true }), { uncovered: true, invalid: false }),
-    'not on every guest network yet · catches devices’ own DNS',
+    'some networks still use their own DNS · DNS redirection on',
   );
 });
 

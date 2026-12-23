@@ -36,14 +36,14 @@ test('every choice of time reads properly', () => {
 });
 
 test('expired answers share the size only when dnsmasq keeps them', () => {
-  const shares = (f: Parameters<typeof sizeHint>[0]): boolean => sizeHint(f).includes('share this room');
+  const shares = (f: Parameters<typeof sizeHint>[0]): boolean => sizeHint(f).includes('share this cache');
   assert.equal(shares({ mode: 'auto', quick: true }), true);
   assert.equal(shares({ mode: 'static', quick: true }), true);
   assert.equal(shares({ mode: 'static', quick: false }), false);
   // dnsproxy has memory of its own
   assert.equal(shares({ mode: 'encrypted', quick: true }), false);
-  assert.ok(sizeHint({ mode: 'encrypted', quick: true }).includes('kept separately'));
-  assert.ok(!sizeHint({ mode: 'encrypted', quick: false }).includes('kept separately'));
+  assert.ok(sizeHint({ mode: 'encrypted', quick: true }).includes('stored separately'));
+  assert.ok(!sizeHint({ mode: 'encrypted', quick: false }).includes('stored separately'));
 });
 
 test('the HTTPS records switch only stops mattering while dnsproxy keeps everything', () => {

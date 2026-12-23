@@ -27,10 +27,10 @@ export function sizeHint(f: Pick<DnsForm, 'mode' | 'quick'>): string {
   const room = !f.quick
     ? ''
     : f.mode === 'encrypted'
-      ? ' ' + tr('Expired answers are kept separately, so they don’t use this room.')
-      : ' ' + tr('Fresh and expired answers share this room, so a bigger number helps.');
+      ? ' ' + tr('Expired DNS replies are stored separately and do not count towards this limit.')
+      : ' ' + tr('Current and expired DNS replies share this cache. Increase its size to keep more replies.');
   return tr(
-    'One site usually takes a few.{0} When there’s no room left, the oldest make way. Default {1}.',
+    'Most websites use several cache entries.{0} When the cache is full, the router removes the oldest entries. The default is {1}.',
     room,
     DEFAULT_CACHE_SIZE,
   );

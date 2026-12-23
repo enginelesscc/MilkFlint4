@@ -1,6 +1,4 @@
-// The DNS page's opening answer, in plain words from the saved settings: who
-// your devices ask, where the router sends their lookups, and what the cache
-// and protection do. Plain functions, so ui/tests can run them.
+// Summarize the saved DNS settings and any other resolver running on the router.
 import { locale, tr } from '@/lib/i18n';
 import { keepLabel } from './cache-stages';
 import { splitAddresses } from './device-dns';
@@ -30,18 +28,18 @@ export function dnsAnswer(f: DnsForm, routerIp: string, adguard: boolean, outsid
       ? {
           who: 'outside',
           value: outsideName(outside),
-          text: tr('On the router: it answers on port 53 in place of dnsmasq. It was set up outside MilkFlint.'),
+          text: tr('This service answers DNS requests on port 53. It was set up outside MilkFlint.'),
         }
       : adguard
         ? {
             who: 'adguard',
             value: 'AdGuard Home',
-            text: tr('On the router: it filters each lookup first, and what it doesn’t block goes on as below.'),
+            text: tr('AdGuard Home filters requests on the router and forwards the ones it allows.'),
           }
         : {
             who: 'router',
             value: tr('This router'),
-            text: tr('At {0}. It also answers names on your network, such as name.{1}.', routerIp, f.domain),
+            text: tr('The router at {0} also resolves local names such as name.{1}.', routerIp, f.domain),
           };
 
   const main = mainPick(f);
@@ -63,7 +61,7 @@ export function dnsAnswer(f: DnsForm, routerIp: string, adguard: boolean, outsid
         ? {
             value: tr('Your provider'),
             encrypted: false,
-            text: tr('Your internet provider’s DNS servers. Your provider sees every lookup.'),
+            text: tr('Your provider can see the names you look up.'),
           }
         : {
             value: capital(backup === undefined ? shortName(main) : tr('{0} and {1}', shortName(main), shortName(backup))),
@@ -73,41 +71,37 @@ export function dnsAnswer(f: DnsForm, routerIp: string, adguard: boolean, outsid
 
   const size = f.cacheSize === '' ? DEFAULT_CACHE_SIZE : f.cacheSize;
   const cache = !f.cacheOn
-    ? tr('Every lookup goes out to the DNS server.')
+    ? tr('The router forwards each request to the DNS server.')
     : tr(
         'Keeps up to {0} answers{1}.',
         Number(size).toLocaleString(locale),
         f.quick ? tr(', and reuses expired ones for up to {0}', keepLabel(f.keepHours)) : '',
       );
-  const caught = f.devices.own
+  const redirect = f.devices.own
     ? undefined
     : f.intercept
-      ? tr('Catches devices with their own DNS.')
-      : tr('Devices set to their own DNS aren’t caught.');
+      ? tr('The router redirects DNS requests on port 53.')
+      : tr('Devices can use another DNS server.');
   const rebind = f.rebind ? tr('Rebinding protection on.') : tr('Rebinding protection off.');
   return {
     devices,
     upstream,
     protection: {
       value: f.cacheOn ? tr('Cache on') : tr('Cache off'),
-      text: [cache, caught, rebind].filter((x) => x !== undefined).join(' '),
+      text: [cache, redirect, rebind].filter((x) => x !== undefined).join(' '),
     },
   };
 }
 
-/**
- * The DNS servers card's warning while a DNS program set up outside
- * MilkFlint handles lookups: these settings don't decide where they go;
- * `status`, the card's line saying where they do go (none: the settings'
- * own still holds for what reaches dnsmasq).
- */
+// A service configured outside MilkFlint can answer directly on port 53
+// or receive requests from dnsmasq. Only the latter changes the upstream summary.
 export function outsideNote(o: OutsideDns, mode: Mode): { title: string; text: string; status?: string } {
   const name = outsideName(o);
   if (o.how === 'front')
     return {
       title: tr('{0} answers your devices’ lookups', name),
       text: tr(
-        'It was set up outside MilkFlint and answers on port 53 in place of dnsmasq, so these settings only reach lookups it passes on to dnsmasq. Change where lookups go in {0} itself.',
+        '{0} answers DNS requests on port 53. Choose your DNS servers in {0}. The settings here apply only to requests that {0} forwards to dnsmasq.',
         name,
       ),
     };
@@ -115,25 +109,22 @@ export function outsideNote(o: OutsideDns, mode: Mode): { title: string; text: s
     title: tr('{0} handles DNS on this router', name),
     status: tr('Lookups go to {0}, set up outside MilkFlint{1}', name, mode === 'auto' ? '.' : tr(', and to the servers below.')),
     text:
-      tr('It was set up outside MilkFlint, and dnsmasq sends lookups to it.') +
+      tr('A service set up outside MilkFlint receives DNS requests from dnsmasq.') +
       ' ' +
       (mode === 'auto'
-        ? tr('Choosing servers here would add them next to it, and dnsmasq would split lookups between both.') + ' '
-        : tr('The servers chosen here get lookups too: dnsmasq splits them between both.') + ' ') +
-      tr('Change where lookups go in {0} itself, or remove it first.', name),
+        ? tr('If you select DNS servers here, dnsmasq will use both those servers and the existing service.') + ' '
+        : tr('The router uses both this service and the servers selected here.') + ' ') +
+      tr('To use only the servers selected here, remove {0} from the dnsmasq configuration.', name),
   };
 }
 
-/**
- * What's under the devices card's More settings that isn't at its usual
- * value, so nothing unusual hides behind the fold; undefined when all is.
- */
+// Show non-default settings and warnings even when the section is collapsed.
 export function moreSummary(f: DnsForm, flags: { uncovered: boolean; invalid: boolean }): string | undefined {
   const names = f.records.length;
   const odd = [
     flags.invalid ? tr('needs a fix') : undefined,
-    flags.uncovered ? tr('not on every guest network yet') : undefined,
-    f.intercept && !f.devices.own ? tr('catches devices’ own DNS') : undefined,
+    flags.uncovered ? tr('some networks still use their own DNS') : undefined,
+    f.intercept && !f.devices.own ? tr('DNS redirection on') : undefined,
     f.rebind ? undefined : tr('rebinding protection off'),
     f.domain === 'lan' ? undefined : tr('domain {0}', f.domain),
     names === 0 ? undefined : tr(names === 1 ? '{0} custom name' : '{0} custom names', names),
