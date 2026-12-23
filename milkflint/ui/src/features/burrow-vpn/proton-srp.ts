@@ -48,7 +48,10 @@ async function loadCrypto(): Promise<ProtonSrpLibrary> {
     await loadScript('vendor/proton-srp/srp.js');
     if (window.ProtonSRP === undefined) throw new Error(tr('Proton SRP support did not initialize.'));
     return window.ProtonSRP;
-  })();
+  })().catch((err: unknown) => {
+    cryptoLoad = undefined;
+    throw err;
+  });
   return cryptoLoad;
 }
 

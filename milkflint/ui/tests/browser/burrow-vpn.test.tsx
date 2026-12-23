@@ -9,6 +9,9 @@ import { BurrowVpnPage } from '@/features/burrow-vpn/page';
 const router = vi.hoisted(() => ({
   settings: [] as unknown[],
   connects: 0,
+  connecting: false,
+  disconnects: 0,
+  failSession: false,
   failNextSave: false,
   failNextConnect: false,
   reconnect: undefined as Promise<void> | undefined,
@@ -38,7 +41,7 @@ vi.mock('@/features/burrow-vpn/api', async (importOriginal) => {
           provider: 'Mullvad',
           account: 'mullvad1',
           account_label: 'Home VPN',
-          state: 'connected',
+          state: router.connecting ? 'connecting' : 'connected',
           enabled: true,
           configured: true,
           routing: { mode: 'split', source_networks: ['lan'], killswitch: false, ipv6_block: true },
@@ -46,7 +49,12 @@ vi.mock('@/features/burrow-vpn/api', async (importOriginal) => {
       ]),
     getBurrowProviders: () =>
       Promise.resolve([{ id: 'mullvad', name: 'Mullvad', unavailable: false, capabilities: { login: 'none' } }]),
-    getBurrowSession: () => Promise.resolve({ logged_in: true }),
+    disconnectBurrowInstance: () => {
+      router.disconnects++;
+      return Promise.resolve();
+    },
+    getBurrowSession: () =>
+      router.failSession ? Promise.reject(new Error('Session unavailable')) : Promise.resolve({ logged_in: true }),
     getBurrowInstanceSettings: () =>
       Promise.resolve({
         instance: 'home',
@@ -98,6 +106,9 @@ vi.mock('@/features/burrow-vpn/api', async (importOriginal) => {
 beforeEach(() => {
   router.settings = [];
   router.connects = 0;
+  router.disconnects = 0;
+  router.connecting = false;
+  router.failSession = false;
   router.reconnect = undefined;
   router.failNextSave = false;
   router.failNextConnect = false;
@@ -177,5 +188,39 @@ test('edits made during reconnect keep the settings that were just saved', async
   await save.click();
   await vi.waitFor(() => {
     expect(router.settings[1]).toMatchObject({ source_networks: ['lan', 'guest'], fixed_server: 'SE#3' });
+  });
+});
+
+test('a failed account check does not hide a connecting tunnel or prevent cancellation', async () => {
+  router.failSession = true;
+  router.connecting = true;
+  const screen = await drawPage();
+  await screen.getByRole('button', { name: 'Cancel connection' }).click();
+  await expect.element(screen.getByText('Connection cancelled.')).toBeVisible();
+  expect(router.disconnects).toBe(1);
+  expect(router.connects).toBe(0);
+});
+
+test('clearing an MTU does not save zero or prevent typing a replacement', async () => {
+  const screen = await drawPage();
+  const mtu = screen.getByLabelText('MTU', { exact: true });
+  const save = screen.getByRole('button', { name: 'Save tunnel settings' });
+  await mtu.fill('');
+  await save.click();
+  expect(router.settings).toHaveLength(0);
+  await mtu.fill('1279');
+  await save.click();
+  expect(router.settings).toHaveLength(0);
+  await mtu.fill('1420');
+  await save.click();
+  await vi.waitFor(() => {
+    expect(router.settings[0]).toMatchObject({ mtu: 1420 });
+  });
+  await expect.element(mtu).toHaveValue(0);
+  await mtu.fill('');
+  await mtu.fill('0');
+  await save.click();
+  await vi.waitFor(() => {
+    expect(router.settings[1]).toMatchObject({ mtu: 0 });
   });
 });

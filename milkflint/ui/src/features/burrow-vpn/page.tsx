@@ -59,8 +59,8 @@ interface BurrowPageData {
 async function loadBurrowPage(): Promise<BurrowPageData> {
   const [accounts, instances, providers] = await Promise.all([getBurrowAccounts(), getBurrowInstances(), getBurrowProviders()]);
   const [sessionResults, settingsResults] = await Promise.all([
-    Promise.all(accounts.map(async (account) => [account.id, await getBurrowSession(account.id)] as const)),
-    Promise.all(
+    Promise.allSettled(accounts.map(async (account) => [account.id, await getBurrowSession(account.id)] as const)),
+    Promise.allSettled(
       instances.map(async (instance) => [instance.instance, await getBurrowInstanceSettings(instance.instance)] as const),
     ),
   ]);
@@ -68,8 +68,8 @@ async function loadBurrowPage(): Promise<BurrowPageData> {
     accounts,
     instances,
     providers,
-    sessions: Object.fromEntries(sessionResults),
-    settings: Object.fromEntries(settingsResults),
+    sessions: Object.fromEntries(sessionResults.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))),
+    settings: Object.fromEntries(settingsResults.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))),
   };
 }
 
@@ -145,9 +145,29 @@ export function BurrowVpnPage(): ReactElement {
     }));
   };
 
-  const [listDrafts, setListDrafts] = useState<
-    Record<string, Partial<Record<'source_networks' | 'locations' | 'entry_locations', string>> | undefined>
+  const [fieldDrafts, setFieldDrafts] = useState<
+    Record<
+      string,
+      | Partial<
+          Record<
+            'source_networks' | 'locations' | 'entry_locations' | 'mtu' | 'rotation_interval' | 'verify_timeout' | 'max_retries',
+            string
+          >
+        >
+      | undefined
+    >
   >({});
+
+  const editNumber = (
+    instance: string,
+    settings: BurrowSettings,
+    key: 'mtu' | 'rotation_interval' | 'verify_timeout' | 'max_retries',
+    input: HTMLInputElement,
+  ): void => {
+    const { value, valueAsNumber } = input;
+    setFieldDrafts((drafts) => ({ ...drafts, [instance]: { ...drafts[instance], [key]: value } }));
+    if (Number.isFinite(valueAsNumber)) updateSettings(instance, settings, { [key]: valueAsNumber });
+  };
 
   const parseList = (raw: string): string[] =>
     raw
@@ -264,7 +284,9 @@ export function BurrowVpnPage(): ReactElement {
                         ? tr('Provider unavailable')
                         : sessionLoggedIn(session) || login === 'none'
                           ? tr('Signed in')
-                          : tr('Sign-in required')}
+                          : session === undefined
+                            ? tr('Sign-in status unavailable')
+                            : tr('Sign-in required')}
                     </span>
                   </div>
                   <div className="mt-3 grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
@@ -299,9 +321,10 @@ export function BurrowVpnPage(): ReactElement {
                     </Button>
                   </div>
                   {input !== undefined &&
+                    session !== undefined &&
                     !sessionLoggedIn(session) &&
                     account.available &&
-                    (session?.['action'] === 'second_factor' ? (
+                    (session['action'] === 'second_factor' ? (
                       <div className="mt-3 grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
                         <Field
                           id={`burrow-login-code-${account.id}`}
@@ -376,8 +399,9 @@ export function BurrowVpnPage(): ReactElement {
                       </div>
                     ))}
                   {login === 'browser_srp' &&
+                    session !== undefined &&
                     !sessionLoggedIn(session) &&
-                    (session?.['action'] === 'second_factor' ? (
+                    (session['action'] === 'second_factor' ? (
                       <div className="mt-3 grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
                         <Field
                           id={`burrow-proton-code-${account.id}`}
@@ -610,8 +634,40 @@ export function BurrowVpnPage(): ReactElement {
                       )}
                     </div>
                   )}
+                  {settings === undefined && (
+                    <p className="mt-3 text-sm text-warning">
+                      {tr('Could not load the tunnel settings. Retrying in a few seconds.')}
+                    </p>
+                  )}
                   {settings !== undefined && (
-                    <div className="mt-4 rounded-lg border bg-card/60 p-4">
+                    <form
+                      className="mt-4 rounded-lg border bg-card/60 p-4"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (busy !== undefined) return;
+                        void run(
+                          tunnel.instance,
+                          async () => {
+                            const id = tunnel.instance;
+                            const submitted = settingsDrafts[id];
+                            const fields = fieldDrafts[id];
+                            await setBurrowInstanceSettings(id, settings);
+                            try {
+                              if (connected) await connectBurrowInstance(id);
+                            } catch (err) {
+                              throw new Error(tr('Settings saved. The tunnel could not reconnect. {0}', errorMessage(err)), {
+                                cause: err,
+                              });
+                            } finally {
+                              // Keep the submitted values visible during reconnect and preserve any later edits.
+                              setSettingsDrafts((drafts) => (drafts[id] === submitted ? { ...drafts, [id]: undefined } : drafts));
+                              setFieldDrafts((drafts) => (drafts[id] === fields ? { ...drafts, [id]: undefined } : drafts));
+                            }
+                          },
+                          tr('Burrow tunnel settings saved.'),
+                        );
+                      }}
+                    >
                       <h3 className="font-medium">{tr('Tunnel settings')}</h3>
                       <p className="mt-1 mb-4 text-xs text-muted-foreground">
                         {tr('Saving changes to routing or the kill switch can briefly interrupt your connection.')}
@@ -626,10 +682,10 @@ export function BurrowVpnPage(): ReactElement {
                         >
                           <Input
                             id={`burrow-networks-${tunnel.instance}`}
-                            value={listDrafts[tunnel.instance]?.source_networks ?? settings.source_networks.join(', ')}
+                            value={fieldDrafts[tunnel.instance]?.source_networks ?? settings.source_networks.join(', ')}
                             onChange={(event) => {
                               const raw = event.target.value;
-                              setListDrafts((drafts) => ({
+                              setFieldDrafts((drafts) => ({
                                 ...drafts,
                                 [tunnel.instance]: { ...drafts[tunnel.instance], source_networks: raw },
                               }));
@@ -644,10 +700,10 @@ export function BurrowVpnPage(): ReactElement {
                         >
                           <Input
                             id={`burrow-locations-${tunnel.instance}`}
-                            value={listDrafts[tunnel.instance]?.locations ?? settings.locations.join(', ')}
+                            value={fieldDrafts[tunnel.instance]?.locations ?? settings.locations.join(', ')}
                             onChange={(event) => {
                               const raw = event.target.value;
-                              setListDrafts((drafts) => ({
+                              setFieldDrafts((drafts) => ({
                                 ...drafts,
                                 [tunnel.instance]: { ...drafts[tunnel.instance], locations: raw },
                               }));
@@ -664,10 +720,10 @@ export function BurrowVpnPage(): ReactElement {
                         >
                           <Input
                             id={`burrow-entry-locations-${tunnel.instance}`}
-                            value={listDrafts[tunnel.instance]?.entry_locations ?? settings.entry_locations.join(', ')}
+                            value={fieldDrafts[tunnel.instance]?.entry_locations ?? settings.entry_locations.join(', ')}
                             onChange={(event) => {
                               const raw = event.target.value;
-                              setListDrafts((drafts) => ({
+                              setFieldDrafts((drafts) => ({
                                 ...drafts,
                                 [tunnel.instance]: { ...drafts[tunnel.instance], entry_locations: raw },
                               }));
@@ -761,11 +817,12 @@ export function BurrowVpnPage(): ReactElement {
                           <Input
                             id={`burrow-mtu-${tunnel.instance}`}
                             type="number"
-                            min={0}
+                            min={Number(fieldDrafts[tunnel.instance]?.mtu ?? settings.mtu) === 0 ? 0 : 1280}
                             max={1500}
-                            value={settings.mtu ?? 0}
+                            required
+                            value={fieldDrafts[tunnel.instance]?.mtu ?? settings.mtu ?? 0}
                             onChange={(event) => {
-                              updateSettings(tunnel.instance, settings, { mtu: Number(event.target.value) });
+                              editNumber(tunnel.instance, settings, 'mtu', event.currentTarget);
                             }}
                           />
                         </Field>
@@ -827,9 +884,10 @@ export function BurrowVpnPage(): ReactElement {
                             type="number"
                             min={5}
                             max={44640}
-                            value={settings.rotation_interval}
+                            required
+                            value={fieldDrafts[tunnel.instance]?.rotation_interval ?? settings.rotation_interval}
                             onChange={(event) => {
-                              updateSettings(tunnel.instance, settings, { rotation_interval: Number(event.target.value) });
+                              editNumber(tunnel.instance, settings, 'rotation_interval', event.currentTarget);
                             }}
                           />
                         </Field>
@@ -904,9 +962,10 @@ export function BurrowVpnPage(): ReactElement {
                             type="number"
                             min={2}
                             max={30}
-                            value={settings.verify_timeout}
+                            required
+                            value={fieldDrafts[tunnel.instance]?.verify_timeout ?? settings.verify_timeout}
                             onChange={(event) => {
-                              updateSettings(tunnel.instance, settings, { verify_timeout: Number(event.target.value) });
+                              editNumber(tunnel.instance, settings, 'verify_timeout', event.currentTarget);
                             }}
                           />
                         </Field>
@@ -920,9 +979,10 @@ export function BurrowVpnPage(): ReactElement {
                             type="number"
                             min={1}
                             max={50}
-                            value={settings.max_retries}
+                            required
+                            value={fieldDrafts[tunnel.instance]?.max_retries ?? settings.max_retries}
                             onChange={(event) => {
-                              updateSettings(tunnel.instance, settings, { max_retries: Number(event.target.value) });
+                              editNumber(tunnel.instance, settings, 'max_retries', event.currentTarget);
                             }}
                           />
                         </Field>
@@ -974,63 +1034,44 @@ export function BurrowVpnPage(): ReactElement {
                         ))}
                       </div>
                       <div className="mt-4 flex flex-wrap gap-2">
-                        <Button
-                          disabled={busy !== undefined}
-                          onClick={() =>
-                            void run(
-                              tunnel.instance,
-                              async () => {
-                                const id = tunnel.instance;
-                                const submitted = settingsDrafts[id];
-                                const lists = listDrafts[id];
-                                await setBurrowInstanceSettings(id, settings);
-                                try {
-                                  if (connected) await connectBurrowInstance(id);
-                                } catch (err) {
-                                  throw new Error(tr('Settings saved. The tunnel could not reconnect. {0}', errorMessage(err)), {
-                                    cause: err,
-                                  });
-                                } finally {
-                                  // Keep the submitted values visible during reconnect and preserve any later edits.
-                                  setSettingsDrafts((drafts) =>
-                                    drafts[id] === submitted ? { ...drafts, [id]: undefined } : drafts,
-                                  );
-                                  setListDrafts((drafts) => (drafts[id] === lists ? { ...drafts, [id]: undefined } : drafts));
-                                }
-                              },
-                              tr('Burrow tunnel settings saved.'),
-                            )
-                          }
-                        >
+                        <Button disabled={busy !== undefined} type="submit">
                           {tr('Save tunnel settings')}
                         </Button>
                         <Button
                           variant="outline"
-                          disabled={settingsDrafts[tunnel.instance] === undefined && listDrafts[tunnel.instance] === undefined}
+                          type="button"
+                          disabled={settingsDrafts[tunnel.instance] === undefined && fieldDrafts[tunnel.instance] === undefined}
                           onClick={() => {
                             setSettingsDrafts((drafts) => ({ ...drafts, [tunnel.instance]: undefined }));
-                            setListDrafts((drafts) => ({ ...drafts, [tunnel.instance]: undefined }));
+                            setFieldDrafts((drafts) => ({ ...drafts, [tunnel.instance]: undefined }));
                           }}
                         >
                           {tr('Discard changes')}
                         </Button>
                       </div>
-                    </div>
+                    </form>
                   )}
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {connected ? (
+                    {connected || connecting ? (
                       <Button
                         variant="outline"
                         disabled={busy !== undefined}
                         onClick={() =>
-                          void run(tunnel.instance, () => disconnectBurrowInstance(tunnel.instance), tr('Tunnel disconnected.'))
+                          void run(
+                            tunnel.instance,
+                            () => disconnectBurrowInstance(tunnel.instance),
+                            connecting ? tr('Connection cancelled.') : tr('Tunnel disconnected.'),
+                          )
                         }
                       >
-                        {trNodes('{0} Disconnect', isBusy ? <LoaderCircleIcon className="animate-spin" /> : <UnplugIcon />)}
+                        {trNodes(
+                          connecting ? '{0} Cancel connection' : '{0} Disconnect',
+                          isBusy ? <LoaderCircleIcon className="animate-spin" /> : <UnplugIcon />,
+                        )}
                       </Button>
                     ) : (
                       <Button
-                        disabled={busy !== undefined || connecting || issue !== undefined}
+                        disabled={busy !== undefined || issue !== undefined}
                         onClick={() =>
                           void run(
                             tunnel.instance,
