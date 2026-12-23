@@ -38,7 +38,16 @@ function fromSettings(settings: NotificationSettings): Form {
 export function NotificationsPage(): ReactElement {
   const loadedSettings = useLoad(getNotificationSettings);
   const [edit, setEdit] = useState<Form>();
-  const form = edit ?? (loadedSettings.data === undefined ? empty : fromSettings(loadedSettings.data));
+  const saved = loadedSettings.data === undefined ? empty : fromSettings(loadedSettings.data);
+  const form = edit ?? saved;
+  const dirty = edit !== undefined && JSON.stringify(form) !== JSON.stringify(saved);
+  const server = form.server.trim();
+  const topic = form.topic.trim();
+  const validServer =
+    URL.canParse(server) && /^https?:\/\/[A-Za-z0-9.-]+(:[0-9]+)?(\/[A-Za-z0-9._~!$&'()*+,;=:@%-]*)?$/.test(server);
+  const validTopic = /^[A-Za-z0-9_-]{1,128}$/.test(topic);
+  const needsToken = form.token_set && !form.clear_token && form.token.trim() === '' && server !== saved.server;
+  const canSend = validServer && validTopic && !needsToken;
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
@@ -49,12 +58,10 @@ export function NotificationsPage(): ReactElement {
   };
 
   const connection = () => {
-    const server = form.server.trim();
     const token = form.clear_token ? '' : form.token.trim();
     const replace = form.clear_token || token !== '';
-    if (!replace && form.token_set && server !== loadedSettings.data?.server)
-      throw new Error(tr('Enter a token for the new server or remove the saved token.'));
-    return { server, topic: form.topic.trim(), token, token_set: replace };
+    if (needsToken) throw new Error(tr('Enter a token for the new server or remove the saved token.'));
+    return { server, topic, token, token_set: replace };
   };
 
   const save = async (): Promise<void> => {
@@ -101,7 +108,7 @@ export function NotificationsPage(): ReactElement {
         actions={
           <Button
             variant="outline"
-            disabled={testing || saving || form.topic.trim() === ''}
+            disabled={testing || saving || !canSend}
             onClick={() => {
               void test();
             }}
@@ -130,6 +137,7 @@ export function NotificationsPage(): ReactElement {
           <Field
             id="notifications-server"
             label={tr('ntfy server URL')}
+            error={validServer ? undefined : tr('Enter an HTTP or HTTPS address without a topic, query or fragment.')}
             hint={tr('Enter https://ntfy.sh or your own server address. Put the topic in the next field.')}
           >
             <Input
@@ -145,6 +153,11 @@ export function NotificationsPage(): ReactElement {
           <Field
             id="notifications-topic"
             label={tr('Topic')}
+            error={
+              validTopic || (!form.enabled && topic === '')
+                ? undefined
+                : tr('Use 1 to 128 letters, digits, hyphens or underscores.')
+            }
             hint={tr('Choose a name that’s hard to guess. Anyone who knows the name of a public topic can read its messages.')}
           >
             <Input
@@ -161,6 +174,7 @@ export function NotificationsPage(): ReactElement {
           <Field
             id="notifications-token"
             label={tr('Access token')}
+            error={needsToken ? tr('Enter a token for the new server or remove the saved token.') : undefined}
             hint={
               form.token_set
                 ? tr(
@@ -238,7 +252,7 @@ export function NotificationsPage(): ReactElement {
           )}
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              disabled={saving || testing}
+              disabled={saving || testing || !dirty || !validServer || needsToken || (form.enabled && !validTopic)}
               onClick={() => {
                 void save();
               }}

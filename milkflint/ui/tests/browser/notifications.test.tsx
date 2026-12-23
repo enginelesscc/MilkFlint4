@@ -113,11 +113,32 @@ test('a different server cannot use the saved token', async () => {
   await screen.getByLabelText('Topic').fill('alerts');
   await screen.getByLabelText('ntfy server URL').fill('https://example.org');
   const send = screen.getByRole('button', { name: 'Send test' });
-  await send.click();
+  await expect.element(send).toBeDisabled();
+  await expect.element(screen.getByRole('button', { name: 'Save notifications' })).toBeDisabled();
   await expect.element(screen.getByText('Enter a token for the new server or remove the saved token.')).toBeVisible();
   expect(router.tests).toHaveLength(0);
   await screen.getByLabelText('Access token').fill('test-token');
   await send.click();
   expect(router.tests).toEqual([{ server: 'https://example.org', topic: 'alerts', token: 'test-token', token_set: true }]);
+  expect(router.saves).toHaveLength(0);
+});
+
+test('invalid topics and server addresses do not reach the router', async () => {
+  const screen = await drawPage();
+  const send = screen.getByRole('button', { name: 'Send test' });
+  const save = screen.getByRole('button', { name: 'Save notifications' });
+  await expect.element(save).toBeDisabled();
+  await screen.getByLabelText('Topic').fill('bad/topic');
+  await expect.element(send).toBeDisabled();
+  await expect.element(screen.getByText('Use 1 to 128 letters, digits, hyphens or underscores.')).toBeVisible();
+  await screen.getByLabelText('Topic').fill('alerts');
+  await screen.getByLabelText('Access token').fill('test-token');
+  await screen.getByLabelText('ntfy server URL').fill('https://example.org:65536');
+  await expect.element(send).toBeDisabled();
+  await expect.element(save).toBeDisabled();
+  await screen.getByLabelText('ntfy server URL').fill('https://example.org:8443');
+  await expect.element(send).toBeEnabled();
+  await expect.element(save).toBeEnabled();
+  expect(router.tests).toHaveLength(0);
   expect(router.saves).toHaveLength(0);
 });
