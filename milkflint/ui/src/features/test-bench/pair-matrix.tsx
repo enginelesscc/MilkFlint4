@@ -287,7 +287,7 @@ export function PairMatrix({
       </ul>
       <p className="max-w-prose text-xs text-muted-foreground">
         {tr(
-          "Over browsers' data channels: throughput is bounded by each browser's SCTP stack and CPU, so it can be below what the link carries. RTT and loss come from ten numbered probes a second each way, on a connection of their own that nothing resends.",
+          'This test runs in the browser. The processor or the browser’s SCTP implementation can limit throughput. A separate connection sends ten probes per second in each direction without retries to measure latency and packet loss.',
         )}
       </p>
       <Dialog

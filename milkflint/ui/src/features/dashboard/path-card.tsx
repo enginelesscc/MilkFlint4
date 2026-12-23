@@ -190,7 +190,7 @@ export function PathCard({ d, ap, live }: { d: Dashboard; ap: boolean; live: Pol
       </div>
       <p data-fit className="px-5 text-xs text-muted-foreground">
         {tr(
-          'Delays are what the router measures: Network Quality’s pings (typical over the last 5 minutes) and Smart Queue’s own queues. It doesn’t measure the delay inside the router, on the Wi-Fi or on the cables.',
+          'These figures show the median ping over five minutes and the delay in Smart Queue. They exclude delays on your local Wi-Fi and Ethernet connections.',
         )}
       </p>
     </Widget>

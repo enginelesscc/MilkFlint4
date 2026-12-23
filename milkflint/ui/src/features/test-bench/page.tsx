@@ -51,20 +51,20 @@ function OpenCard({ onOpen }: { onOpen: (name: string) => Promise<void> }): Reac
   };
   return (
     <Card>
-      <CardHeading title={tr('No bench is open')} description={tr('Start a session to test several devices together.')} />
+      <CardHeading title={tr('The test bench is closed')} description={tr('Start a session to test several devices together.')} />
       <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
         <ol className="flex flex-col gap-4">
-          <Step n={1} title={tr('Open a bench here')}>
-            {tr('This device joins it and coordinates: it picks the plan and starts runs.')}
+          <Step n={1} title={tr('Open the test bench')}>
+            {tr('Use this device to choose a test plan and start each test.')}
           </Step>
           <Step n={2} title={tr('Add your other devices')}>
             {tr(
-              "Each scans the bench's QR code, or types its code on the router's sign-in page. They don't need the admin password, and can do nothing on the router but take part.",
+              'On each device, scan the QR code or enter the test code on the router’s sign-in page. The code only grants access to the test. No admin password is needed.',
             )}
           </Step>
           <Step n={3} title={tr('Run a plan')}>
             {tr(
-              "Every device runs its part at the same moment, by the router's clock, and any of them can stop it. Nothing runs until you press Start, and every run stops by itself.",
+              'Press Start to begin on all devices at the same time. The test ends automatically. Anyone taking part can stop it early.',
             )}
           </Step>
         </ol>
@@ -73,7 +73,7 @@ function OpenCard({ onOpen }: { onOpen: (name: string) => Promise<void> }): Reac
           className="flex flex-col gap-3 self-start border-t pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8"
         >
           <div className="flex flex-col gap-2">
-            <Label htmlFor="bench-name">{tr('The bench’s name')}</Label>
+            <Label htmlFor="bench-name">{tr('Test bench name')}</Label>
             <Input
               id="bench-name"
               value={name}
@@ -96,31 +96,44 @@ function OpenCard({ onOpen }: { onOpen: (name: string) => Promise<void> }): Reac
 function CloseButton({ onClose }: { onClose: () => Promise<void> }): ReactElement {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
   return (
     <>
       <Button
         type="button"
         variant="outline"
         onClick={() => {
+          setError(undefined);
           setOpen(true);
         }}
       >
         <PowerIcon /> {tr('Close the bench')}
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!busy) setOpen(next);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{tr('Close the bench?')}</DialogTitle>
             <DialogDescription>
               {tr(
-                "Every device leaves it, and its code and QR code stop working. A run that's on stops. Finished runs stay on the router.",
+                'Closing the test bench disconnects all participants and stops any test in progress. The join code and QR code expire. You can still view completed tests.',
               )}
             </DialogDescription>
           </DialogHeader>
+          {error !== undefined && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
+              disabled={busy}
               onClick={() => {
                 setOpen(false);
               }}
@@ -133,10 +146,17 @@ function CloseButton({ onClose }: { onClose: () => Promise<void> }): ReactElemen
               disabled={busy}
               onClick={() => {
                 setBusy(true);
-                void onClose().finally(() => {
-                  setBusy(false);
-                  setOpen(false);
-                });
+                setError(undefined);
+                void onClose()
+                  .then(() => {
+                    setOpen(false);
+                  })
+                  .catch((err: unknown) => {
+                    setError(errorMessage(err));
+                  })
+                  .finally(() => {
+                    setBusy(false);
+                  });
               }}
             >
               {tr('Close the bench')}

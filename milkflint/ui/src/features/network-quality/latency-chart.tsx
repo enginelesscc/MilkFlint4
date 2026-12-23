@@ -504,7 +504,7 @@ export function LatencyChart({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 basis-64 text-xs text-muted-foreground">
           {tr(
-            'The scale fits the lines shown, so it may not start at 0. Select a name to hide its line and the scale fits the rest. Hover over or tap the “lost” strip to see what was lost when; grey is time with nothing recorded.',
+            'Select a name to hide its line. The scale adjusts to the visible lines and may start above zero. Tap or hover over the loss bar to see when packets were lost. Grey areas have no measurements.',
           )}
         </p>
         <DownloadButton csv={csv} />

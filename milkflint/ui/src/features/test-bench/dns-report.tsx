@@ -288,22 +288,22 @@ export function DnsReport({
       <ul className="flex max-w-prose list-disc flex-col gap-1 pl-4 text-xs text-muted-foreground">
         <li>
           {tr(
-            "Page loads are each one fetch of the site's small icon, with no cookies. These sites don't let a page see finer timing, so each figure is lookup, connection, encryption, request and answer together. The first is the run's first from that device, normally a new connection, unless one was still open from a run a few minutes earlier; the second reuses it.",
+            'The browser downloads each site’s icon twice without cookies. Each time includes DNS, connection setup, encryption and the server response. The second request usually reuses the connection. The first can also reuse one from a recent test.',
           )}
         </li>
         <li>
           {tr(
-            "A device's lookup is the time until fetching a made-up name under the site fails, so it includes the browser's own error handling. Its system can cache the real names, which is why the router looks them up itself too. Sites that answer any name can't be timed this way.",
+            'The browser requests a random subdomain and times how long it takes to report an error. This includes error handling. The test cannot measure sites that answer every name. The router also checks the real name because the device may have cached it.',
           )}
         </li>
         <li>
           {tr(
-            "A device that uses its own DNS (a VPN, iCloud Private Relay, the browser's secure DNS) doesn't ask the router at all; the bench can't see that.",
+            'This test cannot see DNS requests that bypass the router, such as those sent through a VPN, iCloud Private Relay or secure DNS in a browser.',
           )}
         </li>
         <li>
           {trNodes(
-            "The router's lookups, each round: a made-up name through dnsmasq, which passes it on{0}, then another straight there; the site itself twice, the second normally from dnsmasq's cache. A lookup counts as from the cache when dnsmasq passed nothing on meanwhile, so another device's lookup at that moment can count a cached one as passed on.",
+            'The router looks up a random name through dnsmasq{0} and another directly. It then looks up the site twice. The second reply usually comes from the cache. If dnsmasq forwards another device’s request at the same time, a cache hit may count as a forwarded request.',
             upstream === 'dnsproxy' ? ' ' + tr('to encrypted DNS') : '',
           )}
         </li>

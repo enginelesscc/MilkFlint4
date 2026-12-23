@@ -157,7 +157,7 @@ export function LatencyReport({
       </div>
       <p className="max-w-prose text-xs text-muted-foreground">
         {trNodes(
-          'The grey bar is the idle median; the coloured one runs from the typical figure under load to its 95th percentile, and the tick is the 99th, all on a scale to {0} ms. On the right, what load added: its 95th percentile less the idle median. Under load means the phases that load the network (downloads, uploads, device to device, the busy household), with their first seconds left out.',
+          'The grey bar shows median latency at idle. The coloured bar runs from the median to the 95th percentile under load. The tick marks the 99th percentile. The scale ends at {0} ms. The number on the right shows how much the 95th percentile exceeds the idle median. The test skips the first few seconds of each load phase.',
           formatNumber(scale),
         )}
       </p>

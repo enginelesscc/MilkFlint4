@@ -92,7 +92,7 @@ function SetUp(): ReactElement {
         <h3 className="text-sm font-medium">{tr('What it does')}</h3>
         <p className="max-w-prose text-sm">
           {tr(
-            'When the line is full, a queue builds up in your modem or at your provider, and everything waits behind it, calls and games included. Smart Queue shapes traffic just below your line’s speed, so the queue stays on the router, where CAKE keeps it short and fair.',
+            'Smart Queue limits traffic to just below your connection speed. That keeps packets from piling up at the modem or provider. The router uses CAKE to share bandwidth and keep calls and games responsive during large transfers.',
           )}
         </p>
       </div>

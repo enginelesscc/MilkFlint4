@@ -18,6 +18,7 @@
 // filter can't thin them. Loads from two members (one down, one up) keep
 // the directions apart.
 import { tr } from '@/lib/i18n';
+import { errorMessage } from '@/lib/utils';
 import type { Clock } from './clock';
 import type { RunRecord } from './member';
 
@@ -214,9 +215,7 @@ export async function download(
     } catch (err) {
       if (aborted(signal)) return;
       const t = clock.router();
-      const why = watch.stalled()
-        ? new Stalled('download', stallMs).message
-        : `download: ${err instanceof Error ? err.message : String(err)}`;
+      const why = watch.stalled() ? new Stalled('download', stallMs).message : `download: ${errorMessage(err)}`;
       if (t !== undefined) record(['err', Math.round(t), why]);
       // a stalled stream is replaced at once; an error waits a little
       if (!watch.stalled()) await pause(500, signal);
@@ -305,7 +304,7 @@ export async function upload(
         if (t !== undefined) record(['err', Math.round(t), err.message]);
         continue;
       }
-      if (t !== undefined) record(['err', Math.round(t), `upload: ${err instanceof Error ? err.message : String(err)}`]);
+      if (t !== undefined) record(['err', Math.round(t), `upload: ${errorMessage(err)}`]);
       await pause(500, signal);
     }
   }
